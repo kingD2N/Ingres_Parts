@@ -60,8 +60,16 @@
     <string name="cool_desc">Lowers the charging current when the battery reaches %1$d°C (lower again at %2$d°C) and goes back to normal once it cools down</string>
     <string name="cool_temp">Start at %1$d°C</string>
     <string name="bypass_title">Bypass charging (experimental)</string>
-    <string name="bypass_desc">While plugged in, the phone runs on charger power without charging the battery, so the battery stays cooler</string>
+    <string name="bypass_desc">While plugged in, the phone runs on charger power without charging the battery, so the battery stays cooler. The battery current is measured to make sure it really stops</string>
     <string name="bypass_game_only">Only while gaming</string>
+    <string name="bypass_wait_plug">Status: waiting for a charger</string>
+    <string name="bypass_wait_game">Status: waiting for a game from your list</string>
+    <string name="bypass_checking">Status: checking that the battery stops charging…</string>
+    <string name="bypass_active">Status: running. Battery %1$d mA, the phone runs on charger power</string>
+    <string name="bypass_active_unknown">Status: running (battery current not readable)</string>
+    <string name="bypass_no_effect">Status: no effect, the battery kept charging (%1$d mA). Normal charging until the charger is unplugged</string>
+    <string name="bypass_weak">Status: the charger is too weak, the battery was draining (%1$d mA). Normal charging until it is unplugged; use a stronger charger</string>
+    <string name="bypass_low">Status: battery at %1$d%%, charging normally up to 20%% first</string>
 
     <string name="section_thermal">Thermal profile</string>
     <string name="thermal_hemat">Cool</string>

@@ -58,6 +58,8 @@ import org.ingres.parts.PartsController
 import org.ingres.parts.PartsPrefs
 import org.ingres.parts.R
 import org.ingres.parts.logic.BackupCodec
+import org.ingres.parts.logic.BatteryInfo
+import org.ingres.parts.logic.BypassGuard
 import org.ingres.parts.logic.BatteryLog
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.TriggerAction
@@ -497,3 +499,31 @@ private fun HistoryChart(samples: List<BatteryLog.Sample>) {
 }
 
 private const val DAY_MS = 24L * 60 * 60 * 1000
+
+/** Status penjaga bypass (BypassGuard): berjalan, diperiksa, atau kenapa cas biasa dipakai. */
+@Composable
+internal fun BypassStatusRow(controller: PartsController, @Suppress("UNUSED_PARAMETER") tick: Int) {
+    // tick hanya memicu gambar ulang supaya status terbaru dibaca.
+    val g = controller.bypassGuard
+    val ma = g.lastMa()
+    val text =
+        when (g.state()) {
+            BypassGuard.CHECKING -> stringResource(R.string.bypass_checking)
+            BypassGuard.ACTIVE ->
+                if (ma == BatteryInfo.UNKNOWN) stringResource(R.string.bypass_active_unknown)
+                else stringResource(R.string.bypass_active, ma)
+            BypassGuard.NO_EFFECT -> stringResource(R.string.bypass_no_effect, ma)
+            BypassGuard.WEAK_CHARGER -> stringResource(R.string.bypass_weak, ma)
+            BypassGuard.LOW_BATTERY -> stringResource(R.string.bypass_low, controller.batteryLevel)
+            else ->
+                if (!controller.plugged) stringResource(R.string.bypass_wait_plug)
+                else stringResource(R.string.bypass_wait_game)
+        }
+    val warn = g.state() == BypassGuard.NO_EFFECT || g.state() == BypassGuard.WEAK_CHARGER
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}

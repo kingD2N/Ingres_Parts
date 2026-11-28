@@ -19,6 +19,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.ingres.parts.logic.BypassGuard
 import org.ingres.parts.logic.BackupCodec
 
 /**
@@ -98,6 +99,8 @@ object BugReport {
                 appendLine("plugged: ${b.plugged}  charger kind: ${b.chargerKind}  max ${b.chargerWatts} W")
             }
             appendLine("charge: ${controller.charge}  cool level: ${controller.coolLevel}  game: ${controller.gameActive}")
+            val g = controller.bypassGuard
+            appendLine("bypass guard: ${BypassGuard.name(g.state())}  last ${g.lastMa()} mA  rewrites ${g.rewrites()}")
             appendLine()
             appendLine("# riwayat (100 sampel terakhir): waktu_ms,persen,suhu_x10,arus_mA,dicas,layar")
             controller.history.snapshot().takeLast(100).forEach { appendLine(it.encode()) }

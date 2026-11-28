@@ -33,6 +33,7 @@ public class HostTests {
         gestures();
         gameSpace();
         toolboxPosition();
+        bypassGuard();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -297,6 +298,60 @@ public class HostTests {
         check("Saturated".equals(ColorModes.labelOf(m, 256)) && ColorModes.labelOf(m, 999) == null, "warna: label");
         check(ColorModes.available(null, null, null).isEmpty(), "warna: tanpa data");
     }
+    private static void bypassGuard() {
+        long T = BypassGuard.TICK_MS;
+        // Berjalan: dua sampel diam berturut-turut.
+        BypassGuard g = new BypassGuard();
+        check(g.update(true, true, 60, 0) && g.state() == BypassGuard.CHECKING, "bg: mulai memeriksa");
+        check(!g.sample(40, T), "bg: sampel diam 1");
+        check(g.state() == BypassGuard.CHECKING, "bg: belum pasti");
+        g.sample(-60, 2 * T);
+        check(g.state() == BypassGuard.ACTIVE && g.bypassing(), "bg: aktif");
+        check(g.update(true, true, 61, 3 * T) && g.state() == BypassGuard.ACTIVE, "bg: update tidak mengulang");
+        // Firmware mengembalikan arus: dua sampel terisi = tulis ulang.
+        check(!g.sample(1200, 4 * T), "bg: terisi 1 belum tulis ulang");
+        check(g.sample(1300, 5 * T), "bg: terisi 2 tulis ulang");
+        check(g.rewrites() == 1 && g.state() == BypassGuard.ACTIVE, "bg: tetap aktif");
+        // Charger lemah: 6 sampel terkuras.
+        for (int i = 0; i < 5; i++) g.sample(-900, (6 + i) * T);
+        check(g.state() == BypassGuard.ACTIVE, "bg: belum lemah");
+        g.sample(-900, 11 * T);
+        check(g.state() == BypassGuard.WEAK_CHARGER && !g.bypassing(), "bg: charger lemah");
+        check(!g.update(true, true, 60, 12 * T), "bg: lemah bertahan");
+        check(!g.update(true, false, 60, 13 * T) && g.state() == BypassGuard.OFF, "bg: dicabut reset");
+        check(g.update(true, true, 60, 14 * T) && g.state() == BypassGuard.CHECKING, "bg: colok lagi periksa lagi");
+
+        // Tidak berpengaruh: tetap terisi, sekali ditulis ulang, lalu menyerah.
+        BypassGuard n = new BypassGuard();
+        n.update(true, true, 50, 0);
+        n.sample(2000, T);
+        n.sample(2000, 2 * T);
+        check(n.state() == BypassGuard.CHECKING, "bg: masih memeriksa");
+        check(n.sample(2000, 3 * T), "bg: batas waktu tulis ulang sekali");
+        n.sample(2000, 4 * T);
+        n.sample(2000, 5 * T);
+        check(!n.sample(2000, 6 * T) && n.state() == BypassGuard.NO_EFFECT, "bg: tidak berpengaruh");
+        check(!n.update(true, true, 50, 7 * T), "bg: tidak berpengaruh bertahan");
+        check(!n.update(false, true, 50, 8 * T) && n.update(true, true, 50, 9 * T), "bg: dimatikan lalu dicoba lagi");
+
+        // Baterai rendah: cas dulu sampai 20%.
+        BypassGuard l = new BypassGuard();
+        check(!l.update(true, true, 15, 0) && l.state() == BypassGuard.LOW_BATTERY, "bg: 15% dicas");
+        check(!l.update(true, true, 19, T), "bg: 19% masih dicas");
+        check(l.update(true, true, 20, 2 * T) && l.state() == BypassGuard.CHECKING, "bg: 20% bypass lagi");
+        check(!l.update(true, true, -1, 3 * T) == false, "bg: level belum diketahui tetap");
+
+        // Arus tidak terbaca: dianggap berjalan setelah batas waktu.
+        BypassGuard u = new BypassGuard();
+        u.update(true, true, 70, 0);
+        u.sample(BatteryInfo.UNKNOWN, T);
+        check(u.state() == BypassGuard.CHECKING, "bg: tak terbaca menunggu");
+        u.sample(BatteryInfo.UNKNOWN, BypassGuard.CHECK_MS);
+        check(u.state() == BypassGuard.ACTIVE, "bg: tak terbaca dianggap aktif");
+        check(!new BypassGuard().update(false, true, 70, 0), "bg: tidak diminta");
+        check(!new BypassGuard().sample(0, 0), "bg: sampel saat mati");
+    }
+
     private static void toolboxPosition() {
         check(ToolboxPosition.sideFor(100, 2400).equals(ToolboxPosition.START), "tb: kiri");
         check(ToolboxPosition.sideFor(2300, 2400).equals(ToolboxPosition.END), "tb: kanan");

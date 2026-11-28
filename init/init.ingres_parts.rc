@@ -20,6 +20,12 @@ on property:sys.ingres.parts.night_charging=*
 on property:sys.ingres.parts.fcc=*
     write /sys/class/power_supply/battery/constant_charge_current ${sys.ingres.parts.fcc}
 
+# Penjaga bypass: tulis ulang FCC dengan nilai yang sama bila baterai ternyata terisi lagi
+# (firmware/thermal mengembalikan arus cas). Dipicu nonce, karena init hanya terpicu bila
+# nilai properti berubah.
+on property:sys.ingres.parts.fcc_apply=*
+    write /sys/class/power_supply/battery/constant_charge_current ${sys.ingres.parts.fcc}
+
 # Profil thermal mi_thermald (thermal-map.conf): 0 normal, 10 nolimits, 11 class0, 13 tgame, 20 mgame
 on property:sys.ingres.parts.sconfig=*
     write /sys/devices/virtual/thermal/thermal_message/sconfig ${sys.ingres.parts.sconfig}

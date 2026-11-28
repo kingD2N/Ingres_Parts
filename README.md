@@ -15,7 +15,7 @@ Dibuat oleh [kingD2N](https://github.com/kingD2N). Diuji di Evolution X (Android
 |---|---|---|
 | Info baterai: kesehatan, kapasitas, siklus, suhu, tegangan, arus, daya, charger | `power_supply/battery` (`charge_full`, `charge_full_design`, `cycle_count`), `qcom-battery/real_type`, `power_max` | baterai ingres dua sel seri: kapasitas penuh dikali 2 sebelum dibandingkan dengan desain 4700 mAh; diperbarui tiap 2 detik selama halaman terbuka; arah arus dipelajari saat charger dicabut |
 | Batas cas: Normal / Optimal 80% / Batas 50–95% | `qcom-battery/night_charging`, `input_suspend` | batas kustom lanjut cas lagi 5% di bawah batas |
-| Bypass charging (eksperimen) | `power_supply/battery/constant_charge_current` | HP memakai daya charger tanpa mengisi baterai; bisa hanya saat main game |
+| Bypass charging (eksperimen) | `power_supply/battery/constant_charge_current` | HP memakai daya charger tanpa mengisi baterai; bisa hanya saat main game. Penjaga bypass (`BypassGuard`) mengukur arus baterai tiap 5 detik: diam (±150 mA) = berjalan; terisi lagi = FCC 0 ditulis ulang (`sys.ingres.parts.fcc_apply`); tetap terisi = tidak berpengaruh; terkuras < -300 mA selama 30 detik = charger kurang kuat; baterai ≤15% dicas biasa sampai 20%. Status tampil di bawah sakelar |
 | Batasi daya cas cepat | `power_supply/battery/constant_charge_current` | slider 20–100 W (bawaan 60 W); perkiraan 100 mA arus baterai per watt charger (60 W = 6000 mA, baterai dua sel seri); digabung dengan cas dingin, yang paling ketat yang berlaku; dilepas (`-1`) saat charger dicabut |
 | Cas dingin | `power_supply/battery/constant_charge_current` | arus cas dibatasi 3 A saat baterai mencapai batas suhu (36–45°C, bawaan 40), 1,5 A di batas+4°C; dilepas (`-1`) di batas−2°C atau saat charger dicabut |
 | Profil thermal: Hemat / Harian / Seimbang / Gaming / Performa | `thermal_message/sconfig` (11 / 0 / 20 / 13 / 10) | Seimbang = bawaan ROM (20), tidak ditulis bila tidak diubah |
@@ -97,6 +97,10 @@ Sakelar, diisi di `device.mk` **dan** `BoardConfig.mk` sebelum include:
 - Bypass: arus cas (FCC) diisi 0. Saat selesai, FCC dilepas dengan `-1`. Driver `qti_battery_charger`
   meneruskannya ke ADSP sebagai `UINT_MAX` (tanpa batas), jadi pengisian berikutnya tidak terbatasi.
   Menulis angka arus biasa justru menjadi batas tetap sampai reboot.
+- Sakelar cas lain di kernel ingres (dicek di `qti_battery_charger*.c`) tidak cocok untuk bypass:
+  `qcom-battery/charging_enabled` menulis 0 ke `BATT_CHG_CTRL_LIM`, yang di ADSP Xiaomi berarti
+  level thermal 0 (cas penuh), bukan arus 0; `night_charging` hanya menahan di 80%; `input_suspend`
+  memutus charger sehingga baterai terpakai. Jadi bypass tetap FCC 0, dijaga `BypassGuard`.
 - Mode game memakai aplikasi yang **difokuskan**: jendela mengambang atau split screen di atas game
   dianggap keluar dari game.
 

@@ -59,8 +59,16 @@
     <string name="cool_desc">Arus cas diturunkan saat baterai mencapai %1$d°C (lebih pelan lagi di %2$d°C), kembali normal setelah dingin</string>
     <string name="cool_temp">Mulai di %1$d°C</string>
     <string name="bypass_title">Bypass charging (eksperimen)</string>
-    <string name="bypass_desc">Saat dicas, HP memakai daya charger tanpa mengisi baterai, jadi baterai lebih dingin</string>
+    <string name="bypass_desc">Saat dicas, HP memakai daya charger tanpa mengisi baterai, jadi baterai lebih dingin. Arus baterai diukur untuk memastikan baterai benar-benar berhenti diisi</string>
     <string name="bypass_game_only">Hanya saat main game</string>
+    <string name="bypass_wait_plug">Status: menunggu charger dicolok</string>
+    <string name="bypass_wait_game">Status: menunggu game dari daftar dibuka</string>
+    <string name="bypass_checking">Status: memastikan baterai berhenti diisi…</string>
+    <string name="bypass_active">Status: berjalan. Baterai %1$d mA, HP memakai daya charger</string>
+    <string name="bypass_active_unknown">Status: berjalan (arus baterai tidak terbaca)</string>
+    <string name="bypass_no_effect">Status: tidak berpengaruh, baterai tetap terisi (%1$d mA). Cas biasa dipakai sampai charger dicabut</string>
+    <string name="bypass_weak">Status: charger kurang kuat, baterai ikut terpakai (%1$d mA). Cas biasa dipakai sampai charger dicabut; pakai charger yang lebih kuat</string>
+    <string name="bypass_low">Status: baterai %1$d%%, dicas biasa dulu sampai 20%%</string>
 
     <string name="section_thermal">Profil thermal</string>
     <string name="thermal_hemat">Hemat</string>

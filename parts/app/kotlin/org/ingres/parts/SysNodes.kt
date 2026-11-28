@@ -20,6 +20,8 @@ object SysNodes {
     const val PROP_INPUT_SUSPEND = "sys.ingres.parts.input_suspend"
     const val PROP_NIGHT_CHARGING = "sys.ingres.parts.night_charging"
     const val PROP_FCC = "sys.ingres.parts.fcc"
+    /** Pemicu tulis ulang FCC dengan nilai yang sama (penjaga bypass). */
+    const val PROP_FCC_APPLY = "sys.ingres.parts.fcc_apply"
     const val PROP_SCONFIG = "sys.ingres.parts.sconfig"
     const val PROP_TOUCH_BOOST = "sys.ingres.parts.touch_boost"
     const val PROP_FLAT = "sys.ingres.parts.flat"
@@ -35,6 +37,9 @@ object SysNodes {
      * sebagai UINT_MAX (tanpa batas dari kernel), ADSP kembali ke step/JEITA/thermal-nya sendiri.
      */
     const val FCC_RELEASE = "-1"
+
+    /** FCC bypass: arus cas baterai 0, HP memakai daya charger (sama dengan ChargeCurrent.target). */
+    const val FCC_BYPASS = "0"
 
     /** true bila properti berhasil diisi. */
     fun setProp(key: String, value: String): Boolean =

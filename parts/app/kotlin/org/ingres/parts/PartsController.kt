@@ -6,7 +6,9 @@
 package org.ingres.parts
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
+import org.ingres.parts.logic.BypassGuard
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.ColorModes
@@ -61,6 +63,11 @@ class PartsController(private val ctx: Context) {
         private set
 
     private var flatNonce = 0
+    private var fccNonce = 0
+
+    /** Penjaga bypass: memastikan FCC 0 benar-benar membuat baterai diam (lihat BypassGuard). */
+    val bypassGuard = BypassGuard()
+    private val bypassTick = Runnable { onBypassTick() }
 
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val gameKeysToken = Any()
@@ -156,7 +163,8 @@ class PartsController(private val ctx: Context) {
     }
 
     private fun applyCharge() {
-        val bypassWanted = prefs.bypassEnabled && (!prefs.bypassGameOnly || gameActive)
+        val wanted = prefs.bypassEnabled && (!prefs.bypassGameOnly || gameActive)
+        val bypassWanted = bypassGuard.update(wanted, plugged, batteryLevel, SystemClock.elapsedRealtime())
         val next =
             ChargePolicy.decide(
                 prefs.chargeMode,
@@ -179,6 +187,40 @@ class PartsController(private val ctx: Context) {
             )
         applyFcc(fcc)
         write(SysNodes.PROP_INPUT_SUSPEND, if (next.suspendInput) "1" else "0")
+        scheduleBypassTick()
+    }
+
+    /** Jadwal sampel tetap tiap TICK_MS: peristiwa baterai yang sering tidak boleh menundanya terus. */
+    private fun scheduleBypassTick() {
+        if (!bypassGuard.bypassing()) {
+            handler.removeCallbacks(bypassTick)
+        } else if (!handler.hasCallbacks(bypassTick)) {
+            handler.postDelayed(bypassTick, BypassGuard.TICK_MS)
+        }
+    }
+
+    /** Ukur arus baterai selama bypass: tulis ulang FCC 0 bila perlu, atau kembali ke cas biasa. */
+    private fun onBypassTick() {
+        if (!bypassGuard.bypassing()) return
+        val rewrite = bypassGuard.sample(battery.currentMa(), SystemClock.elapsedRealtime())
+        if (rewrite && charge.bypass) {
+            Log.w(TAG, "Bypass: baterai masih terisi ${bypassGuard.lastMa()} mA, FCC 0 ditulis ulang")
+            forceFcc(SysNodes.FCC_BYPASS)
+        }
+        if (!bypassGuard.bypassing()) {
+            Log.w(TAG, "Bypass dihentikan: ${BypassGuard.name(bypassGuard.state())} (${bypassGuard.lastMa()} mA)")
+            applyCharge()
+        } else {
+            handler.postDelayed(bypassTick, BypassGuard.TICK_MS)
+        }
+    }
+
+    /** Tulis FCC lagi walau nilainya sama (init hanya terpicu bila properti berubah). */
+    private fun forceFcc(v: String) {
+        if (write(SysNodes.PROP_FCC, v, force = true)) {
+            fccNonce++
+            SysNodes.setProp(SysNodes.PROP_FCC_APPLY, "${SystemClock.elapsedRealtime()}.$fccNonce")
+        }
     }
 
     /**

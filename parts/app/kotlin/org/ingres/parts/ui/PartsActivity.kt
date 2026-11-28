@@ -264,6 +264,7 @@ private fun MainScreen(
                         SwitchRow(stringResource(R.string.bypass_game_only), null, bypassGameOnly) {
                             bypassGameOnly = it; prefs.bypassGameOnly = it; applied()
                         }
+                        BypassStatusRow(controller, statusTick)
                     }
                     SwitchRow(
                         stringResource(R.string.power_limit_title),

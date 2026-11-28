@@ -158,6 +158,7 @@
     <string name="game_headsup_desc">Notifikasi tetap masuk ke panel, tapi tidak ada banner yang menutupi game</string>
     <string name="game_brightness">Kunci kecerahan</string>
     <string name="game_brightness_desc">Kecerahan otomatis dijeda selama main game supaya layar tidak berubah sendiri</string>
+    <string name="game_gamespace_note">%1$d game di daftar juga terdaftar di Game Space. Untuk game itu, notifikasi pop-up dan kecerahan diurus Game Space supaya tidak bentrok.</string>
     <string name="game_color">Mode warna saat main game</string>
     <string name="color_follow">Sama dengan biasa</string>
     <string name="color_mode">Mode warna</string>

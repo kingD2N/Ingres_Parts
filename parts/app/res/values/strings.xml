@@ -159,6 +159,7 @@
     <string name="game_headsup_desc">Notifications still arrive in the shade but no banners cover the game</string>
     <string name="game_brightness">Lock brightness</string>
     <string name="game_brightness_desc">Auto brightness is paused while gaming so the screen does not change by itself</string>
+    <string name="game_gamespace_note">%1$d game(s) in your list are also in Game Space. For those, Game Space handles heads-up and brightness so the two don\'t clash.</string>
     <string name="game_color">Color mode while gaming</string>
     <string name="color_follow">Same as normal</string>
     <string name="color_mode">Color mode</string>

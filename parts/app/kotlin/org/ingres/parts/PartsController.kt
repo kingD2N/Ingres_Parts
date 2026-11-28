@@ -28,7 +28,7 @@ class PartsController(private val ctx: Context) {
     val battery = BatteryReader(ctx, prefs)
     /** Riwayat baterai (dibaca halaman Riwayat dan laporan bug). */
     val history = BatteryHistory(ctx, prefs, battery)
-    private val overrides = GameOverrides(ctx, prefs)
+    val overrides = GameOverrides(ctx, prefs)
     private val toolbox = GameToolbox(ctx, this)
 
     /** Paket di layar depan terakhir (untuk Bersihkan RAM). */
@@ -134,8 +134,10 @@ class PartsController(private val ctx: Context) {
      * (juga saat app baru mulai) semua dikembalikan ke nilai aslinya.
      */
     private fun applyGameExtras() {
-        overrides.headsUp(gameActive && prefs.gameHideHeadsUp)
-        overrides.brightness(gameActive && prefs.gameLockBrightness)
+        // Game yang juga ada di Game Space: dua-duanya diurus Game Space supaya tidak bentrok.
+        val gameSpace = gameActive && overrides.gameSpaceHandles(topPackage)
+        overrides.headsUp(gameActive && prefs.gameHideHeadsUp && !gameSpace)
+        overrides.brightness(gameActive && prefs.gameLockBrightness && !gameSpace)
         overrides.colorMode(if (gameActive) prefs.gameColorMode else ColorModes.FOLLOW)
         if (gameActive && prefs.toolboxEnabled) toolbox.show() else toolbox.hide()
     }

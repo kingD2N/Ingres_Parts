@@ -31,6 +31,7 @@ public class HostTests {
         backup();
         colorModes();
         gestures();
+        gameSpace();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -295,6 +296,17 @@ public class HostTests {
         check("Saturated".equals(ColorModes.labelOf(m, 256)) && ColorModes.labelOf(m, 999) == null, "warna: label");
         check(ColorModes.available(null, null, null).isEmpty(), "warna: tanpa data");
     }
+    private static void gameSpace() {
+        String v = "com.miHoYo.GenshinImpact=0;com.tencent.ig=2;;com.dts.freefireth";
+        check(GameSpaceList.contains(v, "com.tencent.ig"), "gs: paket dengan mode");
+        check(GameSpaceList.contains(v, "com.dts.freefireth"), "gs: paket tanpa mode");
+        check(!GameSpaceList.contains(v, "com.tencent"), "gs: bukan awalan");
+        check(!GameSpaceList.contains(null, "com.tencent.ig"), "gs: setelan kosong");
+        check(!GameSpaceList.contains(v, ""), "gs: paket kosong");
+        check(GameSpaceList.parse("").isEmpty(), "gs: string kosong");
+        check(GameSpaceList.parse(" a=1 ; b ").size() == 2, "gs: spasi");
+    }
+
     private static void gestures() {
         int U = TriggerAction.KEY_UPPER, L = TriggerAction.KEY_LOWER;
         TriggerGesture.Event tapU = ev(TriggerGesture.TAP, U), tapL = ev(TriggerGesture.TAP, L);

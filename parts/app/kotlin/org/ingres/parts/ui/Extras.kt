@@ -223,6 +223,15 @@ internal fun GameExtraRows(controller: PartsController) {
     SwitchRow(stringResource(R.string.game_brightness), stringResource(R.string.game_brightness_desc), brightness) {
         brightness = it; prefs.gameLockBrightness = it; controller.applyAll()
     }
+    val shared = remember { controller.overrides.sharedWithGameSpace(prefs.games) }
+    if (shared.isNotEmpty() && (headsUp || brightness)) {
+        Text(
+            stringResource(R.string.game_gamespace_note, shared.size),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
     if (modes.isNotEmpty()) {
         val follow = stringResource(R.string.color_follow)
         ClickRow(stringResource(R.string.game_color), ColorModes.labelOf(modes, color) ?: follow) { picking = true }

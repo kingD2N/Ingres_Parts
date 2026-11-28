@@ -371,7 +371,7 @@ private fun MainScreen(
                     }
                     SwitchRow(
                         stringResource(R.string.power_limit_title),
-                        stringResource(R.string.power_limit_desc, powerWatts, ChargeCurrent.powerCapMa(powerWatts)),
+                        stringResource(R.string.power_limit_desc),
                         powerLimit,
                     ) {
                         powerLimit = it; prefs.powerLimitEnabled = it; applied()
@@ -466,14 +466,16 @@ private fun MainScreen(
                         SwitchRow(stringResource(R.string.triggers_title), stringResource(R.string.triggers_desc), gameKeys) {
                             gameKeys = it; prefs.gameKeysEnabled = it; applied()
                         }
-                        Text(
-                            stringResource(R.string.triggers_howto),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
+                        if (gameKeys) {
+                            Text(
+                                stringResource(R.string.triggers_howto),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
+                        }
                     }
-                    TriggerActionRows(controller, onPickApp)
+                    TriggerActionRows(controller, gameKeysOn = hasGameKeys && gameKeys, onPickApp = onPickApp)
                 }
             }
 

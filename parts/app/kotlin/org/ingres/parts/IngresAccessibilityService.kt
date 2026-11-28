@@ -22,8 +22,9 @@ import org.ingres.parts.logic.TriggerGesture
 
 /**
  * Layanan aksesibilitas Ingres Parts, dua tugas:
- * - menyaring tombol bahu (KEYCODE_F1/F2 dari xm_gamekey) di luar game dan menjalankan aksinya;
- *   di dalam game tombol diteruskan apa adanya (ketukan layar oleh GameKeys/gamekeyd).
+ * - menyaring tombol bahu (KEYCODE_F1/F2 dari xm_gamekey) dan menjalankan aksinya, kecuali di game
+ *   dari daftar saat GameKeys menyala: di sana tombol diteruskan apa adanya (ketukan layar oleh
+ *   GameKeys/gamekeyd).
  * - screenshot dari Game Toolbox (performGlobalAction).
  * Dinyalakan otomatis (lihat [update]) hanya bila salah satu fitur itu dipakai.
  */
@@ -53,7 +54,8 @@ class IngresAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Tombol bahu di luar game lewat [TriggerGesture]: tekan, tahan (volume), dan kombinasi dua
+     * Tombol bahu lewat [TriggerGesture] (di luar game, atau di mana saja bila GameKeys mati):
+     * tekan, tahan (volume), dan kombinasi dua
      * tombol. Tombol yang tidak diberi aksi (dan tanpa kombinasi) diteruskan apa adanya.
      */
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -62,7 +64,7 @@ class IngresAccessibilityService : AccessibilityService() {
         if (!app.isReady) return false
         val c = app.parts
         val p = c.prefs
-        if (c.gameActive || !c.triggersOutsideGame) {
+        if (c.gameKeysOwnsTriggers || !c.triggersOutsideGame) {
             gesture.reset()
             handler.removeCallbacks(tick)
             return false

@@ -81,6 +81,17 @@ class PartsController(private val ctx: Context) {
     /** Boros saat layar mati (halaman Riwayat baterai dan notifikasinya). */
     val drain = ScreenOffDrain(ctx, prefs)
 
+    /** GameKeys (aplikasi + gamekeyd) terpasang di ROM ini. */
+    val gameKeysInstalled: Boolean by lazy { EntryPoints.isInstalled(ctx, GameKeysControl.PKG) }
+
+    /**
+     * Tombol bahu dipakai GameKeys (mengetuk layar): hanya saat sakelar GameKeys menyala dan game
+     * dari daftar sedang dibuka. Selain itu tombol bahu menjalankan aksi Ingres Parts, termasuk di
+     * dalam game bila GameKeys dimatikan.
+     */
+    val gameKeysOwnsTriggers: Boolean
+        get() = gameActive && prefs.gameKeysEnabled && gameKeysInstalled
+
     /** Bypass sedang berjalan karena baterai panas. */
     val hotBypassActive: Boolean
         get() = hotBypass.active()

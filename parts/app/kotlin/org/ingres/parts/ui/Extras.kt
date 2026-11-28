@@ -140,7 +140,7 @@ private fun triggerDesc(action: String, pkg: String): String =
  * @param onPickApp buka pemilih aplikasi untuk slot "upper" / "lower" / "combo"
  */
 @Composable
-internal fun TriggerActionRows(controller: PartsController, onPickApp: (String) -> Unit) {
+internal fun TriggerActionRows(controller: PartsController, gameKeysOn: Boolean, onPickApp: (String) -> Unit) {
     val prefs = controller.prefs
     var upper by remember { mutableStateOf(prefs.triggerUpper) }
     var lower by remember { mutableStateOf(prefs.triggerLower) }
@@ -152,7 +152,7 @@ internal fun TriggerActionRows(controller: PartsController, onPickApp: (String) 
         modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
     )
     Text(
-        stringResource(R.string.trigger_outside_desc),
+        stringResource(if (gameKeysOn) R.string.trigger_outside_desc else R.string.trigger_everywhere_desc),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp),
@@ -581,6 +581,7 @@ internal fun BypassStatusRow(controller: PartsController, @Suppress("UNUSED_PARA
                 val p = controller.prefs
                 when {
                     !controller.plugged -> stringResource(R.string.bypass_wait_plug)
+                    p.bypassEnabled && p.hotBypassEnabled -> stringResource(R.string.bypass_wait_game_or_hot, p.hotBypassTemp)
                     p.bypassEnabled -> stringResource(R.string.bypass_wait_game)
                     p.hotBypassEnabled -> stringResource(R.string.bypass_wait_hot, p.hotBypassTemp)
                     else -> stringResource(R.string.bypass_wait_game)
@@ -633,7 +634,7 @@ internal fun HeatRows(controller: PartsController, tick: Int, showBypassStatus: 
     }
     SwitchRow(
         stringResource(R.string.temp_warn_setting_title),
-        stringResource(R.string.temp_warn_setting_desc, warnTemp),
+        stringResource(R.string.temp_warn_setting_desc),
         warn,
     ) {
         warn = it; prefs.tempWarnEnabled = it

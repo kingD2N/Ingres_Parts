@@ -243,4 +243,20 @@
     <string name="uid_bluetooth">Bluetooth</string>
     <string name="uid_wifi">Wi-Fi</string>
     <string name="uid_other_system">System (uid %1$d)</string>
+    <string name="home_summary">Summary</string>
+    <string name="home_summary_detail">%1$s°C · %2$d mA · thermal %3$s</string>
+    <string name="home_groups">Settings</string>
+    <string name="group_battery">Battery</string>
+    <string name="group_battery_desc">Battery info, charge limit, bypass, cool charging, alerts, history</string>
+    <string name="group_thermal">Performance &amp; thermal</string>
+    <string name="group_thermal_desc">Profile: %1$s</string>
+    <string name="group_game">Game mode</string>
+    <string name="group_game_desc">%1$d game(s) · Toolbox, FPS overlay, 480 Hz touch, game thermal</string>
+    <string name="group_triggers">Shoulder triggers</string>
+    <string name="group_triggers_desc">GameKeys, volume, both triggers, open an app</string>
+    <string name="group_display">Display &amp; touch</string>
+    <string name="group_display_desc">Color mode, Flat, 480 Hz touch everywhere</string>
+    <string name="group_tools">Tools</string>
+    <string name="group_tools_desc">Speaker cleaner, settings backup, bug report</string>
+    <string name="group_more">More features</string>
 </resources>

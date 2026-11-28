@@ -11,6 +11,11 @@ Dibuat oleh [kingD2N](https://github.com/kingD2N). Diuji di Evolution X (Android
 
 ## Fitur
 
+Halaman utama berisi ringkasan (status baterai, suhu, arus, profil thermal) dan tujuh kelompok:
+**Baterai**, **Performa & thermal**, **Mode game**, **Tombol bahu**, **Layar & sentuhan**, **Alat**
+(speaker, cadangan, laporan bug), dan **Fitur lain** (hanya tampil bila ada aplikasinya). Tiap
+kelompok halaman sendiri; tombol kembali menuju daftar kelompok.
+
 | Fitur | Node | Keterangan |
 |---|---|---|
 | Info baterai: kesehatan, kapasitas, siklus, suhu, tegangan, arus, daya, charger | `power_supply/battery` (`charge_full`, `charge_full_design`, `cycle_count`), `qcom-battery/real_type`, `power_max` | baterai ingres dua sel seri: kapasitas penuh dikali 2 sebelum dibandingkan dengan desain 4700 mAh; diperbarui tiap 2 detik selama halaman terbuka; arah arus dipelajari saat charger dicabut |

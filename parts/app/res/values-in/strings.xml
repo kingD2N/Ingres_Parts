@@ -242,4 +242,20 @@
     <string name="uid_bluetooth">Bluetooth</string>
     <string name="uid_wifi">Wi-Fi</string>
     <string name="uid_other_system">Sistem (uid %1$d)</string>
+    <string name="home_summary">Ringkasan</string>
+    <string name="home_summary_detail">%1$s°C · %2$d mA · thermal %3$s</string>
+    <string name="home_groups">Pengaturan</string>
+    <string name="group_battery">Baterai</string>
+    <string name="group_battery_desc">Info baterai, batas cas, bypass, cas dingin, peringatan, riwayat</string>
+    <string name="group_thermal">Performa &amp; thermal</string>
+    <string name="group_thermal_desc">Profil: %1$s</string>
+    <string name="group_game">Mode game</string>
+    <string name="group_game_desc">%1$d game · Toolbox, overlay FPS, sentuhan 480 Hz, thermal game</string>
+    <string name="group_triggers">Tombol bahu</string>
+    <string name="group_triggers_desc">GameKeys, volume, kombinasi dua tombol, buka aplikasi</string>
+    <string name="group_display">Layar &amp; sentuhan</string>
+    <string name="group_display_desc">Mode warna, Flat, sentuhan 480 Hz di semua aplikasi</string>
+    <string name="group_tools">Alat</string>
+    <string name="group_tools_desc">Bersihkan speaker, cadangan setelan, laporan bug</string>
+    <string name="group_more">Fitur lain</string>
 </resources>

@@ -8,6 +8,15 @@ package org.ingres.parts.ui
 import android.os.BatteryManager
 import android.os.Bundle
 import android.util.Log
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.key
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -99,6 +108,11 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
     var screen by rememberSaveable {
         mutableStateOf(if (startScreen == Notifier.SCREEN_HISTORY) SCREEN_HISTORY else SCREEN_MAIN)
     }
+    // Kelompok yang terbuka di halaman utama (null = daftar kelompok). Kembali dari Riwayat baterai
+    // (mis. dibuka dari notifikasi) masuk ke kelompok Baterai.
+    var group by rememberSaveable {
+        mutableStateOf<String?>(if (startScreen == Notifier.SCREEN_HISTORY) GROUP_BATTERY else null)
+    }
     var games by remember { mutableStateOf(controller.prefs.games) }
     var appSlot by rememberSaveable { mutableStateOf("upper") }
     when (screen) {
@@ -133,11 +147,15 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             BatteryHistoryScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
-        else ->
+        else -> {
+            BackHandler(enabled = group != null) { group = null }
             MainScreen(
                 controller,
                 speaker,
                 games.size,
+                group = group,
+                onOpenGroup = { group = it },
+                onBack = { group = null },
                 onOpenPicker = { screen = SCREEN_GAMES },
                 onOpenHistory = { screen = SCREEN_HISTORY },
                 onPickApp = {
@@ -145,6 +163,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                     screen = SCREEN_APP
                 },
             )
+        }
     }
 }
 
@@ -153,12 +172,24 @@ private const val SCREEN_GAMES = "games"
 private const val SCREEN_HISTORY = "history"
 private const val SCREEN_APP = "app"
 
+// Kelompok halaman utama.
+private const val GROUP_BATTERY = "battery"
+private const val GROUP_THERMAL = "thermal"
+private const val GROUP_GAME = "game"
+private const val GROUP_TRIGGERS = "triggers"
+private const val GROUP_DISPLAY = "display"
+private const val GROUP_TOOLS = "tools"
+private const val GROUP_MORE = "more"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainScreen(
     controller: PartsController,
     speaker: SpeakerCleaner,
     gameCount: Int,
+    group: String?,
+    onOpenGroup: (String) -> Unit,
+    onBack: () -> Unit,
     onOpenPicker: () -> Unit,
     onOpenHistory: () -> Unit,
     onPickApp: (String) -> Unit,
@@ -221,20 +252,87 @@ private fun MainScreen(
     fun applied() = controller.applyAll()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(if (group == null) R.string.app_name else groupTitle(group))) },
+                navigationIcon = {
+                    if (group != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        }
+                    }
+                },
+            )
+        },
     ) { padding ->
+      // Tiap kelompok mulai dari atas.
+      key(group) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            battInfo?.let { info ->
+            if (group == null) {
+                item {
+                    Section(stringResource(R.string.home_summary)) {
+                        BatteryStatus(controller, statusTick)
+                        battInfo?.let { info ->
+                            Text(
+                                stringResource(
+                                    R.string.home_summary_detail,
+                                    String.format(java.util.Locale.getDefault(), "%.1f", info.tempC),
+                                    info.currentMa,
+                                    thermalTitle(ThermalProfile.fromKeyOrNull(thermalBase) ?: ThermalProfile.HARIAN),
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+                item {
+                    Section(stringResource(R.string.home_groups)) {
+                        GroupRow(R.drawable.ic_group_battery, stringResource(R.string.group_battery), stringResource(R.string.group_battery_desc)) {
+                            onOpenGroup(GROUP_BATTERY)
+                        }
+                        val thermalName = thermalTitle(ThermalProfile.fromKeyOrNull(thermalBase) ?: ThermalProfile.HARIAN)
+                        GroupRow(R.drawable.ic_group_thermal, stringResource(R.string.group_thermal), stringResource(R.string.group_thermal_desc, thermalName)) {
+                            onOpenGroup(GROUP_THERMAL)
+                        }
+                        GroupRow(R.drawable.ic_group_game, stringResource(R.string.group_game), stringResource(R.string.group_game_desc, gameCount)) {
+                            onOpenGroup(GROUP_GAME)
+                        }
+                        GroupRow(R.drawable.ic_group_triggers, stringResource(R.string.group_triggers), stringResource(R.string.group_triggers_desc)) {
+                            onOpenGroup(GROUP_TRIGGERS)
+                        }
+                        GroupRow(R.drawable.ic_group_display, stringResource(R.string.group_display), stringResource(R.string.group_display_desc)) {
+                            onOpenGroup(GROUP_DISPLAY)
+                        }
+                        GroupRow(null, stringResource(R.string.group_tools), stringResource(R.string.group_tools_desc)) {
+                            onOpenGroup(GROUP_TOOLS)
+                        }
+                        val more = remember { EntryPoints.FEATURES.filter { EntryPoints.intentFor(context, it) != null } }
+                        if (more.isNotEmpty()) {
+                            GroupRow(
+                                R.drawable.ic_group_more,
+                                stringResource(R.string.group_more),
+                                more.map { stringResource(it.title) }.joinToString(", "),
+                            ) {
+                                onOpenGroup(GROUP_MORE)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (group == GROUP_BATTERY) battInfo?.let { info ->
                 item {
                     Section(stringResource(R.string.section_battery_info)) { BatteryInfoRows(info) }
                 }
             }
 
-            item {
+            if (group == GROUP_BATTERY) item {
                 Section(stringResource(R.string.section_battery)) {
                     BatteryStatus(controller, statusTick)
                     RadioRow(stringResource(R.string.charge_normal), stringResource(R.string.charge_normal_desc),
@@ -320,7 +418,7 @@ private fun MainScreen(
                 }
             }
 
-            item {
+            if (group == GROUP_THERMAL) item {
                 Section(stringResource(R.string.section_thermal)) {
                     for (p in ThermalProfile.values()) {
                         RadioRow(thermalTitle(p), thermalDesc(p), thermalBase == p.key) {
@@ -330,7 +428,7 @@ private fun MainScreen(
                 }
             }
 
-            item {
+            if (group == GROUP_GAME) item {
                 Section(stringResource(R.string.section_game)) {
                     ClickRow(stringResource(R.string.game_list), stringResource(R.string.game_list_count, gameCount), onOpenPicker)
                     Text(
@@ -362,7 +460,7 @@ private fun MainScreen(
                 }
             }
 
-            item {
+            if (group == GROUP_TRIGGERS) item {
                 Section(stringResource(R.string.section_triggers)) {
                     if (hasGameKeys) {
                         SwitchRow(stringResource(R.string.triggers_title), stringResource(R.string.triggers_desc), gameKeys) {
@@ -379,7 +477,7 @@ private fun MainScreen(
                 }
             }
 
-            item {
+            if (group == GROUP_DISPLAY) item {
                 Section(stringResource(R.string.section_display)) {
                     ColorModeRow()
                     SwitchRow(stringResource(R.string.flat_title), stringResource(R.string.flat_desc), flat) {
@@ -391,7 +489,7 @@ private fun MainScreen(
                 }
             }
 
-            item {
+            if (group == GROUP_TOOLS) item {
                 Section(stringResource(R.string.section_speaker)) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(stringResource(R.string.clean_title), style = MaterialTheme.typography.bodyLarge)
@@ -408,9 +506,9 @@ private fun MainScreen(
                 }
             }
 
-            item { BackupReportSection(controller) }
+            if (group == GROUP_TOOLS) item { BackupReportSection(controller) }
 
-            item {
+            if (group == GROUP_MORE) item {
                 Section(stringResource(R.string.section_more)) {
                     for (feature in EntryPoints.FEATURES) {
                         val intent = remember(feature.pkg) { EntryPoints.intentFor(context, feature) }
@@ -427,8 +525,42 @@ private fun MainScreen(
                 }
             }
         }
+      }
     }
 }
+
+/** Satu kelompok di halaman utama: ikon, judul, ringkasan, dan panah. */
+@Composable
+private fun GroupRow(icon: Int?, title: String, desc: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        } else {
+            Icon(Icons.Filled.Build, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(16.dp))
+        TitleDesc(title, desc, Modifier.weight(1f))
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun groupTitle(group: String): Int =
+    when (group) {
+        GROUP_BATTERY -> R.string.group_battery
+        GROUP_THERMAL -> R.string.group_thermal
+        GROUP_GAME -> R.string.group_game
+        GROUP_TRIGGERS -> R.string.group_triggers
+        GROUP_DISPLAY -> R.string.group_display
+        GROUP_TOOLS -> R.string.group_tools
+        else -> R.string.group_more
+    }
 
 @Composable
 private fun BatteryStatus(controller: PartsController, @Suppress("UNUSED_PARAMETER") tick: Int) {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Ikon kelompok di halaman utama Ingres Parts (tombol bahu atas dan bawah). Bentuk sederhana, diwarnai Compose. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M5,4h14a2.5,2.5 0,0 1,0 5H5a2.5,2.5 0,0 1,0 -5zM5,15h14a2.5,2.5 0,0 1,0 5H5a2.5,2.5 0,0 1,0 -5z" />
+</vector>

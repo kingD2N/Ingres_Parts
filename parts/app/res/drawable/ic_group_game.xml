@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Ikon kelompok di halaman utama Ingres Parts (stik game). Bentuk sederhana, diwarnai Compose. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M7,6h10a5,5 0,0 1,0 10h-1.5l-2,-2h-3l-2,2H7a5,5 0,0 1,0 -10zM6.25,8.5v1.75H4.5v1.5h1.75v1.75h1.5v-1.75H9.5v-1.5H7.75V8.5zM16,9a1,1 0,1 0,0.01 0zM18,11a1,1 0,1 0,0.01 0z" />
+</vector>

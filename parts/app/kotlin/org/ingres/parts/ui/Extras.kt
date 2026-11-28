@@ -54,6 +54,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ingres.parts.BugReport
 import org.ingres.parts.ColorModeControl
+import org.ingres.parts.ScreenOffDrain
+import org.ingres.parts.logic.DrainReport
+import org.ingres.parts.logic.HotBypass
+import org.ingres.parts.logic.TempWarning
+import androidx.compose.material3.Slider
 import org.ingres.parts.PartsController
 import org.ingres.parts.PartsPrefs
 import org.ingres.parts.R
@@ -366,14 +371,28 @@ private fun readBackup(ctx: Context, uri: Uri, prefs: PartsPrefs): Int =
         -1
     }
 
+/** Satu sesi layar mati siap tampil: nama pelaku sudah dibaca di luar thread utama. */
+private class DrainRow(val session: DrainReport.Session, val who: List<Pair<String, Double>>)
+
 /** Halaman riwayat baterai: pemakaian saat layar mati, grafik 24 jam, dan sesi cas. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BatteryHistoryScreen(controller: PartsController, onBack: () -> Unit) {
+    val context = LocalContext.current
     var samples by remember { mutableStateOf<List<BatteryLog.Sample>>(emptyList()) }
+    var drains by remember { mutableStateOf<List<DrainRow>>(emptyList()) }
     var reload by remember { mutableIntStateOf(0) }
     var enabled by remember { mutableStateOf(controller.prefs.historyEnabled) }
-    LaunchedEffect(reload) { samples = withContext(Dispatchers.IO) { controller.history.snapshot() } }
+    var drainAlert by remember { mutableStateOf(controller.prefs.drainAlertEnabled) }
+    LaunchedEffect(reload) {
+        samples = withContext(Dispatchers.IO) { controller.history.snapshot() }
+        drains =
+            withContext(Dispatchers.IO) {
+                controller.drain.sessions().map { s ->
+                    DrainRow(s, s.top.map { ScreenOffDrain.uidLabel(context, it.uid) to it.mah })
+                }
+            }
+    }
     val sessions = remember(samples) { BatteryLog.sessions(samples) }
     val drain = remember(samples) { BatteryLog.idleDrainPerHour(samples) }
     val fmt = remember { SimpleDateFormat("EEE dd/MM HH:mm", Locale.getDefault()) }
@@ -399,6 +418,42 @@ internal fun BatteryHistoryScreen(controller: PartsController, onBack: () -> Uni
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
+                }
+            }
+            item {
+                Section(stringResource(R.string.drain_title)) {
+                    if (drains.isEmpty()) {
+                        Text(
+                            stringResource(R.string.drain_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
+                    for (d in drains.take(10)) {
+                        val s = d.session
+                        val minutes = (s.durationMs() / 60_000).toInt()
+                        val boros = DrainReport.shouldAlert(s)
+                        InfoRow(
+                            fmt.format(Date(s.offAt)) + " · " + stringResource(R.string.duration_hm, minutes / 60, minutes % 60),
+                            stringResource(
+                                R.string.drain_session_value,
+                                s.drop(),
+                                String.format(Locale.getDefault(), "%.1f", s.perHour()),
+                            ),
+                        )
+                        Text(
+                            if (d.who.isEmpty()) stringResource(R.string.drain_session_no_who)
+                            else stringResource(
+                                R.string.drain_session_who,
+                                d.who.joinToString(", ") {
+                                    context.getString(R.string.drain_who_item, it.first, String.format(Locale.getDefault(), "%.0f", it.second))
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (boros) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                        )
+                    }
                 }
             }
             item {
@@ -440,9 +495,13 @@ internal fun BatteryHistoryScreen(controller: PartsController, onBack: () -> Uni
                     SwitchRow(stringResource(R.string.history_enable), stringResource(R.string.history_enable_desc), enabled) {
                         enabled = it; controller.prefs.historyEnabled = it
                     }
+                    SwitchRow(stringResource(R.string.drain_alert_setting), stringResource(R.string.drain_alert_setting_desc), drainAlert) {
+                        drainAlert = it; controller.prefs.drainAlertEnabled = it
+                    }
                     OutlinedButton(
                         onClick = {
                             controller.history.clear()
+                            controller.drain.clear()
                             reload++
                         },
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -510,14 +569,23 @@ internal fun BypassStatusRow(controller: PartsController, @Suppress("UNUSED_PARA
         when (g.state()) {
             BypassGuard.CHECKING -> stringResource(R.string.bypass_checking)
             BypassGuard.ACTIVE ->
-                if (ma == BatteryInfo.UNKNOWN) stringResource(R.string.bypass_active_unknown)
-                else stringResource(R.string.bypass_active, ma)
+                when {
+                    ma == BatteryInfo.UNKNOWN -> stringResource(R.string.bypass_active_unknown)
+                    controller.hotBypassActive -> stringResource(R.string.bypass_active_hot, ma)
+                    else -> stringResource(R.string.bypass_active, ma)
+                }
             BypassGuard.NO_EFFECT -> stringResource(R.string.bypass_no_effect, ma)
             BypassGuard.WEAK_CHARGER -> stringResource(R.string.bypass_weak, ma)
             BypassGuard.LOW_BATTERY -> stringResource(R.string.bypass_low, controller.batteryLevel)
-            else ->
-                if (!controller.plugged) stringResource(R.string.bypass_wait_plug)
-                else stringResource(R.string.bypass_wait_game)
+            else -> {
+                val p = controller.prefs
+                when {
+                    !controller.plugged -> stringResource(R.string.bypass_wait_plug)
+                    p.bypassEnabled -> stringResource(R.string.bypass_wait_game)
+                    p.hotBypassEnabled -> stringResource(R.string.bypass_wait_hot, p.hotBypassTemp)
+                    else -> stringResource(R.string.bypass_wait_game)
+                }
+            }
         }
     val warn = g.state() == BypassGuard.NO_EFFECT || g.state() == BypassGuard.WEAK_CHARGER
     Text(
@@ -526,4 +594,63 @@ internal fun BypassStatusRow(controller: PartsController, @Suppress("UNUSED_PARA
         color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
+}
+
+/**
+ * Baterai panas: bypass otomatis saat dicas (HotBypass) dan notifikasi peringatan suhu
+ * (TempWarning). Status bypass ditampilkan di sini bila sakelar bypass utama mati.
+ */
+@Composable
+internal fun HeatRows(controller: PartsController, tick: Int, showBypassStatus: Boolean) {
+    val prefs = controller.prefs
+    var hot by remember { mutableStateOf(prefs.hotBypassEnabled) }
+    var hotTemp by remember { mutableIntStateOf(prefs.hotBypassTemp) }
+    var warn by remember { mutableStateOf(prefs.tempWarnEnabled) }
+    var warnTemp by remember { mutableIntStateOf(prefs.tempWarnTemp) }
+
+    SwitchRow(
+        stringResource(R.string.hot_bypass_title),
+        stringResource(R.string.hot_bypass_desc, hotTemp, hotTemp - HotBypass.COOL_GAP),
+        hot,
+    ) {
+        hot = it; prefs.hotBypassEnabled = it; controller.applyAll()
+    }
+    if (hot) {
+        Text(
+            stringResource(R.string.hot_bypass_temp, hotTemp),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Slider(
+            value = hotTemp.toFloat(),
+            onValueChange = { hotTemp = Math.round(it) },
+            onValueChangeFinished = { prefs.hotBypassTemp = hotTemp; controller.applyAll() },
+            valueRange = HotBypass.MIN_C.toFloat()..HotBypass.MAX_C.toFloat(),
+            steps = HotBypass.MAX_C - HotBypass.MIN_C - 1,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        if (showBypassStatus) BypassStatusRow(controller, tick)
+    }
+    SwitchRow(
+        stringResource(R.string.temp_warn_setting_title),
+        stringResource(R.string.temp_warn_setting_desc, warnTemp),
+        warn,
+    ) {
+        warn = it; prefs.tempWarnEnabled = it
+    }
+    if (warn) {
+        Text(
+            stringResource(R.string.temp_warn_setting_temp, warnTemp),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Slider(
+            value = warnTemp.toFloat(),
+            onValueChange = { warnTemp = Math.round(it) },
+            onValueChangeFinished = { prefs.tempWarnTemp = warnTemp },
+            valueRange = TempWarning.MIN_C.toFloat()..TempWarning.MAX_C.toFloat(),
+            steps = TempWarning.MAX_C - TempWarning.MIN_C - 1,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
 }

@@ -32,6 +32,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Laporan bug: logcat. -->
     <uses-permission android:name="android.permission.READ_LOGS" />
+    <!-- Peringatan suhu dan boros saat layar mati. POST_NOTIFICATIONS izin runtime: diberikan ke
+         diri sendiri lewat GRANT_RUNTIME_PERMISSIONS (signature, app platform). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.GRANT_RUNTIME_PERMISSIONS" />
+    <!-- Pemakaian daya per aplikasi selama layar mati (BatteryUsageStats). -->
+    <uses-permission android:name="android.permission.BATTERY_STATS" />
 
     <application
         android:name=".PartsApplication"

@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.ingres.parts.Notifier
 import org.ingres.parts.BatteryReader
 import org.ingres.parts.EntryPoints
 import org.ingres.parts.PartsApplication
@@ -84,7 +85,8 @@ class PartsActivity : ComponentActivity() {
         setContent {
             PartsTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    if (!ready || app == null) NotReadyScreen() else PartsNav(app.parts, app.speaker)
+                    if (!ready || app == null) NotReadyScreen()
+                    else PartsNav(app.parts, app.speaker, intent?.getStringExtra(Notifier.EXTRA_SCREEN))
                 }
             }
         }
@@ -92,8 +94,11 @@ class PartsActivity : ComponentActivity() {
 }
 
 @Composable
-private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner) {
-    var screen by rememberSaveable { mutableStateOf(SCREEN_MAIN) }
+private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, startScreen: String?) {
+    // Notifikasi boros saat layar mati membuka halaman Riwayat baterai langsung.
+    var screen by rememberSaveable {
+        mutableStateOf(if (startScreen == Notifier.SCREEN_HISTORY) SCREEN_HISTORY else SCREEN_MAIN)
+    }
     var games by remember { mutableStateOf(controller.prefs.games) }
     var appSlot by rememberSaveable { mutableStateOf("upper") }
     when (screen) {
@@ -310,6 +315,7 @@ private fun MainScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }
+                    HeatRows(controller, statusTick, showBypassStatus = !bypass)
                     ClickRow(stringResource(R.string.history_title), stringResource(R.string.history_link_desc), onOpenHistory)
                 }
             }
@@ -432,6 +438,7 @@ private fun BatteryStatus(controller: PartsController, @Suppress("UNUSED_PARAMET
     val c = controller.charge
     val state =
         when {
+            c.bypass && controller.hotBypassActive -> R.string.status_bypass_hot
             c.bypass -> R.string.status_bypass
             c.suspendInput -> R.string.status_held
             controller.plugged && controller.coolLevel == CoolCharge.VERY_HOT -> R.string.status_cool_very_hot

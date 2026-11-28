@@ -8,7 +8,14 @@ package org.ingres.parts
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import android.os.BatteryManager
+import android.os.PowerManager
+import org.ingres.parts.logic.BatteryInfo
 import org.ingres.parts.logic.BypassGuard
+import org.ingres.parts.logic.DrainReport
+import org.ingres.parts.logic.HotBypass
+import org.ingres.parts.logic.TempWarning
+import java.util.Locale
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.ColorModes
@@ -68,6 +75,15 @@ class PartsController(private val ctx: Context) {
     /** Penjaga bypass: memastikan FCC 0 benar-benar membuat baterai diam (lihat BypassGuard). */
     val bypassGuard = BypassGuard()
     private val bypassTick = Runnable { onBypassTick() }
+    private val hotBypass = HotBypass()
+    private val tempWarning = TempWarning()
+
+    /** Boros saat layar mati (halaman Riwayat baterai dan notifikasinya). */
+    val drain = ScreenOffDrain(ctx, prefs)
+
+    /** Bypass sedang berjalan karena baterai panas. */
+    val hotBypassActive: Boolean
+        get() = hotBypass.active()
 
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val gameKeysToken = Any()
@@ -79,6 +95,7 @@ class PartsController(private val ctx: Context) {
             Log.w(TAG, "Melepas batas arus cas yang tertinggal")
             if (write(SysNodes.PROP_FCC, SysNodes.FCC_RELEASE, force = true)) prefs.pendingFccRestore = 0
         }
+        Notifier.ensure(ctx)
         applyAll()
     }
 
@@ -93,12 +110,84 @@ class PartsController(private val ctx: Context) {
     fun onBattery(level: Int, isPlugged: Boolean, tempC: Float) {
         battery.learnIfNeeded(isPlugged)
         history.onBattery(level, isPlugged, tempC)
+        drain.onPlugged(isPlugged)
         val sameTemp = tempC == batteryTemp || (tempC.isNaN() && batteryTemp.isNaN())
         if (level == batteryLevel && isPlugged == plugged && sameTemp) return
         batteryLevel = level
         plugged = isPlugged
         batteryTemp = tempC
         applyCharge()
+        if (tempWarning.update(prefs.tempWarnEnabled, tempC, prefs.tempWarnTemp)) postTempWarning(tempC)
+    }
+
+    /**
+     * Notifikasi baterai panas dengan penyebabnya: sedang dicas (berapa watt), aplikasi di layar,
+     * suhu CPU, atau layar mati. Dibaca di thread latar (thermal HAL lewat binder).
+     */
+    private fun postTempWarning(tempC: Float) {
+        val pkg = topPackage
+        val isPlugged = plugged
+        val hot = hotBypass.active()
+        Thread {
+            try {
+                val loc = Locale.getDefault()
+                val screenOn = ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true
+                val parts = ArrayList<String>()
+                if (isPlugged) {
+                    val sticky = ctx.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+                    val mv = sticky?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, BatteryInfo.UNKNOWN) ?: BatteryInfo.UNKNOWN
+                    val ma = battery.currentMa()
+                    val w = if (ma != BatteryInfo.UNKNOWN && ma > 0) BatteryInfo.watts(mv, ma) else Float.NaN
+                    parts +=
+                        if (w.isNaN() || w < 0.5f) ctx.getString(R.string.temp_warn_charging)
+                        else ctx.getString(R.string.temp_warn_charging_w, String.format(loc, "%.1f", w))
+                }
+                if (!screenOn) {
+                    parts += ctx.getString(R.string.temp_warn_screen_off)
+                } else if (pkg != null && pkg != ctx.packageName) {
+                    val label =
+                        try {
+                            val pm = ctx.packageManager
+                            pm.getApplicationInfo(pkg, android.content.pm.PackageManager.ApplicationInfoFlags.of(0L)).loadLabel(pm).toString()
+                        } catch (e: Exception) {
+                            null
+                        }
+                    if (label != null) parts += ctx.getString(R.string.temp_warn_app, label)
+                }
+                val cpu = overlay.cpuTemp()
+                if (!cpu.isNaN()) parts += ctx.getString(R.string.temp_warn_cpu, String.format(loc, "%.0f", cpu))
+                parts +=
+                    when {
+                        hot -> ctx.getString(R.string.temp_warn_advice_hot_bypass)
+                        isPlugged -> ctx.getString(R.string.temp_warn_advice_plugged)
+                        else -> ctx.getString(R.string.temp_warn_advice)
+                    }
+                Notifier.post(
+                    ctx,
+                    Notifier.ID_TEMP,
+                    ctx.getString(R.string.temp_warn_title, String.format(loc, "%.1f", tempC)),
+                    parts.joinToString(" "),
+                    null,
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "Gagal mengirim peringatan suhu", e)
+            }
+        }.start()
+    }
+
+    private fun postDrainAlert(s: DrainReport.Session) {
+        val loc = Locale.getDefault()
+        val minutes = (s.durationMs() / 60_000).toInt()
+        val dur = ctx.getString(R.string.duration_hm, minutes / 60, minutes % 60)
+        var text = ctx.getString(R.string.drain_alert_text, s.drop(), dur, String.format(loc, "%.1f", s.perHour()))
+        if (s.top.isNotEmpty()) {
+            val who =
+                s.top.joinToString(", ") {
+                    ctx.getString(R.string.drain_who_item, ScreenOffDrain.uidLabel(ctx, it.uid), String.format(loc, "%.0f", it.mah))
+                }
+            text += " " + ctx.getString(R.string.drain_alert_who, who)
+        }
+        Notifier.post(ctx, Notifier.ID_DRAIN, ctx.getString(R.string.drain_alert_title), text, Notifier.SCREEN_HISTORY)
     }
 
     fun onForeground(pkg: String) {
@@ -108,11 +197,13 @@ class PartsController(private val ctx: Context) {
 
     fun onScreenOff() {
         history.onScreen(false)
+        drain.onScreenOff()
         setGameActive(false)
     }
 
     fun onScreenOn() {
         history.onScreen(true)
+        drain.onScreenOn { postDrainAlert(it) }
         // Panel bisa melupakan mode Flat saat layar mati; tulis ulang.
         if (prefs.flatMode) pushFlat("1")
     }
@@ -163,8 +254,10 @@ class PartsController(private val ctx: Context) {
     }
 
     private fun applyCharge() {
-        val wanted = prefs.bypassEnabled && (!prefs.bypassGameOnly || gameActive)
-        val bypassWanted = bypassGuard.update(wanted, plugged, batteryLevel, SystemClock.elapsedRealtime())
+        val now = SystemClock.elapsedRealtime()
+        val hot = hotBypass.update(prefs.hotBypassEnabled, plugged, batteryTemp, prefs.hotBypassTemp, now)
+        val wanted = hot || (prefs.bypassEnabled && (!prefs.bypassGameOnly || gameActive))
+        val bypassWanted = bypassGuard.update(wanted, plugged, batteryLevel, now)
         val next =
             ChargePolicy.decide(
                 prefs.chargeMode,
@@ -202,13 +295,21 @@ class PartsController(private val ctx: Context) {
     /** Ukur arus baterai selama bypass: tulis ulang FCC 0 bila perlu, atau kembali ke cas biasa. */
     private fun onBypassTick() {
         if (!bypassGuard.bypassing()) return
-        val rewrite = bypassGuard.sample(battery.currentMa(), SystemClock.elapsedRealtime())
+        val now = SystemClock.elapsedRealtime()
+        val rewrite = bypassGuard.sample(battery.currentMa(), now)
         if (rewrite && charge.bypass) {
             Log.w(TAG, "Bypass: baterai masih terisi ${bypassGuard.lastMa()} mA, FCC 0 ditulis ulang")
             forceFcc(SysNodes.FCC_BYPASS)
         }
+        // Bypass karena panas selesai setelah baterai dingin dan waktu minimal lewat (tanpa
+        // menunggu peristiwa baterai berikutnya).
+        val hotEnded =
+            hotBypass.active() &&
+                !hotBypass.update(prefs.hotBypassEnabled, plugged, batteryTemp, prefs.hotBypassTemp, now)
         if (!bypassGuard.bypassing()) {
             Log.w(TAG, "Bypass dihentikan: ${BypassGuard.name(bypassGuard.state())} (${bypassGuard.lastMa()} mA)")
+            applyCharge()
+        } else if (hotEnded) {
             applyCharge()
         } else {
             handler.postDelayed(bypassTick, BypassGuard.TICK_MS)

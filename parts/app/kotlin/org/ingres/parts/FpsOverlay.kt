@@ -107,7 +107,8 @@ class FpsOverlay(private val ctx: Context) {
         return "FPS ${Readings.formatFps(fps)}  CPU ${Readings.formatTemp(cpuTemp())}  BAT ${Readings.formatTemp(batteryTemp())}"
     }
 
-    private fun cpuTemp(): Float {
+    /** Suhu CPU (derajat C) dari thermal HAL, NaN bila tidak ada. Aman dari thread mana pun. */
+    fun cpuTemp(): Float {
         val temps: Array<Temperature> =
             try {
                 thermal?.currentTemperatures ?: return Float.NaN

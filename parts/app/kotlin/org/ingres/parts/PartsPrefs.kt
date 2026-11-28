@@ -7,6 +7,8 @@ package org.ingres.parts
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.ingres.parts.logic.TempWarning
+import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.ToolboxPosition
@@ -49,6 +51,36 @@ class PartsPrefs(context: Context) {
     var coolTemp: Int
         get() = CoolCharge.clampTemp(prefs.getInt(K_COOL_TEMP, CoolCharge.DEFAULT_TEMP))
         set(v) = prefs.edit().putInt(K_COOL_TEMP, CoolCharge.clampTemp(v)).apply()
+
+    /** Bypass otomatis saat baterai panas ketika dicas (HotBypass). */
+    var hotBypassEnabled: Boolean
+        get() = prefs.getBoolean(K_HOT_BYPASS, false)
+        set(v) = prefs.edit().putBoolean(K_HOT_BYPASS, v).apply()
+
+    var hotBypassTemp: Int
+        get() = HotBypass.clamp(prefs.getInt(K_HOT_BYPASS_TEMP, HotBypass.DEFAULT_C))
+        set(v) = prefs.edit().putInt(K_HOT_BYPASS_TEMP, HotBypass.clamp(v)).apply()
+
+    /** Notifikasi saat baterai panas, dengan penyebabnya (TempWarning). */
+    var tempWarnEnabled: Boolean
+        get() = prefs.getBoolean(K_TEMP_WARN, true)
+        set(v) = prefs.edit().putBoolean(K_TEMP_WARN, v).apply()
+
+    var tempWarnTemp: Int
+        get() = TempWarning.clamp(prefs.getInt(K_TEMP_WARN_TEMP, TempWarning.DEFAULT_C))
+        set(v) = prefs.edit().putInt(K_TEMP_WARN_TEMP, TempWarning.clamp(v)).apply()
+
+    /** Notifikasi saat baterai boros selama layar mati (DrainReport). */
+    var drainAlertEnabled: Boolean
+        get() = prefs.getBoolean(K_DRAIN_ALERT, true)
+        set(v) = prefs.edit().putBoolean(K_DRAIN_ALERT, v).apply()
+
+    /** Sesi layar mati yang tercatat (DrainReport, terbaru dulu). Tidak ikut cadangan. */
+    var drainSessions: String
+        get() = prefs.getString(K_DRAIN_SESSIONS, "") ?: ""
+        set(v) {
+            prefs.edit().putString(K_DRAIN_SESSIONS, v).apply()
+        }
 
     /** Batas daya cas cepat (perkiraan watt charger). */
     var powerLimitEnabled: Boolean
@@ -223,6 +255,11 @@ class PartsPrefs(context: Context) {
                 "bypass_game_only" to 'b',
                 "cool_charge" to 'b',
                 "cool_charge_temp" to 'i',
+                "hot_bypass" to 'b',
+                "hot_bypass_temp" to 'i',
+                "temp_warn" to 'b',
+                "temp_warn_temp" to 'i',
+                "drain_alert" to 'b',
                 "power_limit" to 'b',
                 "power_limit_watts" to 'i',
                 "thermal_base" to 's',
@@ -255,6 +292,12 @@ class PartsPrefs(context: Context) {
         const val K_BYPASS_GAME_ONLY = "bypass_game_only"
         const val K_COOL = "cool_charge"
         const val K_COOL_TEMP = "cool_charge_temp"
+        const val K_HOT_BYPASS = "hot_bypass"
+        const val K_HOT_BYPASS_TEMP = "hot_bypass_temp"
+        const val K_TEMP_WARN = "temp_warn"
+        const val K_TEMP_WARN_TEMP = "temp_warn_temp"
+        const val K_DRAIN_ALERT = "drain_alert"
+        const val K_DRAIN_SESSIONS = "drain_sessions"
         const val K_POWER_LIMIT = "power_limit"
         const val K_POWER_LIMIT_W = "power_limit_watts"
         const val K_THERMAL_BASE = "thermal_base"

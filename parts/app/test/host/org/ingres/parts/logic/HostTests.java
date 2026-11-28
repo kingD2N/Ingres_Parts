@@ -34,6 +34,9 @@ public class HostTests {
         gameSpace();
         toolboxPosition();
         bypassGuard();
+        hotBypass();
+        tempWarning();
+        drainReport();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -298,6 +301,66 @@ public class HostTests {
         check("Saturated".equals(ColorModes.labelOf(m, 256)) && ColorModes.labelOf(m, 999) == null, "warna: label");
         check(ColorModes.available(null, null, null).isEmpty(), "warna: tanpa data");
     }
+    private static void hotBypass() {
+        HotBypass h = new HotBypass();
+        long M = HotBypass.MIN_HOLD_MS;
+        check(!h.update(true, true, 41.9f, 42, 0), "hb: di bawah batas");
+        check(h.update(true, true, 42.0f, 42, 1000), "hb: sampai batas");
+        check(h.update(true, true, 38.5f, 42, 2000), "hb: belum 3 derajat turun");
+        check(h.update(true, true, 39.0f, 42, 1000 + M - 1), "hb: belum 2 menit");
+        check(!h.update(true, true, 39.0f, 42, 1000 + M), "hb: dingin lagi");
+        check(h.update(true, true, 45f, 42, 0) && h.update(true, true, Float.NaN, 42, 5000), "hb: suhu tak terbaca tetap");
+        check(!h.update(true, false, 45f, 42, 6000), "hb: dicabut");
+        check(!h.update(false, true, 45f, 42, 7000), "hb: mati");
+        check(HotBypass.clamp(10) == HotBypass.MIN_C && HotBypass.clamp(99) == HotBypass.MAX_C, "hb: batas dijepit");
+    }
+
+    private static void tempWarning() {
+        TempWarning w = new TempWarning();
+        check(!w.update(true, 44.9f, 45), "tw: belum");
+        check(w.update(true, 45.0f, 45), "tw: peringatan");
+        check(!w.update(true, 47f, 45), "tw: tidak mengulang");
+        check(!w.update(true, 42.5f, 45), "tw: belum turun 3");
+        check(!w.update(true, 42.0f, 45), "tw: rearm");
+        check(w.update(true, 45.5f, 45), "tw: peringatan lagi");
+        check(!w.update(true, Float.NaN, 45), "tw: tak terbaca");
+        check(!w.update(false, 50f, 45) && w.update(true, 50f, 45), "tw: dimatikan lalu nyala");
+    }
+
+    private static void drainReport() {
+        long H = 3_600_000L;
+        DrainReport.Session s = new DrainReport.Session(1_000L, 1_000L + 4 * H, 80, 70, null);
+        check(Math.abs(s.perHour() - 2.5) < 1e-9 && s.drop() == 10, "dr: per jam");
+        check(DrainReport.worthKeeping(s) && DrainReport.shouldAlert(s), "dr: boros");
+        DrainReport.Session ok = new DrainReport.Session(0, 8 * H, 90, 85, null);
+        check(DrainReport.worthKeeping(ok) && !DrainReport.shouldAlert(ok), "dr: normal");
+        check(!DrainReport.worthKeeping(new DrainReport.Session(0, 10 * 60_000L, 50, 49, null)), "dr: terlalu singkat");
+        check(!DrainReport.worthKeeping(new DrainReport.Session(0, 2 * H, 50, 60, null)), "dr: naik = dicas");
+        check(!DrainReport.shouldAlert(new DrainReport.Session(0, 50 * 60_000L, 50, 45, null)), "dr: kurang sejam");
+
+        java.util.Map<Integer, Double> before = new java.util.HashMap<>();
+        java.util.Map<Integer, Double> after = new java.util.HashMap<>();
+        before.put(10100, 10.0); after.put(10100, 55.5);
+        before.put(1000, 100.0); after.put(1000, 130.0);
+        after.put(10200, 12.0);
+        before.put(10300, 5.0); after.put(10300, 5.4);
+        after.put(10400, 8.0);
+        after.put(10500, 3.0);
+        java.util.List<DrainReport.Entry> top = DrainReport.top(before, after, 3);
+        check(top.size() == 3 && top.get(0).uid == 10100 && top.get(1).uid == 1000 && top.get(2).uid == 10200, "dr: urutan pelaku");
+        check(Math.abs(top.get(0).mah - 45.5) < 1e-9, "dr: selisih mAh");
+        check(DrainReport.top(null, after, 3).isEmpty(), "dr: tanpa snapshot");
+
+        DrainReport.Session withTop = new DrainReport.Session(5, 5 + 2 * H, 60, 55, top);
+        DrainReport.Session back = DrainReport.Session.decode(withTop.encode());
+        check(back != null && back.levelOff == 60 && back.top.size() == 3 && back.top.get(0).uid == 10100, "dr: encode/decode");
+        check(DrainReport.Session.decode("rusak") == null && DrainReport.Session.decode("1,2,3,4;x") != null, "dr: baris rusak");
+        String text = "";
+        for (int i = 0; i < DrainReport.KEEP + 5; i++) text = DrainReport.prepend(text, new DrainReport.Session(i, i + H, 50, 49, null));
+        java.util.List<DrainReport.Session> list = DrainReport.decodeList(text);
+        check(list.size() == DrainReport.KEEP && list.get(0).offAt == DrainReport.KEEP + 4, "dr: simpan terbaru");
+    }
+
     private static void bypassGuard() {
         long T = BypassGuard.TICK_MS;
         // Berjalan: dua sampel diam berturut-turut.

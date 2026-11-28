@@ -7,6 +7,7 @@ package org.ingres.parts
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -18,15 +19,18 @@ import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import org.ingres.parts.logic.ThermalProfile
+import org.ingres.parts.logic.ToolboxPosition
 
 /**
- * Game Toolbox: tab tipis di tepi kanan layar selama game di daftar terbuka. Diketuk = panel
+ * Game Toolbox: tab tipis di tepi layar selama game di daftar terbuka. Bisa digeser ke mana saja
+ * lalu menempel ke tepi kiri/kanan terdekat (posisi disimpan). Diketuk = panel
  * pintasan (notifikasi pop-up, kunci kecerahan, overlay FPS, sentuhan 480 Hz, profil thermal,
  * bersihkan RAM, screenshot). Semua pintasan mengubah setelan Mode game yang sama, jadi
  * tersimpan untuk game berikutnya. Dipanggil di thread utama.
@@ -35,12 +39,15 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private val ctx = ContextThemeWrapper(ctx, android.R.style.Theme_DeviceDefault)
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private val main = Handler(Looper.getMainLooper())
+    private val prefs get() = controller.prefs
     private var handle: View? = null
+    private var handleLp: WindowManager.LayoutParams? = null
+    private var bar: View? = null
     private var panel: LinearLayout? = null
 
     fun show() {
         if (handle != null) return
-        val bar =
+        val b =
             View(ctx).apply {
                 background =
                     GradientDrawable().apply {
@@ -49,21 +56,116 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
                     }
             }
         val touch =
-            FrameLayout(ctx).apply {
-                addView(bar, FrameLayout.LayoutParams(dp(5), dp(64), Gravity.END or Gravity.CENTER_VERTICAL))
+            object : FrameLayout(ctx) {
+                // Layar diputar: hitung ulang tinggi dari permil yang tersimpan.
+                override fun onConfigurationChanged(newConfig: Configuration?) {
+                    super.onConfigurationChanged(newConfig)
+                    post { place() }
+                }
+            }.apply {
+                addView(b, FrameLayout.LayoutParams(dp(5), dp(64), barGravity()))
                 setOnClickListener { if (panel == null) showPanel() else hidePanel() }
+                setOnTouchListener(DragListener())
                 contentDescription = ctx.getString(R.string.toolbox_title)
             }
-        val lp =
-            overlayParams(dp(22), dp(72)).apply {
-                gravity = Gravity.END or Gravity.TOP
-                y = ctx.resources.displayMetrics.heightPixels / 3
-            }
+        val lp = overlayParams(dp(22), dp(72))
+        applyPlacement(lp)
         try {
             wm.addView(touch, lp)
             handle = touch
+            handleLp = lp
+            bar = b
         } catch (e: Exception) {
             Log.e(TAG, "Gagal menampilkan Game Toolbox", e)
+        }
+    }
+
+    private fun startSide() = prefs.toolboxSide == ToolboxPosition.START
+
+    private fun barGravity() = (if (startSide()) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
+
+    private fun screenSize(): Pair<Int, Int> {
+        val b = wm.maximumWindowMetrics.bounds
+        return b.width() to b.height()
+    }
+
+    /** Tab menempel di tepi tersimpan, tinggi dari permil. */
+    private fun applyPlacement(lp: WindowManager.LayoutParams) {
+        val (_, h) = screenSize()
+        lp.gravity = (if (startSide()) Gravity.START else Gravity.END) or Gravity.TOP
+        lp.x = 0
+        lp.y = ToolboxPosition.toY(prefs.toolboxPos, h, lp.height)
+    }
+
+    private fun place() {
+        val v = handle ?: return
+        val lp = handleLp ?: return
+        applyPlacement(lp)
+        val b = bar
+        val blp = b?.layoutParams as? FrameLayout.LayoutParams
+        if (b != null && blp != null) {
+            blp.gravity = barGravity()
+            b.layoutParams = blp
+        }
+        update(v, lp)
+    }
+
+    private fun update(v: View, lp: WindowManager.LayoutParams) {
+        try {
+            wm.updateViewLayout(v, lp)
+        } catch (e: Exception) {
+            Log.w(TAG, "Gagal memindah Game Toolbox", e)
+        }
+    }
+
+    /** Ketuk = buka/tutup panel; geser = pindah tab, dilepas = menempel ke tepi terdekat. */
+    private inner class DragListener : View.OnTouchListener {
+        private val slop = ViewConfiguration.get(ctx).scaledTouchSlop
+        private var downX = 0f
+        private var downY = 0f
+        private var startX = 0
+        private var startY = 0
+        private var dragging = false
+
+        override fun onTouch(v: View, ev: MotionEvent): Boolean {
+            val lp = handleLp ?: return false
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = ev.rawX
+                    downY = ev.rawY
+                    dragging = false
+                    val loc = IntArray(2)
+                    v.getLocationOnScreen(loc)
+                    startX = loc[0]
+                    startY = loc[1]
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.rawX - downX
+                    val dy = ev.rawY - downY
+                    if (!dragging && ToolboxPosition.isDrag(dx, dy, slop)) {
+                        dragging = true
+                        hidePanel()
+                    }
+                    if (dragging) {
+                        lp.gravity = Gravity.START or Gravity.TOP
+                        lp.x = startX + dx.toInt()
+                        lp.y = startY + dy.toInt()
+                        update(v, lp)
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (dragging) {
+                        val (w, h) = screenSize()
+                        prefs.toolboxSide = ToolboxPosition.sideFor(lp.x + v.width / 2, w)
+                        prefs.toolboxPos = ToolboxPosition.toPermille(lp.y, h, v.height)
+                        place()
+                    } else {
+                        v.performClick()
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> if (dragging) place()
+            }
+            return true
         }
     }
 
@@ -72,6 +174,8 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         val v = handle ?: return
         remove(v)
         handle = null
+        handleLp = null
+        bar = null
     }
 
     private fun showPanel() {
@@ -93,7 +197,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         val lp =
             overlayParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT).apply {
                 flags = flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                gravity = (if (startSide()) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
                 x = dp(26)
             }
         try {

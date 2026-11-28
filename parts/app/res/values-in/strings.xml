@@ -136,7 +136,7 @@
     <string name="ringer_normal">Mode bunyi</string>
 
     <string name="toolbox_title">Game Toolbox</string>
-    <string name="toolbox_desc">Tab tipis di tepi kanan layar selama game dibuka. Ketuk untuk pengaturan cepat, bersihkan RAM, dan screenshot</string>
+    <string name="toolbox_desc">Tab tipis di tepi layar selama game dibuka. Ketuk untuk pengaturan cepat, bersihkan RAM, dan screenshot. Geser tab untuk memindahkannya; tab menempel ke tepi kiri atau kanan terdekat</string>
     <string name="toolbox_headsup">Notifikasi pop-up</string>
     <string name="toolbox_brightness">Kecerahan otomatis</string>
     <string name="toolbox_overlay">Overlay FPS</string>

@@ -137,7 +137,7 @@
     <string name="ringer_normal">Sound on</string>
 
     <string name="toolbox_title">Game Toolbox</string>
-    <string name="toolbox_desc">A thin tab on the right edge while a game is open. Tap it for quick settings, RAM cleaning and screenshots</string>
+    <string name="toolbox_desc">A thin tab on the screen edge while a game is open. Tap it for quick settings, RAM cleaning and screenshots. Drag the tab to move it; it sticks to the nearest left or right edge</string>
     <string name="toolbox_headsup">Pop-up notifications</string>
     <string name="toolbox_brightness">Auto brightness</string>
     <string name="toolbox_overlay">FPS overlay</string>

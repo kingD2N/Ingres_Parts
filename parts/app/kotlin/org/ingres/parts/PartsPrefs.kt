@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
+import org.ingres.parts.logic.ToolboxPosition
 import org.ingres.parts.logic.TriggerAction
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.CoolCharge
@@ -135,6 +136,16 @@ class PartsPrefs(context: Context) {
         get() = prefs.getBoolean(K_TOOLBOX, false)
         set(v) = prefs.edit().putBoolean(K_TOOLBOX, v).apply()
 
+    /** Tepi tab Game Toolbox: ToolboxPosition.START (kiri) / END (kanan). */
+    var toolboxSide: String
+        get() = ToolboxPosition.normalizeSide(prefs.getString(K_TOOLBOX_SIDE, ToolboxPosition.END))
+        set(v) = prefs.edit().putString(K_TOOLBOX_SIDE, ToolboxPosition.normalizeSide(v)).apply()
+
+    /** Tinggi tab Game Toolbox, permil dari ruang gerak (0 = atas, 1000 = bawah). */
+    var toolboxPos: Int
+        get() = ToolboxPosition.clampPermille(prefs.getInt(K_TOOLBOX_POS, ToolboxPosition.DEFAULT_PERMILLE))
+        set(v) = prefs.edit().putInt(K_TOOLBOX_POS, ToolboxPosition.clampPermille(v)).apply()
+
     var gameHideHeadsUp: Boolean
         get() = prefs.getBoolean(K_GAME_HEADSUP, false)
         set(v) = prefs.edit().putBoolean(K_GAME_HEADSUP, v).apply()
@@ -229,6 +240,8 @@ class PartsPrefs(context: Context) {
                 "trigger_app_lower" to 's',
                 "trigger_app_combo" to 's',
                 "toolbox" to 'b',
+                "toolbox_side" to 's',
+                "toolbox_pos" to 'i',
                 "game_headsup" to 'b',
                 "game_brightness" to 'b',
                 "game_color_mode" to 'i',
@@ -259,6 +272,8 @@ class PartsPrefs(context: Context) {
         const val K_TRIGGER_COMBO = "trigger_combo"
         const val K_TRIGGER_APP = "trigger_app_"
         const val K_TOOLBOX = "toolbox"
+        const val K_TOOLBOX_SIDE = "toolbox_side"
+        const val K_TOOLBOX_POS = "toolbox_pos"
         const val K_GAME_HEADSUP = "game_headsup"
         const val K_GAME_BRIGHTNESS = "game_brightness"
         const val K_GAME_COLOR = "game_color_mode"

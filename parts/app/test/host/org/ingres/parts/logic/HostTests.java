@@ -32,6 +32,7 @@ public class HostTests {
         colorModes();
         gestures();
         gameSpace();
+        toolboxPosition();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -296,6 +297,22 @@ public class HostTests {
         check("Saturated".equals(ColorModes.labelOf(m, 256)) && ColorModes.labelOf(m, 999) == null, "warna: label");
         check(ColorModes.available(null, null, null).isEmpty(), "warna: tanpa data");
     }
+    private static void toolboxPosition() {
+        check(ToolboxPosition.sideFor(100, 2400).equals(ToolboxPosition.START), "tb: kiri");
+        check(ToolboxPosition.sideFor(2300, 2400).equals(ToolboxPosition.END), "tb: kanan");
+        check(ToolboxPosition.normalizeSide(null).equals(ToolboxPosition.END), "tb: bawaan kanan");
+        check(ToolboxPosition.toPermille(0, 1080, 198) == 0, "tb: atas");
+        check(ToolboxPosition.toPermille(882, 1080, 198) == 1000, "tb: bawah");
+        check(ToolboxPosition.toPermille(5000, 1080, 198) == 1000, "tb: lewat bawah dijepit");
+        check(ToolboxPosition.toPermille(-50, 1080, 198) == 0, "tb: lewat atas dijepit");
+        check(ToolboxPosition.toY(500, 1080, 198) == 441, "tb: tengah");
+        // Diputar: permil sama, y menyesuaikan tinggi layar.
+        int p = ToolboxPosition.toPermille(441, 1080, 198);
+        check(ToolboxPosition.toY(p, 2400, 198) == 1101, "tb: rotasi");
+        check(ToolboxPosition.toY(2000, 1080, 198) == 882, "tb: permil dijepit");
+        check(!ToolboxPosition.isDrag(3, 4, 8) && ToolboxPosition.isDrag(6, 8, 8), "tb: batas geser");
+    }
+
     private static void gameSpace() {
         String v = "com.miHoYo.GenshinImpact=0;com.tencent.ig=2;;com.dts.freefireth";
         check(GameSpaceList.contains(v, "com.tencent.ig"), "gs: paket dengan mode");

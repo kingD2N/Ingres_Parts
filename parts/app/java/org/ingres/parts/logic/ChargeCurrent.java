@@ -10,13 +10,13 @@ package org.ingres.parts.logic;
  * batas daya cas cepat. Nilai FCC tunggal yang dikirim ke ADSP adalah batas paling ketat.
  *
  * <p>Batas daya: baterai ingres dua sel seri (~8 V), jadi arus baterai 100 mA kira-kira setara 1 W
- * dari charger (60 W = 6000 mA), sudah termasuk rugi konversi charge pump. Ini perkiraan, bukan
+ * dari charger (100 W = 10000 mA), sudah termasuk rugi konversi charge pump. Ini perkiraan, bukan
  * ukuran daya yang tepat.
  */
 public final class ChargeCurrent {
     public static final int MIN_W = 20;
     public static final int MAX_W = 100;
-    public static final int DEFAULT_W = 60;
+    public static final int DEFAULT_W = 100;
     public static final int STEP_W = 10;
     /** uA arus baterai per watt charger. */
     public static final int UA_PER_W = 100_000;

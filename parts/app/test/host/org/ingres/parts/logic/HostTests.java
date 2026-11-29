@@ -221,6 +221,7 @@ public class HostTests {
         int N = ChargeCurrent.NO_LIMIT;
         check(ChargeCurrent.powerCapUa(true, 60) == 6_000_000 && ChargeCurrent.powerCapMa(60) == 6000, "daya: 60 W = 6000 mA");
         check(ChargeCurrent.powerCapUa(false, 60) == N, "daya: mati = tanpa batas");
+        check(ChargeCurrent.DEFAULT_W == 100 && ChargeCurrent.powerCapMa(ChargeCurrent.DEFAULT_W) == 10000, "daya: bawaan 100 W = 10000 mA");
         check(ChargeCurrent.clampWatts(5) == 20 && ChargeCurrent.clampWatts(500) == 100 && ChargeCurrent.clampWatts(64) == 60, "daya: jepit & langkah 10");
         check(ChargeCurrent.target(true, false, N, 6_000_000).equals("6000000"), "fcc: batas daya saja");
         check(ChargeCurrent.target(true, false, 3_000_000, 6_000_000).equals("3000000"), "fcc: cas dingin lebih ketat");

@@ -641,7 +641,10 @@ private fun BatteryInfoRows(info: BatteryReader.Snapshot) {
         else stringResource(kind)
     InfoRow(stringResource(R.string.info_charger), charger)
     if (info.minutesToFull != u) {
-        InfoRow(stringResource(R.string.info_time_full), stringResource(R.string.minutes_approx, info.minutesToFull))
+        val label =
+            if (info.targetPercent < 100) stringResource(R.string.info_time_target, info.targetPercent)
+            else stringResource(R.string.info_time_full)
+        InfoRow(label, stringResource(R.string.minutes_approx, info.minutesToFull))
     }
 }
 

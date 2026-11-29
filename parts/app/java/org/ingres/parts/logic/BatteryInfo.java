@@ -182,4 +182,39 @@ public final class BatteryInfo {
         if (ms <= 0) return UNKNOWN;
         return (int) Math.max(1, (ms + 59_999) / 60_000);
     }
+
+    /** Persen tujuan pengisian menurut mode batas cas: Normal 100, Optimal 80, Batas kustom = batasnya. */
+    public static int chargeTarget(String mode, int limit) {
+        if (ChargePolicy.MODE_OPTIMAL80.equals(mode)) return 80;
+        if (ChargePolicy.MODE_LIMIT.equals(mode)) return ChargePolicy.clampLimit(limit);
+        return 100;
+    }
+
+    /** Perkiraan di atas ini (menit) dianggap tidak masuk akal. */
+    public static final int MAX_MINUTES = 24 * 60;
+
+    /**
+     * Mode Normal: perkiraan Android (sampai 100%), kecuali baterai sedang tidak diisi (bypass,
+     * ditahan): Android tetap memberi angka dari riwayat padahal baterai tidak bertambah.
+     */
+    public static int minutesToFull(int androidMinutes, int currentMa) {
+        if (currentMa != UNKNOWN && currentMa < IDLE_MA) return UNKNOWN;
+        return androidMinutes;
+    }
+
+    /**
+     * Perkiraan menit sampai baterai mencapai target (batas cas di bawah 100%), dari arus mengisi
+     * sekarang. Perkiraan Android selalu menuju 100%, jadi tidak dipakai di sini. capacityMah dan
+     * currentMa harus dalam satuan pengukur yang sama: di ingres keduanya per rangkaian dua sel seri
+     * (charge_full 1956 mAh, bukan 3912 yang ditampilkan; diuji 29/11/2026). Dihitung lurus, cocok
+     * untuk batas sampai 95% karena pengisian belum melambat. UNKNOWN bila baterai tidak sedang
+     * mengisi (ditahan batas / bypass), sudah di target, atau angkanya tidak ada.
+     */
+    public static int minutesToTarget(int level, int target, int capacityMah, int currentMa) {
+        if (level < 0 || level >= target || capacityMah == UNKNOWN || capacityMah <= 0) return UNKNOWN;
+        if (currentMa == UNKNOWN || currentMa < IDLE_MA) return UNKNOWN;
+        double mah = (target - level) / 100.0 * capacityMah;
+        int min = (int) Math.ceil(mah * 60.0 / currentMa);
+        return min > MAX_MINUTES ? UNKNOWN : Math.max(1, min);
+    }
 }

@@ -18,6 +18,7 @@
     <string name="info_power">Power</string>
     <string name="info_charger">Charger</string>
     <string name="info_time_full">Full in</string>
+    <string name="info_time_target">To %1$d%% in</string>
     <string name="minutes_approx">~%1$d min</string>
     <string name="health_good">Good</string>
     <string name="health_overheat">Overheating</string>

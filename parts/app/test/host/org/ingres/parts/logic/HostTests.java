@@ -169,6 +169,20 @@ public class HostTests {
         check(BatteryInfo.formatWatts(12.34f).equals("12.3 W") && BatteryInfo.formatWatts(Float.NaN).equals("-"), "format watt");
         check(BatteryInfo.formatTempC(BatteryInfo.tempC(364)).equals("36.4°C") && BatteryInfo.formatTempC(BatteryInfo.tempC(U)).equals("-"), "format suhu");
         check(BatteryInfo.minutesLeft(90_000) == 2 && BatteryInfo.minutesLeft(1) == 1 && BatteryInfo.minutesLeft(-1) == U, "sisa waktu cas");
+        check(BatteryInfo.chargeTarget(ChargePolicy.MODE_NORMAL, 85) == 100
+                && BatteryInfo.chargeTarget(ChargePolicy.MODE_OPTIMAL80, 85) == 80
+                && BatteryInfo.chargeTarget(ChargePolicy.MODE_LIMIT, 85) == 85
+                && BatteryInfo.chargeTarget(ChargePolicy.MODE_LIMIT, 20) == ChargePolicy.MIN_LIMIT, "target cas per mode");
+        check(BatteryInfo.minutesToFull(20, 265) == 20 && BatteryInfo.minutesToFull(20, U) == 20, "penuh: perkiraan Android saat mengisi");
+        check(BatteryInfo.minutesToFull(20, 12) == U && BatteryInfo.minutesToFull(20, -300) == U, "penuh: disembunyikan saat bypass/terpakai");
+        // ingres: 1956 mAh per rangkaian seri; 50% -> 85% = 684,6 mAh, di 6000 mA = 6,8 menit
+        check(BatteryInfo.minutesToTarget(50, 85, 1956, 6000) == 7, "sampai batas: 50->85% di 6 A");
+        check(BatteryInfo.minutesToTarget(84, 85, 1956, 265) == 5, "sampai batas: 1% di 265 mA");
+        check(BatteryInfo.minutesToTarget(85, 85, 1956, 2000) == U && BatteryInfo.minutesToTarget(90, 85, 1956, 2000) == U, "sampai batas: sudah di batas");
+        check(BatteryInfo.minutesToTarget(70, 85, 1956, 10) == U && BatteryInfo.minutesToTarget(70, 85, 1956, -500) == U
+                && BatteryInfo.minutesToTarget(70, 85, 1956, U) == U, "sampai batas: ditahan/bypass/terpakai");
+        check(BatteryInfo.minutesToTarget(70, 85, U, 2000) == U && BatteryInfo.minutesToTarget(-1, 85, 1956, 2000) == U, "sampai batas: angka tidak ada");
+        check(BatteryInfo.minutesToTarget(50, 95, 1956, 31) == U, "sampai batas: lebih dari sehari");
     }
     private static void cool() {
         int N = CoolCharge.NORMAL, H = CoolCharge.HOT, V = CoolCharge.VERY_HOT;

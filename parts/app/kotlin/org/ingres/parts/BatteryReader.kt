@@ -31,6 +31,8 @@ class BatteryReader(private val ctx: Context, private val prefs: PartsPrefs) {
     private var health = BatteryInfo.UNKNOWN
     private var fullMah = BatteryInfo.UNKNOWN
     private var designMah = BatteryInfo.UNKNOWN
+    /** charge_full apa adanya (satuan pengukur, sama dengan current_now): untuk perkiraan waktu. */
+    private var gaugeMah = BatteryInfo.UNKNOWN
     private var psyCycles = BatteryInfo.UNKNOWN
 
     class Snapshot(
@@ -50,7 +52,10 @@ class BatteryReader(private val ctx: Context, private val prefs: PartsPrefs) {
         val plugged: Boolean,
         val chargerKind: Int,
         val chargerWatts: Int,
+        /** Menit sampai [targetPercent], BatteryInfo.UNKNOWN bila tidak sedang mengisi ke sana. */
         val minutesToFull: Int,
+        /** Tujuan pengisian: 100, atau batas cas (Optimal 80 / Batas kustom). */
+        val targetPercent: Int,
     )
 
     @Synchronized
@@ -63,6 +68,7 @@ class BatteryReader(private val ctx: Context, private val prefs: PartsPrefs) {
             val full = BatteryInfo.parseInt(SysNodes.read(psy + PSY_FULL))
             val design = BatteryInfo.parseInt(SysNodes.read(psy + PSY_DESIGN))
             fullMah = BatteryInfo.fullMah(full, design, voltage)
+            gaugeMah = BatteryInfo.toMah(full)
             designMah = BatteryInfo.toMah(design)
             health = BatteryInfo.healthPercent(full, design, voltage)
             psyCycles = BatteryInfo.parseInt(SysNodes.read(psy + PSY_CYCLE))
@@ -83,19 +89,18 @@ class BatteryReader(private val ctx: Context, private val prefs: PartsPrefs) {
         val chargerW =
             if (plugged) BatteryInfo.chargerWatts(true, BatteryInfo.parseInt(SysNodes.read(NODE_POWER_MAX)))
             else BatteryInfo.UNKNOWN
+        val percent = if (level >= 0 && scale > 0) level * 100 / scale else -1
+        // Perkiraan Android selalu menuju 100%: saat batas cas aktif dihitung sendiri sampai batasnya.
+        val target = BatteryInfo.chargeTarget(prefs.chargeMode, prefs.chargeLimit)
         val minutes =
-            if (plugged) {
-                try {
-                    BatteryInfo.minutesLeft(bm?.computeChargeTimeRemaining() ?: -1L)
-                } catch (e: Exception) {
-                    BatteryInfo.UNKNOWN
-                }
-            } else {
-                BatteryInfo.UNKNOWN
+            when {
+                !plugged -> BatteryInfo.UNKNOWN
+                target < 100 -> BatteryInfo.minutesToTarget(percent, target, gaugeMah, currentMa)
+                else -> BatteryInfo.minutesToFull(androidMinutesToFull(), currentMa)
             }
 
         return Snapshot(
-            level = if (level >= 0 && scale > 0) level * 100 / scale else -1,
+            level = percent,
             healthPercent = health,
             healthCode = i.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_UNKNOWN),
             fullMah = fullMah,
@@ -109,8 +114,16 @@ class BatteryReader(private val ctx: Context, private val prefs: PartsPrefs) {
             chargerKind = kind,
             chargerWatts = chargerW,
             minutesToFull = minutes,
+            targetPercent = target,
         )
     }
+
+    private fun androidMinutesToFull(): Int =
+        try {
+            BatteryInfo.minutesLeft(bm?.computeChargeTimeRemaining() ?: -1L)
+        } catch (e: Exception) {
+            BatteryInfo.UNKNOWN
+        }
 
     /**
      * Dipanggil saat siaran baterai datang (thread utama) selama tanda arus belum diketahui:

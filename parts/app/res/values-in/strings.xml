@@ -17,6 +17,7 @@
     <string name="info_power">Daya</string>
     <string name="info_charger">Charger</string>
     <string name="info_time_full">Penuh dalam</string>
+    <string name="info_time_target">Sampai %1$d%% dalam</string>
     <string name="minutes_approx">~%1$d menit</string>
     <string name="health_good">Baik</string>
     <string name="health_overheat">Terlalu panas</string>

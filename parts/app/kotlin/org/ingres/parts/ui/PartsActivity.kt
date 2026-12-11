@@ -253,16 +253,17 @@ private fun MainScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (group == null) R.string.app_name else groupTitle(group))) },
-                navigationIcon = {
-                    if (group != null) {
+            // Halaman utama memakai judul besar gaya dasbor; bilah atas hanya di halaman kelompok.
+            if (group != null) {
+                TopAppBar(
+                    title = { Text(stringResource(groupTitle(group))) },
+                    navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
     ) { padding ->
       // Tiap kelompok mulai dari atas.
@@ -273,54 +274,97 @@ private fun MainScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (group == null) {
+                // Halaman utama gaya dasbor (seperti Setelan RROS). statusTick dibaca supaya
+                // baterai dan suhu ikut diperbarui tiap 2 detik.
+                item { DashboardHeader(stringResource(R.string.app_name)) }
                 item {
-                    Section(stringResource(R.string.home_summary)) {
-                        BatteryStatus(controller, statusTick)
-                        battInfo?.let { info ->
-                            Text(
-                                stringResource(
-                                    R.string.home_summary_detail,
-                                    String.format(java.util.Locale.getDefault(), "%.1f", info.tempC),
-                                    info.currentMa,
-                                    thermalTitle(ThermalProfile.fromKeyOrNull(thermalBase) ?: ThermalProfile.HARIAN),
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                            )
-                        }
-                    }
+                    val level = statusTick.let { controller.batteryLevel }
+                    val thermalProfile = ThermalProfile.fromKeyOrNull(thermalBase) ?: ThermalProfile.HARIAN
+                    val thermalName = thermalTitle(thermalProfile)
+                    val tempC = battInfo?.tempC
+                    DashboardHero(
+                        title = android.os.Build.MODEL,
+                        subtitle = stringResource(R.string.dash_subtitle, android.os.Build.VERSION.RELEASE, android.os.Build.DEVICE),
+                        batteryLabel = stringResource(R.string.dash_battery),
+                        batteryValue = if (level >= 0) "$level%" else "—",
+                        batteryFraction = if (level >= 0) level / 100f else 0f,
+                        batteryState = if (level >= 0) stringResource(batteryStateRes(controller)) else "",
+                        onBattery = { onOpenGroup(GROUP_BATTERY) },
+                        tempLabel = stringResource(R.string.dash_temp),
+                        tempValue = if (tempC != null) String.format(java.util.Locale.getDefault(), "%.1f°C", tempC) else "—",
+                        tempFraction = if (tempC != null) (tempC - 20f) / 30f else 0f,
+                        tempState = stringResource(R.string.group_thermal_desc, thermalName),
+                        onTemp = { onOpenGroup(GROUP_THERMAL) },
+                        toggles = listOf(
+                            QuickToggle(R.drawable.ic_group_game, stringResource(R.string.qt_game), gameCount > 0, isSwitch = false) {
+                                onOpenGroup(GROUP_GAME)
+                            },
+                            QuickToggle(R.drawable.ic_qt_bypass, stringResource(R.string.qt_bypass), bypass, isSwitch = true) {
+                                bypass = !bypass; prefs.bypassEnabled = bypass; applied()
+                            },
+                            QuickToggle(R.drawable.ic_qt_cool, stringResource(R.string.qt_cool), cool, isSwitch = true) {
+                                cool = !cool; prefs.coolEnabled = cool; applied()
+                            },
+                            QuickToggle(R.drawable.ic_qt_overlay, stringResource(R.string.qt_overlay), overlay, isSwitch = true) {
+                                overlay = !overlay; prefs.gameOverlay = overlay; applied()
+                            },
+                        ),
+                    )
                 }
                 item {
-                    Section(stringResource(R.string.home_groups)) {
-                        GroupRow(R.drawable.ic_group_battery, stringResource(R.string.group_battery), stringResource(R.string.group_battery_desc)) {
-                            onOpenGroup(GROUP_BATTERY)
-                        }
-                        val thermalName = thermalTitle(ThermalProfile.fromKeyOrNull(thermalBase) ?: ThermalProfile.HARIAN)
-                        GroupRow(R.drawable.ic_group_thermal, stringResource(R.string.group_thermal), stringResource(R.string.group_thermal_desc, thermalName)) {
-                            onOpenGroup(GROUP_THERMAL)
-                        }
-                        GroupRow(R.drawable.ic_group_game, stringResource(R.string.group_game), stringResource(R.string.group_game_desc, gameCount)) {
-                            onOpenGroup(GROUP_GAME)
-                        }
-                        GroupRow(R.drawable.ic_group_triggers, stringResource(R.string.group_triggers), stringResource(R.string.group_triggers_desc)) {
-                            onOpenGroup(GROUP_TRIGGERS)
-                        }
-                        GroupRow(R.drawable.ic_group_display, stringResource(R.string.group_display), stringResource(R.string.group_display_desc)) {
-                            onOpenGroup(GROUP_DISPLAY)
-                        }
-                        GroupRow(null, stringResource(R.string.group_tools), stringResource(R.string.group_tools_desc)) {
-                            onOpenGroup(GROUP_TOOLS)
-                        }
-                        val more = remember { EntryPoints.FEATURES.filter { EntryPoints.intentFor(context, it) != null } }
-                        if (more.isNotEmpty()) {
-                            GroupRow(
-                                R.drawable.ic_group_more,
-                                stringResource(R.string.group_more),
-                                more.map { stringResource(it.title) }.joinToString(", "),
-                            ) {
-                                onOpenGroup(GROUP_MORE)
-                            }
+                    val level = statusTick.let { controller.batteryLevel }
+                    val thermalProfile = ThermalProfile.fromKeyOrNull(thermalBase) ?: ThermalProfile.HARIAN
+                    val thermalName = thermalTitle(thermalProfile)
+                    DashboardGrid(
+                        listOf(
+                            DashTile(
+                                R.drawable.ic_group_battery,
+                                stringResource(R.string.group_battery),
+                                stringResource(R.string.group_battery_desc),
+                                TileArt.Bar(if (level >= 0) level / 100f else 0f),
+                            ) { onOpenGroup(GROUP_BATTERY) },
+                            DashTile(
+                                R.drawable.ic_group_thermal,
+                                stringResource(R.string.group_thermal),
+                                stringResource(R.string.group_thermal_desc, thermalName),
+                                TileArt.Dots(thermalProfile.ordinal + 1, ThermalProfile.values().size),
+                            ) { onOpenGroup(GROUP_THERMAL) },
+                            DashTile(
+                                R.drawable.ic_group_game,
+                                stringResource(R.string.group_game),
+                                stringResource(R.string.group_game_desc, gameCount),
+                                TileArt.Badge(stringResource(R.string.dash_games, gameCount)),
+                            ) { onOpenGroup(GROUP_GAME) },
+                            DashTile(
+                                R.drawable.ic_group_triggers,
+                                stringResource(R.string.group_triggers),
+                                stringResource(R.string.group_triggers_desc),
+                                TileArt.Pills(hasGameKeys && gameKeys),
+                            ) { onOpenGroup(GROUP_TRIGGERS) },
+                            DashTile(
+                                R.drawable.ic_group_display,
+                                stringResource(R.string.group_display),
+                                stringResource(R.string.group_display_desc),
+                                TileArt.Lines(if (flat) 0.8f else 0.4f, if (touchAlways) 0.9f else 0.5f),
+                            ) { onOpenGroup(GROUP_DISPLAY) },
+                            DashTile(
+                                null,
+                                stringResource(R.string.group_tools),
+                                stringResource(R.string.group_tools_desc),
+                                TileArt.Grid,
+                            ) { onOpenGroup(GROUP_TOOLS) },
+                        ),
+                    )
+                }
+                item {
+                    val more = remember { EntryPoints.FEATURES.filter { EntryPoints.intentFor(context, it) != null } }
+                    if (more.isNotEmpty()) {
+                        DashboardWideRow(
+                            R.drawable.ic_group_more,
+                            stringResource(R.string.group_more),
+                            more.map { stringResource(it.title) }.joinToString(", "),
+                        ) {
+                            onOpenGroup(GROUP_MORE)
                         }
                     }
                 }
@@ -531,28 +575,6 @@ private fun MainScreen(
     }
 }
 
-/** Satu kelompok di halaman utama: ikon, judul, ringkasan, dan panah. */
-@Composable
-private fun GroupRow(icon: Int?, title: String, desc: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-        } else {
-            Icon(Icons.Filled.Build, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(16.dp))
-        TitleDesc(title, desc, Modifier.weight(1f))
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 private fun groupTitle(group: String): Int =
     when (group) {
         GROUP_BATTERY -> R.string.group_battery
@@ -569,24 +591,28 @@ private fun BatteryStatus(controller: PartsController, @Suppress("UNUSED_PARAMET
     // tick hanya memicu gambar ulang supaya status terbaru dibaca.
     val level = controller.batteryLevel
     if (level < 0) return
-    val c = controller.charge
-    val state =
-        when {
-            c.bypass && controller.hotBypassActive -> R.string.status_bypass_hot
-            c.bypass -> R.string.status_bypass
-            c.suspendInput -> R.string.status_held
-            controller.plugged && controller.coolLevel == CoolCharge.VERY_HOT -> R.string.status_cool_very_hot
-            controller.plugged && controller.coolLevel == CoolCharge.HOT -> R.string.status_cool
-            controller.plugged && controller.prefs.powerLimitEnabled -> R.string.status_power_limited
-            controller.plugged -> R.string.status_charging
-            else -> R.string.status_unplugged
-        }
+    val state = batteryStateRes(controller)
     Text(
         stringResource(R.string.battery_status, level, stringResource(state)),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
+}
+
+/** Teks keadaan cas sekarang (dipakai BatteryStatus dan kartu ringkasan dasbor). */
+private fun batteryStateRes(controller: PartsController): Int {
+    val c = controller.charge
+    return when {
+        c.bypass && controller.hotBypassActive -> R.string.status_bypass_hot
+        c.bypass -> R.string.status_bypass
+        c.suspendInput -> R.string.status_held
+        controller.plugged && controller.coolLevel == CoolCharge.VERY_HOT -> R.string.status_cool_very_hot
+        controller.plugged && controller.coolLevel == CoolCharge.HOT -> R.string.status_cool
+        controller.plugged && controller.prefs.powerLimitEnabled -> R.string.status_power_limited
+        controller.plugged -> R.string.status_charging
+        else -> R.string.status_unplugged
+    }
 }
 
 @Composable
@@ -779,6 +805,9 @@ private val darkScheme =
         onPrimaryContainer = Color(0xFF99F894),
         surfaceVariant = Color(0xFF2A3128),
         onSurfaceVariant = Color(0xFFC2C9BD),
+        // Latar hitam pekat seperti Setelan RROS (hemat daya di OLED).
+        background = Color(0xFF000000),
+        surface = Color(0xFF000000),
     )
 
 @Composable

@@ -261,4 +261,13 @@
     <string name="group_tools">Alat</string>
     <string name="group_tools_desc">Speaker, cadangan, laporan bug</string>
     <string name="group_more">Fitur lain</string>
+    <!-- Halaman utama gaya dasbor -->
+    <string name="dash_subtitle">Android %1$s · %2$s</string>
+    <string name="dash_battery">Baterai</string>
+    <string name="dash_temp">Suhu</string>
+    <string name="dash_games">%1$d game</string>
+    <string name="qt_game">Mode game</string>
+    <string name="qt_bypass">Bypass</string>
+    <string name="qt_cool">Cas dingin</string>
+    <string name="qt_overlay">Overlay FPS</string>
 </resources>

@@ -262,4 +262,13 @@
     <string name="group_tools">Tools</string>
     <string name="group_tools_desc">Speaker, backup, bug report</string>
     <string name="group_more">More features</string>
+    <!-- Halaman utama gaya dasbor -->
+    <string name="dash_subtitle">Android %1$s · %2$s</string>
+    <string name="dash_battery">Battery</string>
+    <string name="dash_temp">Temperature</string>
+    <string name="dash_games">%1$d games</string>
+    <string name="qt_game">Game mode</string>
+    <string name="qt_bypass">Bypass</string>
+    <string name="qt_cool">Cool charge</string>
+    <string name="qt_overlay">FPS overlay</string>
 </resources>

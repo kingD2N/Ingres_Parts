@@ -19,6 +19,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
@@ -115,7 +122,13 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
     }
     var games by remember { mutableStateOf(controller.prefs.games) }
     var appSlot by rememberSaveable { mutableStateOf("upper") }
-    when (screen) {
+    // Pindah layar (pilih game, riwayat baterai, pilih aplikasi) bergeser halus seperti Setelan.
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = { pageTransform(forward = targetState != SCREEN_MAIN) },
+        label = "screen",
+    ) { shown ->
+    when (shown) {
         SCREEN_APP -> {
             BackHandler { screen = SCREEN_MAIN }
             val current = controller.prefs.triggerApp(appSlot)
@@ -148,12 +161,12 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BatteryHistoryScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
         else -> {
-            BackHandler(enabled = group != null) { group = null }
+            // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
                 controller,
                 speaker,
                 games.size,
-                group = group,
+                openGroup = group,
                 onOpenGroup = { group = it },
                 onBack = { group = null },
                 onOpenPicker = { screen = SCREEN_GAMES },
@@ -164,6 +177,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 },
             )
         }
+    }
     }
 }
 
@@ -187,7 +201,7 @@ private fun MainScreen(
     controller: PartsController,
     speaker: SpeakerCleaner,
     gameCount: Int,
-    group: String?,
+    openGroup: String?,
     onOpenGroup: (String) -> Unit,
     onBack: () -> Unit,
     onOpenPicker: () -> Unit,
@@ -251,6 +265,25 @@ private fun MainScreen(
 
     fun applied() = controller.applyAll()
 
+    // Buka/tutup kelompok bergeser halus seperti Setelan. Gestur kembali prediktif: halaman ikut
+    // jari saat digeser dari tepi, dilepas = kembali, dibatalkan = halaman kembali ke tempatnya.
+    val pages = remember { SeekableTransitionState(openGroup) }
+    LaunchedEffect(openGroup) { pages.animateTo(openGroup) }
+    val scope = rememberCoroutineScope()
+    PredictiveBackHandler(enabled = openGroup != null) { progress ->
+        try {
+            progress.collect { event -> pages.seekTo(event.progress, targetState = null) }
+            onBack()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            scope.launch { pages.animateTo(pages.currentState) }
+            throw e
+        }
+    }
+    // Posisi gulir halaman utama tetap saat kembali dari kelompok.
+    val homeList = rememberLazyListState()
+    rememberTransition(pages, label = "group").AnimatedContent(
+        transitionSpec = { pageTransform(forward = targetState != null) },
+    ) { group ->
     Scaffold(
         topBar = {
             // Halaman utama memakai judul besar gaya dasbor; bilah atas hanya di halaman kelompok.
@@ -263,6 +296,7 @@ private fun MainScreen(
       key(group) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
+            state = if (group == null) homeList else rememberLazyListState(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -574,6 +608,7 @@ private fun MainScreen(
             }
         }
       }
+    }
     }
 }
 

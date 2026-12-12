@@ -255,14 +255,7 @@ private fun MainScreen(
         topBar = {
             // Halaman utama memakai judul besar gaya dasbor; bilah atas hanya di halaman kelompok.
             if (group != null) {
-                TopAppBar(
-                    title = { Text(stringResource(groupTitle(group))) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                        }
-                    },
-                )
+                PartsTopBar(stringResource(groupTitle(group)), onBack)
             }
         },
     ) { padding ->
@@ -282,8 +275,17 @@ private fun MainScreen(
                     val thermalProfile = ThermalProfile.fromKeyOrNull(thermalBase) ?: ThermalProfile.HARIAN
                     val thermalName = thermalTitle(thermalProfile)
                     val tempC = battInfo?.tempC
+                    // Nama seperti di Setelan > Tentang ponsel (mis. "Redmi K50 Gaming"), bukan
+                    // nomor model 21121210G: nama perangkat, lalu nama pasar, lalu model.
+                    val deviceName = remember {
+                        android.provider.Settings.Global.getString(
+                            context.contentResolver, android.provider.Settings.Global.DEVICE_NAME,
+                        )?.takeIf { it.isNotBlank() }
+                            ?: android.os.SystemProperties.get("ro.product.marketname").takeIf { it.isNotBlank() }
+                            ?: android.os.Build.MODEL
+                    }
                     DashboardHero(
-                        title = android.os.Build.MODEL,
+                        title = deviceName,
                         subtitle = stringResource(R.string.dash_subtitle, android.os.Build.VERSION.RELEASE, android.os.Build.DEVICE),
                         batteryLabel = stringResource(R.string.dash_battery),
                         batteryValue = if (level >= 0) "$level%" else "—",
@@ -714,28 +716,17 @@ private fun thermalDesc(p: ThermalProfile): String =
         },
     )
 
+/** Kelompok di halaman dalam: judul hijau + daftar bersegmen gaya Setelan RROS (Styling.kt). */
 @Composable
 internal fun Section(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(Modifier.padding(vertical = 12.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-            content()
-        }
-    }
+    SegmentedSection(title, content)
 }
 
 @Composable
 internal fun RadioRow(title: String, desc: String?, selected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth()
+        Modifier.segmentStart()
+            .fillMaxWidth()
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -749,7 +740,8 @@ internal fun RadioRow(title: String, desc: String?, selected: Boolean, onClick: 
 @Composable
 internal fun SwitchRow(title: String, desc: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth()
+        Modifier.segmentStart()
+            .fillMaxWidth()
             .toggleable(value = checked, onValueChange = onChange, role = Role.Switch)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -762,7 +754,7 @@ internal fun SwitchRow(title: String, desc: String?, checked: Boolean, onChange:
 
 @Composable
 internal fun ClickRow(title: String, desc: String?, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Box(Modifier.segmentStart().fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
         TitleDesc(title, desc, Modifier)
     }
 }
@@ -770,9 +762,14 @@ internal fun ClickRow(title: String, desc: String?, onClick: () -> Unit) {
 @Composable
 internal fun TitleDesc(title: String, desc: String?, modifier: Modifier) {
     Column(modifier) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
+        // Judul dan keterangan hijau seperti Setelan RROS.
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
         if (desc != null) {
-            Text(desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                desc,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+            )
         }
     }
 }

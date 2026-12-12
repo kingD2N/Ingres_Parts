@@ -399,10 +399,7 @@ internal fun BatteryHistoryScreen(controller: PartsController, onBack: () -> Uni
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.history_title)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
-            )
+            PartsTopBar(stringResource(R.string.history_title), onBack)
         },
     ) { padding ->
         LazyColumn(

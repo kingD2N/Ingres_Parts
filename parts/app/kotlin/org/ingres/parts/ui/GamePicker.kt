@@ -81,14 +81,7 @@ fun GamePickerScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                },
-            )
+            PartsTopBar(stringResource(title), onBack)
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

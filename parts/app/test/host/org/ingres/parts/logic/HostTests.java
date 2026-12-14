@@ -34,6 +34,7 @@ public class HostTests {
         gameSpace();
         toolboxPosition();
         overlayPosition();
+        gestureLock();
         bypassGuard();
         hotBypass();
         tempWarning();
@@ -445,6 +446,19 @@ public class HostTests {
         check(ToolboxPosition.toY(p, 2400, 198) == 1101, "tb: rotasi");
         check(ToolboxPosition.toY(2000, 1080, 198) == 882, "tb: permil dijepit");
         check(!ToolboxPosition.isDrag(3, 4, 8) && ToolboxPosition.isDrag(6, 8, 8), "tb: batas geser");
+    }
+
+    private static void gestureLock() {
+        check(GestureLock.decode(GestureLock.NONE) == null, "gl: tidak dikunci");
+        check(GestureLock.decode(null) == null, "gl: null");
+        String[] a = GestureLock.decode(GestureLock.encode("1.2", "0.8"));
+        check(a != null && "1.2".equals(a[0]) && "0.8".equals(a[1]), "gl: nilai asli kembali persis");
+        String[] b = GestureLock.decode(GestureLock.encode(null, ""));
+        check(b != null && b[0] == null && b[1] == null, "gl: setelan kosong dikosongkan lagi");
+        check(!GestureLock.encode(null, null).isEmpty(), "gl: tersimpan walau kosong");
+        String[] c = GestureLock.decode(GestureLock.encode("a;b", "1"));
+        check(c != null && c[0] == null && "1".equals(c[1]), "gl: nilai aneh diabaikan");
+        check(GestureLock.decode("rusak") == null, "gl: teks rusak");
     }
 
     private static void overlayPosition() {

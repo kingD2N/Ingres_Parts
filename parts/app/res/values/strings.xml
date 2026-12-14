@@ -147,7 +147,10 @@
     <string name="ringer_normal">Sound on</string>
 
     <string name="toolbox_title">Game Toolbox</string>
-    <string name="toolbox_desc">A tab on the screen edge while gaming: quick settings, RAM cleaning, screenshots. Can be dragged</string>
+    <string name="toolbox_desc">A tab on the screen edge while gaming: quick settings, gesture lock, RAM cleaning, screenshots. Can be dragged</string>
+    <string name="toolbox_gesture_lock">Gesture lock</string>
+    <string name="toolbox_free">Off</string>
+    <string name="toolbox_gesture_locked">Gestures locked: back, home, recents and notification shade. Unlock from Game Toolbox</string>
     <string name="toolbox_headsup">Pop-up notifications</string>
     <string name="toolbox_brightness">Auto brightness</string>
     <string name="toolbox_overlay">FPS overlay</string>

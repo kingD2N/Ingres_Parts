@@ -57,6 +57,10 @@ class PartsController(private val ctx: Context) {
         private set
     var gameActive = false
         private set
+
+    /** Kunci gestur dari Game Toolbox: hanya untuk sesi game ini, lepas otomatis saat keluar game. */
+    var gestureLocked = false
+        private set
     private var booted = false
 
     // Keluaran terakhir. init.ingres_parts.rc mengembalikan input_suspend dan
@@ -222,7 +226,14 @@ class PartsController(private val ctx: Context) {
     private fun setGameActive(active: Boolean) {
         if (active == gameActive) return
         gameActive = active
+        if (!active) gestureLocked = false
         Log.d(TAG, "Mode game: $active")
+        applyAll()
+    }
+
+    /** Nyalakan/matikan kunci gestur (Game Toolbox); hanya berlaku selama game terbuka. */
+    fun setGestureLock(on: Boolean) {
+        gestureLocked = on && gameActive
         applyAll()
     }
 
@@ -248,6 +259,7 @@ class PartsController(private val ctx: Context) {
         overrides.headsUp(gameActive && prefs.gameHideHeadsUp && !gameSpace)
         overrides.brightness(gameActive && prefs.gameLockBrightness && !gameSpace)
         overrides.colorMode(if (gameActive) prefs.gameColorMode else ColorModes.FOLLOW)
+        overrides.gestureLock(gameActive && gestureLocked && prefs.toolboxEnabled)
         if (gameActive && prefs.toolboxEnabled) toolbox.show() else toolbox.hide()
     }
 

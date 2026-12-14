@@ -223,6 +223,12 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private fun fill(p: LinearLayout) {
         val prefs = controller.prefs
         p.addView(title())
+        row(p, R.string.toolbox_gesture_lock, onOff(controller.gestureLocked, R.string.toolbox_locked, R.string.toolbox_free)) {
+            val on = !controller.gestureLocked
+            controller.setGestureLock(on)
+            if (on) Toast.makeText(ctx, R.string.toolbox_gesture_locked, Toast.LENGTH_LONG).show()
+            refresh()
+        }
         row(p, R.string.toolbox_headsup, onOff(prefs.gameHideHeadsUp, R.string.toolbox_blocked, R.string.toolbox_shown)) {
             prefs.gameHideHeadsUp = !prefs.gameHideHeadsUp
             changed()

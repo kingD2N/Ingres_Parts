@@ -146,7 +146,10 @@
     <string name="ringer_normal">Mode bunyi</string>
 
     <string name="toolbox_title">Game Toolbox</string>
-    <string name="toolbox_desc">Tab di tepi layar saat main: pengaturan cepat, bersihkan RAM, screenshot. Bisa digeser</string>
+    <string name="toolbox_desc">Tab di tepi layar saat main: pengaturan cepat, kunci gestur, bersihkan RAM, screenshot. Bisa digeser</string>
+    <string name="toolbox_gesture_lock">Kunci gestur</string>
+    <string name="toolbox_free">Bebas</string>
+    <string name="toolbox_gesture_locked">Gestur dikunci: kembali, beranda, aplikasi terbaru, dan tarik notifikasi. Buka lagi lewat Game Toolbox</string>
     <string name="toolbox_headsup">Notifikasi pop-up</string>
     <string name="toolbox_brightness">Kecerahan otomatis</string>
     <string name="toolbox_overlay">Overlay FPS</string>

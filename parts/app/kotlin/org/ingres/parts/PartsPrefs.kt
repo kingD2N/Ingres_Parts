@@ -17,6 +17,7 @@ import org.ingres.parts.logic.TriggerAction
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.CoolCharge
 import org.ingres.parts.logic.GameList
+import org.ingres.parts.logic.GestureLock
 import org.ingres.parts.logic.ThermalProfile
 
 /**
@@ -225,6 +226,13 @@ class PartsPrefs(context: Context) {
             prefs.edit().putInt(K_ORIG_COLOR, v).commit()
         }
 
+    /** Skala inset gestur kembali sebelum kunci gestur ("kiri;kanan"), GestureLock.NONE = tidak dikunci. */
+    var origBackInset: String
+        get() = prefs.getString(K_ORIG_BACK_INSET, GestureLock.NONE) ?: GestureLock.NONE
+        set(v) {
+            prefs.edit().putString(K_ORIG_BACK_INSET, v).commit()
+        }
+
     /** Setelan pengguna untuk file cadangan (tanpa status internal). */
     fun exportable(): Map<String, Any> {
         val out = LinkedHashMap<String, Any>()
@@ -338,5 +346,6 @@ class PartsPrefs(context: Context) {
         const val K_ORIG_HEADSUP = "orig_headsup"
         const val K_ORIG_BRIGHTNESS = "orig_brightness_locked"
         const val K_ORIG_COLOR = "orig_color_mode"
+        const val K_ORIG_BACK_INSET = "orig_back_inset"
     }
 }

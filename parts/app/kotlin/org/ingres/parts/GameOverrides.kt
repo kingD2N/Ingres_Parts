@@ -5,6 +5,7 @@
 
 package org.ingres.parts
 
+import android.app.StatusBarManager
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.provider.Settings
@@ -12,14 +13,18 @@ import android.util.Log
 import android.view.Display
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.GameSpaceList
+import org.ingres.parts.logic.GestureLock
 
 /**
  * Setelan sistem yang diganti sementara selama game: notifikasi pop-up (heads-up), kecerahan
- * otomatis, dan mode warna layar. Nilai asli disimpan (commit) sebelum diganti dan dikembalikan
+ * otomatis, mode warna layar, dan kunci gestur. Nilai asli disimpan (commit) sebelum diganti dan dikembalikan
  * saat keluar game, atau saat app mulai lagi bila sempat mati di tengah game.
  */
 class GameOverrides(private val ctx: Context, private val prefs: PartsPrefs) {
     private val cr = ctx.contentResolver
+    private val statusBar: StatusBarManager? = ctx.getSystemService(StatusBarManager::class.java)
+    /** disable() dipegang token milik proses ini; otomatis lepas kalau proses mati. */
+    private var barsDisabled = false
 
     /**
      * Game ini juga diatur Game Space bawaan ROM: Game Space sudah mematikan notifikasi pop-up
@@ -93,6 +98,46 @@ class GameOverrides(private val ctx: Context, private val prefs: PartsPrefs) {
         }
     }
 
+    /**
+     * Kunci gestur selama game: gestur kembali (lebar tepi 0), beranda dan aplikasi terbaru
+     * (Launcher tidak memulai gestur geser ke atas bila keduanya dimatikan, sama seperti saat
+     * layar disematkan), tombol navigasi, dan tarik notifikasi. Cara AOSP, jadi sama di semua ROM.
+     * Skala tepi asli disimpan (commit) dulu dan dikembalikan saat dibuka, keluar game, atau
+     * saat app mulai lagi bila sempat mati di tengah game.
+     */
+    fun gestureLock(lock: Boolean) {
+        try {
+            if (lock) {
+                if (prefs.origBackInset == GestureLock.NONE) {
+                    prefs.origBackInset =
+                        GestureLock.encode(
+                            Settings.Secure.getString(cr, BACK_INSET_LEFT),
+                            Settings.Secure.getString(cr, BACK_INSET_RIGHT),
+                        )
+                    Settings.Secure.putFloat(cr, BACK_INSET_LEFT, GestureLock.LOCKED_SCALE)
+                    Settings.Secure.putFloat(cr, BACK_INSET_RIGHT, GestureLock.LOCKED_SCALE)
+                }
+                if (!barsDisabled) {
+                    statusBar?.disable(LOCK_FLAGS)
+                    barsDisabled = true
+                }
+            } else {
+                if (barsDisabled) {
+                    statusBar?.disable(StatusBarManager.DISABLE_NONE)
+                    barsDisabled = false
+                }
+                val orig = GestureLock.decode(prefs.origBackInset)
+                if (orig != null) {
+                    Settings.Secure.putString(cr, BACK_INSET_LEFT, orig[0])
+                    Settings.Secure.putString(cr, BACK_INSET_RIGHT, orig[1])
+                    prefs.origBackInset = GestureLock.NONE
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal mengatur kunci gestur", e)
+        }
+    }
+
     /** @param target mode warna yang diinginkan sekarang, atau ColorModes.FOLLOW */
     fun colorMode(target: Int) {
         val orig = prefs.origColorMode
@@ -115,5 +160,11 @@ class GameOverrides(private val ctx: Context, private val prefs: PartsPrefs) {
         const val HEADS_UP = "heads_up_notifications_enabled"
         const val AUTO = Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
         const val MANUAL = Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+        /** Settings.Secure.BACK_GESTURE_INSET_SCALE_LEFT/RIGHT (konstanta tersembunyi). */
+        const val BACK_INSET_LEFT = "back_gesture_inset_scale_left"
+        const val BACK_INSET_RIGHT = "back_gesture_inset_scale_right"
+        const val LOCK_FLAGS =
+            StatusBarManager.DISABLE_HOME or StatusBarManager.DISABLE_RECENT or
+                StatusBarManager.DISABLE_BACK or StatusBarManager.DISABLE_EXPAND
     }
 }

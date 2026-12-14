@@ -33,6 +33,7 @@ public class HostTests {
         gestures();
         gameSpace();
         toolboxPosition();
+        overlayPosition();
         bypassGuard();
         hotBypass();
         tempWarning();
@@ -444,6 +445,23 @@ public class HostTests {
         check(ToolboxPosition.toY(p, 2400, 198) == 1101, "tb: rotasi");
         check(ToolboxPosition.toY(2000, 1080, 198) == 882, "tb: permil dijepit");
         check(!ToolboxPosition.isDrag(3, 4, 8) && ToolboxPosition.isDrag(6, 8, 8), "tb: batas geser");
+    }
+
+    private static void overlayPosition() {
+        check(OverlayPosition.normalize(-5) == OverlayPosition.UNSET, "ov: negatif = bawaan");
+        check(OverlayPosition.normalize(2000) == 1000, "ov: permil dijepit");
+        check(!OverlayPosition.isSet(OverlayPosition.UNSET, 500), "ov: x belum diset");
+        check(OverlayPosition.isSet(0, 0), "ov: pojok kiri atas sah");
+        check(OverlayPosition.clampPx(-10, 1080, 300) == 0, "ov: lewat kiri dijepit");
+        check(OverlayPosition.clampPx(2000, 1080, 300) == 780, "ov: lewat kanan dijepit");
+        check(OverlayPosition.clampPx(400, 1080, 300) == 400, "ov: di dalam layar tetap");
+        check(OverlayPosition.toPermille(780, 1080, 300) == 1000, "ov: kanan penuh");
+        // Diputar: overlay di kanan bawah potret tetap di kanan bawah lanskap.
+        int px = OverlayPosition.toPermille(780, 1080, 300);
+        int py = OverlayPosition.toPermille(2340, 2400, 60);
+        check(OverlayPosition.toPx(px, 2400, 300) == 2100, "ov: rotasi x");
+        check(OverlayPosition.toPx(py, 1080, 60) == 1020, "ov: rotasi y");
+        check(OverlayPosition.isDrag(6, 8, 8) && !OverlayPosition.isDrag(3, 4, 8), "ov: batas geser");
     }
 
     private static void gameSpace() {

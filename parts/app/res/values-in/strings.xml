@@ -91,7 +91,7 @@
     <string name="game_touch">Sentuhan 480 Hz di game</string>
     <string name="game_touch_desc">Di luar game tetap 240 Hz</string>
     <string name="game_overlay">Overlay FPS &amp; suhu</string>
-    <string name="game_overlay_desc">FPS, suhu CPU, dan suhu baterai di pojok layar</string>
+    <string name="game_overlay_desc">FPS, suhu CPU, dan suhu baterai; bisa digeser ke mana saja</string>
     <string name="overlay_preview">Coba tampilkan</string>
     <string name="overlay_hide">Sembunyikan</string>
 

@@ -92,7 +92,7 @@
     <string name="game_touch">480 Hz touch in games</string>
     <string name="game_touch_desc">Stays 240 Hz outside games</string>
     <string name="game_overlay">FPS &amp; temperature overlay</string>
-    <string name="game_overlay_desc">FPS, CPU and battery temperature in a screen corner</string>
+    <string name="game_overlay_desc">FPS, CPU and battery temperature; drag it anywhere on screen</string>
     <string name="overlay_preview">Preview</string>
     <string name="overlay_hide">Hide</string>
 

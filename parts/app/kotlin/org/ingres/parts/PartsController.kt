@@ -32,7 +32,7 @@ import org.ingres.parts.logic.TriggerAction
  */
 class PartsController(private val ctx: Context) {
     val prefs = PartsPrefs(ctx)
-    private val overlay = FpsOverlay(ctx)
+    private val overlay = FpsOverlay(ctx, prefs)
     /** Info baterai untuk halaman Ingres Parts (dibaca di luar thread utama). */
     val battery = BatteryReader(ctx, prefs)
     /** Riwayat baterai (dibaca halaman Riwayat dan laporan bug). */

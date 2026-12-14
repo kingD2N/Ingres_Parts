@@ -11,6 +11,7 @@ import org.ingres.parts.logic.TempWarning
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
+import org.ingres.parts.logic.OverlayPosition
 import org.ingres.parts.logic.ToolboxPosition
 import org.ingres.parts.logic.TriggerAction
 import org.ingres.parts.logic.ChargePolicy
@@ -178,6 +179,15 @@ class PartsPrefs(context: Context) {
         get() = ToolboxPosition.clampPermille(prefs.getInt(K_TOOLBOX_POS, ToolboxPosition.DEFAULT_PERMILLE))
         set(v) = prefs.edit().putInt(K_TOOLBOX_POS, ToolboxPosition.clampPermille(v)).apply()
 
+    /** Posisi overlay FPS, permil dari ruang gerak; OverlayPosition.UNSET = pojok kiri atas. */
+    var overlayX: Int
+        get() = OverlayPosition.normalize(prefs.getInt(K_OVERLAY_X, OverlayPosition.UNSET))
+        set(v) = prefs.edit().putInt(K_OVERLAY_X, OverlayPosition.normalize(v)).apply()
+
+    var overlayY: Int
+        get() = OverlayPosition.normalize(prefs.getInt(K_OVERLAY_Y, OverlayPosition.UNSET))
+        set(v) = prefs.edit().putInt(K_OVERLAY_Y, OverlayPosition.normalize(v)).apply()
+
     var gameHideHeadsUp: Boolean
         get() = prefs.getBoolean(K_GAME_HEADSUP, false)
         set(v) = prefs.edit().putBoolean(K_GAME_HEADSUP, v).apply()
@@ -279,6 +289,8 @@ class PartsPrefs(context: Context) {
                 "toolbox" to 'b',
                 "toolbox_side" to 's',
                 "toolbox_pos" to 'i',
+                "overlay_x" to 'i',
+                "overlay_y" to 'i',
                 "game_headsup" to 'b',
                 "game_brightness" to 'b',
                 "game_color_mode" to 'i',
@@ -317,6 +329,8 @@ class PartsPrefs(context: Context) {
         const val K_TOOLBOX = "toolbox"
         const val K_TOOLBOX_SIDE = "toolbox_side"
         const val K_TOOLBOX_POS = "toolbox_pos"
+        const val K_OVERLAY_X = "overlay_x"
+        const val K_OVERLAY_Y = "overlay_y"
         const val K_GAME_HEADSUP = "game_headsup"
         const val K_GAME_BRIGHTNESS = "game_brightness"
         const val K_GAME_COLOR = "game_color_mode"

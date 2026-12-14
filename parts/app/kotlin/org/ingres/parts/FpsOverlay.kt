@@ -8,6 +8,7 @@ package org.ingres.parts
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -21,19 +22,26 @@ import android.os.Temperature
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.TextView
+import org.ingres.parts.logic.OverlayPosition
 import org.ingres.parts.logic.Readings
 
 /**
- * Overlay kecil di pojok kiri atas: FPS layar, suhu CPU, dan suhu baterai, diperbarui
+ * Overlay kecil (bawaan di pojok kiri atas): FPS layar, suhu CPU, dan suhu baterai, diperbarui
  * tiap detik. FPS dari sde-crtc-0/measured_fps (frame yang benar-benar dikirim ke panel),
  * suhu CPU dari thermal HAL (izin DEVICE_POWER), suhu baterai dari BatteryManager.
+ * Bisa digeser ke mana saja; posisi disimpan sebagai permil layar (OverlayPosition) supaya
+ * tetap pas saat layar diputar. Sentuhan di luar overlay tetap sampai ke game.
  */
-class FpsOverlay(private val ctx: Context) {
+class FpsOverlay(private val ctx: Context, private val prefs: PartsPrefs) {
     private val handler = Handler(Looper.getMainLooper())
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private var view: TextView? = null
+    private var params: WindowManager.LayoutParams? = null
     private val thermal: IThermalService? =
         try {
             // Nama layanan sama dengan Context.THERMAL_SERVICE (konstanta tersembunyi).
@@ -54,7 +62,13 @@ class FpsOverlay(private val ctx: Context) {
     fun show() {
         if (view != null) return
         val tv =
-            TextView(ctx).apply {
+            object : TextView(ctx) {
+                // Layar diputar: hitung ulang posisi dari permil yang tersimpan.
+                override fun onConfigurationChanged(newConfig: Configuration?) {
+                    super.onConfigurationChanged(newConfig)
+                    post { place() }
+                }
+            }.apply {
                 setTextColor(Color.WHITE)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 typeface = Typeface.MONOSPACE
@@ -66,25 +80,27 @@ class FpsOverlay(private val ctx: Context) {
                         setColor(0x99000000.toInt())
                     }
                 text = currentText()
+                setOnTouchListener(DragListener())
             }
+        // Tanpa FLAG_NOT_TOUCHABLE supaya bisa digeser; FLAG_NOT_FOCUSABLE membuat sentuhan
+        // di luar overlay tetap diteruskan ke aplikasi/game di bawahnya.
         val lp =
             WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT,
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
-                x = dp(12)
-                y = dp(36)
                 title = "IngresPartsOverlay"
             }
+        applyPlacement(tv, lp)
         try {
             wm.addView(tv, lp)
             view = tv
+            params = lp
             handler.postDelayed(tick, INTERVAL_MS)
         } catch (e: Exception) {
             Log.e(TAG, "Gagal menampilkan overlay", e)
@@ -100,6 +116,95 @@ class FpsOverlay(private val ctx: Context) {
             Log.w(TAG, "Gagal menutup overlay", e)
         }
         view = null
+        params = null
+    }
+
+    private fun screenSize(): Pair<Int, Int> {
+        val b = wm.maximumWindowMetrics.bounds
+        return b.width() to b.height()
+    }
+
+    /** Ukuran overlay; sebelum tampil pertama kali diukur dari teksnya. */
+    private fun viewSize(v: View): Pair<Int, Int> {
+        if (v.width > 0 && v.height > 0) return v.width to v.height
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        v.measure(unspecified, unspecified)
+        return v.measuredWidth to v.measuredHeight
+    }
+
+    /** Posisi tersimpan (permil), atau pojok kiri atas kalau belum pernah digeser. */
+    private fun applyPlacement(v: View, lp: WindowManager.LayoutParams) {
+        val px = prefs.overlayX
+        val py = prefs.overlayY
+        if (!OverlayPosition.isSet(px, py)) {
+            lp.x = dp(12)
+            lp.y = dp(36)
+            return
+        }
+        val (w, h) = screenSize()
+        val (vw, vh) = viewSize(v)
+        lp.x = OverlayPosition.toPx(px, w, vw)
+        lp.y = OverlayPosition.toPx(py, h, vh)
+    }
+
+    private fun place() {
+        val v = view ?: return
+        val lp = params ?: return
+        applyPlacement(v, lp)
+        update(v, lp)
+    }
+
+    private fun update(v: View, lp: WindowManager.LayoutParams) {
+        try {
+            wm.updateViewLayout(v, lp)
+        } catch (e: Exception) {
+            Log.w(TAG, "Gagal memindah overlay", e)
+        }
+    }
+
+    /** Geser = pindah overlay (tetap di dalam layar); posisi disimpan saat dilepas. */
+    private inner class DragListener : View.OnTouchListener {
+        private val slop = ViewConfiguration.get(ctx).scaledTouchSlop
+        private var downX = 0f
+        private var downY = 0f
+        private var startX = 0
+        private var startY = 0
+        private var dragging = false
+
+        override fun onTouch(v: View, ev: MotionEvent): Boolean {
+            val lp = params ?: return false
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = ev.rawX
+                    downY = ev.rawY
+                    startX = lp.x
+                    startY = lp.y
+                    dragging = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.rawX - downX
+                    val dy = ev.rawY - downY
+                    if (!dragging && OverlayPosition.isDrag(dx, dy, slop)) dragging = true
+                    if (dragging) {
+                        val (w, h) = screenSize()
+                        lp.x = OverlayPosition.clampPx(startX + dx.toInt(), w, v.width)
+                        lp.y = OverlayPosition.clampPx(startY + dy.toInt(), h, v.height)
+                        update(v, lp)
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (dragging) {
+                        val (w, h) = screenSize()
+                        prefs.overlayX = OverlayPosition.toPermille(lp.x, w, v.width)
+                        prefs.overlayY = OverlayPosition.toPermille(lp.y, h, v.height)
+                    } else if (ev.actionMasked == MotionEvent.ACTION_UP) {
+                        v.performClick()
+                    }
+                    dragging = false
+                }
+            }
+            return true
+        }
     }
 
     private fun currentText(): String {

@@ -28,6 +28,9 @@ kelompok halaman sendiri; tombol kembali menuju daftar kelompok.
 | Boros saat layar mati | `BatteryUsageStats` (izin `BATTERY_STATS`) | sesi layar mati ≥30 menit tanpa dicas dicatat di Riwayat baterai: turun berapa persen, %/jam, dan 3 aplikasi yang paling banyak memakai daya (selisih mAh per UID antara layar mati dan menyala); notifikasi bila >2%/jam selama ≥1 jam; `DrainReport` |
 | Profil thermal: Hemat / Harian / Seimbang / Gaming / Performa | `thermal_message/sconfig` (11 / 0 / 20 / 13 / 10) | Seimbang = bawaan ROM (20), tidak ditulis bila tidak diubah |
 | Mode game: daftar game, thermal khusus game, sentuhan 480 Hz, overlay FPS & suhu | `touch_dev/bump_sample_rate`, `sde-crtc-0/measured_fps` | aktif saat game di daftar terbuka di layar depan; overlay FPS bisa digeser ke mana saja, posisinya disimpan sebagai permil layar (`OverlayPosition`) supaya pas saat diputar |
+| Ping di overlay FPS | koneksi TCP ke `1.1.1.1:443` (cadangan `8.8.8.8:443`) tiap 2 detik, `ConnectivityManager` | jenis jaringan (WIFI/DATA/VPN/LAN) + lama koneksi, mis. `WIFI 23ms`; hanya selama overlay tampil dan sakelarnya menyala (bawaan nyala); bukan ping ke server game; sekitar 0,5 MB/jam; izin biasa `INTERNET` & `ACCESS_NETWORK_STATE` |
+| Profil per game | setelan (`game_profiles`) | ikon ⚙ di Daftar game: thermal, sentuhan 480 Hz, overlay, dan mode warna khusus game itu; bawaan tiap isian "Ikut Mode game"; pindah langsung dari game satu ke game lain ikut ganti profil; Game Toolbox mengubah isian profil game itu bila ada; `GameProfiles` |
+| Laporan sesi game | notifikasi (channel "Laporan sesi game", tanpa suara) + Riwayat sesi game (10 terakhir) | sampel tiap 2 detik selama game di depan: FPS rata-rata, 1% terendah, maks; suhu maks CPU & baterai; baterai terpakai (dan %/jam untuk sesi ≥10 menit, tidak dihitung bila sempat dicas); ping rata-rata bila diukur; profil thermal. Keluar sebentar lalu kembali ke game yang sama dalam 1 menit = sesi yang sama; sesi <2 menit tidak dilaporkan; `GameSession` |
 | Sentuhan 480 Hz di semua aplikasi | `touch_dev/bump_sample_rate` | pengganti "High touch polling rate" di Setelan |
 | Tombol bahu (GameKeys) | `sys.ingres.parts.gamekeys` → `stop`/`start gamekeyd` | tampil bila GameKeys terpasang; dimatikan = layanan aksesibilitas GameKeys dimatikan dan prosesnya dihentikan dulu, lalu gamekeyd dihentikan (sentuhan tidak lagi lewat gamekeyd); cara pakai di halaman |
 | Game Toolbox | overlay (tab di tepi, bisa digeser, menempel ke tepi kiri/kanan terdekat; posisi disimpan sebagai permil tinggi layar supaya pas saat diputar) | saat game di daftar terbuka: kunci gestur, notifikasi pop-up, kunci kecerahan, overlay FPS, sentuhan 480 Hz, profil thermal, bersihkan RAM, screenshot. Kunci gestur (hanya sesi game itu): gestur kembali lewat `back_gesture_inset_scale_left/right` = 0 (nilai asli disimpan dan dikembalikan), beranda/terbaru/tombol navigasi/tarik notifikasi lewat `StatusBarManager.disable` (izin `STATUS_BAR`, lepas sendiri bila app mati) |
@@ -111,6 +114,9 @@ Sakelar, diisi di `device.mk` **dan** `BoardConfig.mk` sebelum include:
   memutus charger sehingga baterai terpakai. Jadi bypass tetap FCC 0, dijaga `BypassGuard`.
 - Mode game memakai aplikasi yang **difokuskan**: jendela mengambang atau split screen di atas game
   dianggap keluar dari game.
+- FPS di overlay dan laporan sesi = frame yang benar-benar dikirim ke panel (`measured_fps`, rata-rata
+  per detik dari driver), jadi "1% terendah" di laporan adalah rata-rata 1% sampel 2 detik terendah,
+  bukan frame time per frame.
 
 ### CPU/GPU per Aplikasi
 

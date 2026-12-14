@@ -13,11 +13,15 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.TrafficStats
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.IThermalService
 import android.os.Looper
 import android.os.ServiceManager
+import android.os.SystemClock
 import android.os.Temperature
 import android.util.Log
 import android.util.TypedValue
@@ -27,6 +31,12 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.TextView
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+import org.ingres.parts.logic.GameSession
 import org.ingres.parts.logic.OverlayPosition
 import org.ingres.parts.logic.Readings
 
@@ -36,6 +46,10 @@ import org.ingres.parts.logic.Readings
  * suhu CPU dari thermal HAL (izin DEVICE_POWER), suhu baterai dari BatteryManager.
  * Bisa digeser ke mana saja; posisi disimpan sebagai permil layar (OverlayPosition) supaya
  * tetap pas saat layar diputar. Sentuhan di luar overlay tetap sampai ke game.
+ *
+ * Ping (bila dinyalakan): jenis jaringan + lama koneksi TCP ke 1.1.1.1:443 (cadangan 8.8.8.8:443)
+ * tiap 2 detik di thread latar. Bukan ping ke server game (alamatnya tidak diketahui), tapi cukup untuk melihat
+ * jaringan sedang lambat atau putus. Sekitar 0,5 MB per jam.
  */
 class FpsOverlay(private val ctx: Context, private val prefs: PartsPrefs) {
     private val handler = Handler(Looper.getMainLooper())
@@ -51,6 +65,11 @@ class FpsOverlay(private val ctx: Context, private val prefs: PartsPrefs) {
             null
         }
 
+    /** Ping terakhir (ms) dan jenis jaringan; ditulis thread ping, dibaca thread utama/laporan. */
+    @Volatile private var pingMs = GameSession.NO_PING
+    @Volatile private var net: String? = null
+    @Volatile private var pinger: ScheduledExecutorService? = null
+
     private val tick =
         object : Runnable {
             override fun run() {
@@ -60,6 +79,7 @@ class FpsOverlay(private val ctx: Context, private val prefs: PartsPrefs) {
         }
 
     fun show() {
+        updatePinger()
         if (view != null) return
         val tv =
             object : TextView(ctx) {
@@ -104,12 +124,14 @@ class FpsOverlay(private val ctx: Context, private val prefs: PartsPrefs) {
             handler.postDelayed(tick, INTERVAL_MS)
         } catch (e: Exception) {
             Log.e(TAG, "Gagal menampilkan overlay", e)
+            stopPinger()
         }
     }
 
     fun hide() {
         val v = view ?: return
         handler.removeCallbacks(tick)
+        stopPinger()
         try {
             wm.removeViewImmediate(v)
         } catch (e: Exception) {
@@ -209,7 +231,90 @@ class FpsOverlay(private val ctx: Context, private val prefs: PartsPrefs) {
 
     private fun currentText(): String {
         val fps = Readings.parseFps(SysNodes.read(SysNodes.NODE_FPS))
-        return "FPS ${Readings.formatFps(fps)}  CPU ${Readings.formatTemp(cpuTemp())}  BAT ${Readings.formatTemp(batteryTemp())}"
+        val base = "FPS ${Readings.formatFps(fps)}  CPU ${Readings.formatTemp(cpuTemp())}  BAT ${Readings.formatTemp(batteryTemp())}"
+        return if (pinger != null) base + "  " + Readings.formatPing(net, pingMs) else base
+    }
+
+    /** Ping terakhir (ms) selama overlay dan ping menyala, selain itu GameSession.NO_PING. */
+    fun lastPing(): Int = if (net != null) pingMs else GameSession.NO_PING
+
+    /** Thread ping berjalan hanya selama overlay tampil dan setelan ping menyala. */
+    private fun updatePinger() {
+        if (!prefs.overlayPing) {
+            stopPinger()
+            view?.text = currentText()
+            return
+        }
+        if (pinger != null) return
+        val ex = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "IngresPartsPing").apply { isDaemon = true } }
+        pinger = ex
+        ex.scheduleWithFixedDelay({ measurePing() }, 0L, PING_INTERVAL_MS, TimeUnit.MILLISECONDS)
+    }
+
+    private fun stopPinger() {
+        pinger?.shutdownNow()
+        pinger = null
+        net = null
+        pingMs = GameSession.NO_PING
+    }
+
+    private fun measurePing() {
+        val me = pinger ?: return
+        try {
+            val label = networkLabel()
+            val ms = if (label == null) GameSession.NO_PING else tcpPing()
+            // Sudah dihentikan selagi mengukur: jangan menimpa nilai kosong.
+            if (pinger !== me) return
+            net = label
+            pingMs = ms
+        } catch (e: Exception) {
+            Log.w(TAG, "Gagal mengukur ping", e)
+        }
+    }
+
+    /** WIFI / DATA / LAN / VPN / NET, null = tidak ada jaringan. */
+    private fun networkLabel(): String? {
+        val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return null
+        val nw = cm.activeNetwork ?: return null
+        val caps = cm.getNetworkCapabilities(nw) ?: return null
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "WIFI"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "DATA"
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "LAN"
+            else -> "NET"
+        }
+    }
+
+    /** Server yang dipakai (hanya thread ping); gagal = pindah ke server berikutnya. */
+    private var hostIndex = 0
+
+    /** Lama koneksi TCP (ms), GameSession.NO_PING bila semua server gagal atau lewat batas waktu. */
+    private fun tcpPing(): Int {
+        TrafficStats.setThreadStatsTag(PING_STATS_TAG)
+        repeat(PING_HOSTS.size) {
+            val ms = connectMs(PING_HOSTS[hostIndex])
+            if (ms >= 0) return ms
+            hostIndex = (hostIndex + 1) % PING_HOSTS.size
+        }
+        return GameSession.NO_PING
+    }
+
+    private fun connectMs(host: String): Int {
+        val socket = Socket()
+        return try {
+            val t0 = SystemClock.elapsedRealtimeNanos()
+            socket.connect(InetSocketAddress(host, PING_PORT), PING_TIMEOUT_MS)
+            ((SystemClock.elapsedRealtimeNanos() - t0) / 1_000_000L).toInt()
+        } catch (e: Exception) {
+            GameSession.NO_PING
+        } finally {
+            try {
+                socket.close()
+            } catch (e: Exception) {
+                // abaikan
+            }
+        }
     }
 
     /** Suhu CPU (derajat C) dari thermal HAL, NaN bila tidak ada. Aman dari thread mana pun. */
@@ -240,5 +345,11 @@ class FpsOverlay(private val ctx: Context, private val prefs: PartsPrefs) {
     private companion object {
         const val TAG = "IngresPartsOverlay"
         const val INTERVAL_MS = 1000L
+        const val PING_INTERVAL_MS = 2000L
+        const val PING_TIMEOUT_MS = 1500
+        /** Alamat IP langsung (tanpa DNS): Cloudflare, cadangan Google; server terdekat (anycast). */
+        val PING_HOSTS = arrayOf("1.1.1.1", "8.8.8.8")
+        const val PING_PORT = 443
+        const val PING_STATS_TAG = 0x1D6E
     }
 }

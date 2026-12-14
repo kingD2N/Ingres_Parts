@@ -59,4 +59,14 @@ public final class Readings {
     public static String formatTemp(float c) {
         return Float.isNaN(c) ? "-" : Math.round(c) + "°C";
     }
+
+    /**
+     * Ping untuk overlay: "WIFI 23ms", "DATA >999ms", "WIFI -" (gagal/timeout), "NET -" (tanpa
+     * jaringan). {@code net} null = tidak ada jaringan, {@code ms} negatif = gagal.
+     */
+    public static String formatPing(String net, int ms) {
+        if (net == null || net.isEmpty()) return "NET -";
+        if (ms < 0) return net + " -";
+        return net + " " + (ms > 999 ? ">999" : String.valueOf(ms)) + "ms";
+    }
 }

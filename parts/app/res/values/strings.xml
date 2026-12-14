@@ -274,4 +274,38 @@
     <string name="qt_bypass">Bypass</string>
     <string name="qt_cool">Cool charge</string>
     <string name="qt_overlay">FPS overlay</string>
+
+    <!-- Laporan sesi game, ping overlay, profil per game -->
+    <string name="notif_channel_game">Game session reports</string>
+    <string name="notif_channel_game_desc">Summary after you close a game</string>
+    <string name="duration_m">%1$dm</string>
+    <string name="report_notif_title">Game session: %1$s</string>
+    <string name="report_line_duration_profile">Played %1$s · thermal %2$s</string>
+    <string name="report_line_duration">Played %1$s</string>
+    <string name="report_line_fps">FPS avg %1$s · 1%% low %2$s · max %3$s</string>
+    <string name="report_line_no_fps">FPS not available</string>
+    <string name="report_line_temp">Max temperature CPU %1$s · battery %2$s</string>
+    <string name="report_line_battery">Battery used %1$d%%</string>
+    <string name="report_line_battery_rate">Battery used %1$d%% (%2$s%%/hour)</string>
+    <string name="report_line_charged">Battery: charged while playing</string>
+    <string name="report_line_battery_unknown">Battery used: not available</string>
+    <string name="report_line_ping">Average ping %1$d ms</string>
+    <string name="overlay_ping">Ping on the overlay</string>
+    <string name="overlay_ping_desc">Network type and connection time to Cloudflare (1.1.1.1), not the game server. About 0.5 MB per hour</string>
+    <string name="game_report">Game session report</string>
+    <string name="game_report_desc">Summary of FPS, temperature, battery and ping after playing for at least 2 minutes</string>
+    <string name="reports_title">Game session reports</string>
+    <string name="reports_link_desc">Last 10 sessions</string>
+    <string name="reports_recent">Recent sessions</string>
+    <string name="reports_empty">No sessions yet. Play a game from the list for at least 2 minutes.</string>
+    <string name="reports_clear">Clear reports</string>
+    <string name="game_list_count_profiles">%1$d game(s) selected · %2$d with own profile</string>
+    <string name="profile_custom">Own profile</string>
+    <string name="profile_open">Profile for %1$s</string>
+    <string name="profile_intro">Settings for this game only. “Same as game mode” uses the settings on the Game mode page.</string>
+    <string name="profile_follow_game">Same as game mode</string>
+    <string name="profile_now">Now: %1$s</string>
+    <string name="profile_on">On</string>
+    <string name="profile_off">Off</string>
+    <string name="profile_reset">Reset everything to game mode</string>
 </resources>

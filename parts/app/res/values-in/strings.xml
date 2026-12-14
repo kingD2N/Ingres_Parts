@@ -273,4 +273,38 @@
     <string name="qt_bypass">Bypass</string>
     <string name="qt_cool">Cas dingin</string>
     <string name="qt_overlay">Overlay FPS</string>
+
+    <!-- Laporan sesi game, ping overlay, profil per game -->
+    <string name="notif_channel_game">Laporan sesi game</string>
+    <string name="notif_channel_game_desc">Ringkasan setelah keluar dari game</string>
+    <string name="duration_m">%1$d m</string>
+    <string name="report_notif_title">Sesi game: %1$s</string>
+    <string name="report_line_duration_profile">Main %1$s · thermal %2$s</string>
+    <string name="report_line_duration">Main %1$s</string>
+    <string name="report_line_fps">FPS rata-rata %1$s · 1%% terendah %2$s · maks %3$s</string>
+    <string name="report_line_no_fps">FPS tidak terbaca</string>
+    <string name="report_line_temp">Suhu maks CPU %1$s · baterai %2$s</string>
+    <string name="report_line_battery">Baterai terpakai %1$d%%</string>
+    <string name="report_line_battery_rate">Baterai terpakai %1$d%% (%2$s%%/jam)</string>
+    <string name="report_line_charged">Baterai: sempat dicas selama main</string>
+    <string name="report_line_battery_unknown">Baterai terpakai: tidak terbaca</string>
+    <string name="report_line_ping">Ping rata-rata %1$d ms</string>
+    <string name="overlay_ping">Ping di overlay</string>
+    <string name="overlay_ping_desc">Jenis jaringan dan waktu koneksi ke Cloudflare (1.1.1.1), bukan server game. Sekitar 0,5 MB per jam</string>
+    <string name="game_report">Laporan sesi game</string>
+    <string name="game_report_desc">Ringkasan FPS, suhu, baterai, dan ping setelah main minimal 2 menit</string>
+    <string name="reports_title">Riwayat sesi game</string>
+    <string name="reports_link_desc">10 sesi terakhir</string>
+    <string name="reports_recent">Sesi terakhir</string>
+    <string name="reports_empty">Belum ada sesi. Main game dari daftar minimal 2 menit.</string>
+    <string name="reports_clear">Hapus riwayat</string>
+    <string name="game_list_count_profiles">%1$d game dipilih · %2$d dengan profil sendiri</string>
+    <string name="profile_custom">Profil sendiri</string>
+    <string name="profile_open">Profil %1$s</string>
+    <string name="profile_intro">Setelan khusus game ini. “Ikut Mode game” memakai setelan di halaman Mode game.</string>
+    <string name="profile_follow_game">Ikut Mode game</string>
+    <string name="profile_now">Sekarang: %1$s</string>
+    <string name="profile_on">Nyala</string>
+    <string name="profile_off">Mati</string>
+    <string name="profile_reset">Kembalikan semua ke Ikut Mode game</string>
 </resources>

@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -61,6 +62,8 @@ private data class AppEntry(val pkg: String, val label: String, val icon: ImageB
 /**
  * Daftar aplikasi berikon peluncur dengan kotak centang; yang dicentang = game.
  * @param single pilih satu aplikasi (tombol radio), dipakai untuk aksi "Buka aplikasi"
+ * @param onConfigure bila ada, game yang dicentang punya tombol atur profil (paket, nama)
+ * @param profiled game yang punya profil sendiri (diberi keterangan)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +73,8 @@ fun GamePickerScreen(
     onBack: () -> Unit,
     title: Int = R.string.picker_title,
     single: Boolean = false,
+    profiled: Set<String> = emptySet(),
+    onConfigure: ((String, String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val iconPx = with(LocalDensity.current) { 40.dp.roundToPx() }
@@ -127,6 +132,23 @@ fun GamePickerScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                if (checked && app.pkg in profiled) {
+                                    Text(
+                                        stringResource(R.string.profile_custom),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            // Atur profil game ini (hanya game yang dicentang).
+                            if (onConfigure != null && checked) {
+                                IconButton(onClick = { onConfigure(app.pkg, app.label) }) {
+                                    Icon(
+                                        Icons.Filled.Settings,
+                                        contentDescription = stringResource(R.string.profile_open, app.label),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                             if (single) RadioButton(selected = checked, onClick = null)
                             else Checkbox(checked = checked, onCheckedChange = null)

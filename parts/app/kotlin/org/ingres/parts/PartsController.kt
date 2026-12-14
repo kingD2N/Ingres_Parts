@@ -20,6 +20,7 @@ import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.CoolCharge
+import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.ThermalProfile
 import org.ingres.parts.logic.TriggerAction
 
@@ -27,7 +28,9 @@ import org.ingres.parts.logic.TriggerAction
  * Otak Ingres Parts. Semua method dipanggil di thread utama.
  *
  * Masukan: status baterai, aplikasi di depan, layar, boot, dan setelan dari UI.
- * Keluaran: properti sys.ingres.parts.* (ditulis ke sysfs oleh init) dan overlay FPS.
+ * Keluaran: properti sys.ingres.parts.* (ditulis ke sysfs oleh init), overlay FPS, dan laporan
+ * sesi game. Game di daftar boleh punya profil sendiri (GameProfiles); tanpa profil ikut setelan
+ * Mode game.
  * Properti hanya ditulis bila nilainya berubah dari yang terakhir ditulis.
  */
 class PartsController(private val ctx: Context) {
@@ -39,6 +42,8 @@ class PartsController(private val ctx: Context) {
     val history = BatteryHistory(ctx, prefs, battery)
     val overrides = GameOverrides(ctx, prefs)
     private val toolbox = GameToolbox(ctx, this)
+    /** Laporan sesi game (thread latar sendiri). */
+    private val report = GameReport(ctx, prefs, overlay)
 
     /** Paket di layar depan terakhir (untuk Bersihkan RAM). */
     var topPackage: String? = null
@@ -57,6 +62,11 @@ class PartsController(private val ctx: Context) {
         private set
     var gameActive = false
         private set
+    /** Game di depan (null = bukan game); dasar profil per game. */
+    var gamePackage: String? = null
+        private set
+    /** Pratinjau overlay dari halaman Mode game sedang tampil. */
+    private var previewing = false
 
     /** Kunci gestur dari Game Toolbox: hanya untuk sesi game ini, lepas otomatis saat keluar game. */
     var gestureLocked = false
@@ -131,6 +141,7 @@ class PartsController(private val ctx: Context) {
         batteryLevel = level
         plugged = isPlugged
         batteryTemp = tempC
+        if (gameActive) report.onBattery(level, isPlugged)
         applyCharge()
         if (tempWarning.update(prefs.tempWarnEnabled, tempC, prefs.tempWarnTemp)) postTempWarning(tempC)
     }
@@ -207,13 +218,13 @@ class PartsController(private val ctx: Context) {
 
     fun onForeground(pkg: String) {
         topPackage = pkg
-        setGameActive(pkg in prefs.games)
+        setGame(if (pkg in prefs.games) pkg else null)
     }
 
     fun onScreenOff() {
         history.onScreen(false)
         drain.onScreenOff()
-        setGameActive(false)
+        setGame(null)
     }
 
     fun onScreenOn() {
@@ -223,11 +234,67 @@ class PartsController(private val ctx: Context) {
         if (prefs.flatMode) pushFlat("1")
     }
 
-    private fun setGameActive(active: Boolean) {
-        if (active == gameActive) return
-        gameActive = active
-        if (!active) gestureLocked = false
-        Log.d(TAG, "Mode game: $active")
+    /**
+     * Game di depan berubah: [pkg] = game dari daftar, null = keluar game. Pindah langsung dari game
+     * satu ke game lain juga dihitung, supaya profil game baru dipakai dan laporan sesinya terpisah.
+     */
+    private fun setGame(pkg: String?) {
+        if (pkg == gamePackage) return
+        val wasActive = gameActive
+        gamePackage = pkg
+        gameActive = pkg != null
+        gestureLocked = false
+        Log.d(TAG, "Mode game: ${pkg ?: "mati"}")
+        applyAll()
+        if (pkg != null) {
+            if (prefs.gameReport) report.onGameStart(pkg, effectiveThermal().key, batteryLevel, plugged)
+        } else if (wasActive) {
+            report.onGameStop()
+        }
+    }
+
+    /** Profil game di depan (bawaan = ikut setelan Mode game). */
+    private fun profile(): GameProfiles.Profile = prefs.gameProfile(gamePackage)
+
+    private fun effectiveThermal(): ThermalProfile =
+        ThermalProfile.effective(prefs.thermalBase, gameActive, GameProfiles.thermalKey(profile(), prefs.thermalGame))
+
+    // Game Toolbox: nilai dan sakelar untuk game di depan. Game dengan isian profil sendiri
+    // mengubah profilnya; selain itu setelan Mode game yang diubah.
+
+    /** Overlay FPS untuk game ini. */
+    val gameOverlayOn: Boolean
+        get() = GameProfiles.flag(profile().overlay, prefs.gameOverlay)
+
+    fun toggleGameOverlay() {
+        val pkg = gamePackage
+        val p = profile()
+        if (pkg != null && p.overlay != GameProfiles.SWITCH_GAME) prefs.setGameProfile(pkg, p.withOverlay(GameProfiles.toggled(p.overlay)))
+        else prefs.gameOverlay = !prefs.gameOverlay
+        applyAll()
+    }
+
+    /** Sentuhan 480 Hz untuk game ini. */
+    val gameTouchOn: Boolean
+        get() = GameProfiles.flag(profile().touch, prefs.gameTouch)
+
+    fun toggleGameTouch() {
+        val pkg = gamePackage
+        val p = profile()
+        if (pkg != null && p.touch != GameProfiles.SWITCH_GAME) prefs.setGameProfile(pkg, p.withTouch(GameProfiles.toggled(p.touch)))
+        else prefs.gameTouch = !prefs.gameTouch
+        applyAll()
+    }
+
+    /** Kunci thermal untuk game ini (kunci profil atau ThermalProfile.KEY_FOLLOW). */
+    val gameThermalKey: String
+        get() = GameProfiles.thermalKey(profile(), prefs.thermalGame)
+
+    fun setGameThermal(key: String) {
+        val pkg = gamePackage
+        val p = profile()
+        if (pkg != null && p.thermal != GameProfiles.THERMAL_GAME) prefs.setGameProfile(pkg, p.withThermal(key))
+        else prefs.thermalGame = key
         applyAll()
     }
 
@@ -258,7 +325,7 @@ class PartsController(private val ctx: Context) {
         val gameSpace = gameActive && overrides.gameSpaceHandles(topPackage)
         overrides.headsUp(gameActive && prefs.gameHideHeadsUp && !gameSpace)
         overrides.brightness(gameActive && prefs.gameLockBrightness && !gameSpace)
-        overrides.colorMode(if (gameActive) prefs.gameColorMode else ColorModes.FOLLOW)
+        overrides.colorMode(if (gameActive) GameProfiles.colorMode(profile(), prefs.gameColorMode) else ColorModes.FOLLOW)
         overrides.gestureLock(gameActive && gestureLocked && prefs.toolboxEnabled)
         if (gameActive && prefs.toolboxEnabled) toolbox.show() else toolbox.hide()
     }
@@ -365,8 +432,9 @@ class PartsController(private val ctx: Context) {
     }
 
     private fun applyThermal() {
+        val p = effectiveThermal()
+        if (gameActive) report.onProfile(p.key)
         if (!booted) return
-        val p = ThermalProfile.effective(prefs.thermalBase, gameActive, prefs.thermalGame)
         val value = p.sconfig.toString()
         // Profil bawaan ROM (20) sudah ditulis ROM saat boot: jangan menulis apa pun sampai
         // pengguna memilih profil lain, supaya bawaan Ingres Parts = perilaku ROM.
@@ -381,12 +449,13 @@ class PartsController(private val ctx: Context) {
      * dihilangkan (sm8450-common) selama Ingres Parts terpasang, supaya tidak bentrok.
      */
     private fun applyTouch() {
-        val high = prefs.touchAlways || (gameActive && prefs.gameTouch)
+        val high = prefs.touchAlways || (gameActive && gameTouchOn)
         write(SysNodes.PROP_TOUCH_BOOST, if (high) "1" else "0")
     }
 
     private fun applyOverlay() {
-        if (gameActive && prefs.gameOverlay) overlay.show() else overlay.hide()
+        // Pratinjau tetap tampil walau setelan lain diubah selagi halaman Mode game terbuka.
+        if ((gameActive && gameOverlayOn) || previewing) overlay.show() else overlay.hide()
     }
 
     private fun applyFlat() {
@@ -431,7 +500,8 @@ class PartsController(private val ctx: Context) {
 
     /** Uji overlay dari UI tanpa harus membuka game. */
     fun previewOverlay(show: Boolean) {
-        if (show) overlay.show() else if (!(gameActive && prefs.gameOverlay)) overlay.hide()
+        previewing = show
+        applyOverlay()
     }
 
     private fun write(key: String, value: String, force: Boolean = false): Boolean {

@@ -112,20 +112,40 @@ class PartsActivity : ComponentActivity() {
 @Composable
 private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, startScreen: String?) {
     // Notifikasi boros saat layar mati membuka halaman Riwayat baterai langsung.
+    // Notifikasi laporan sesi game membuka halaman Laporan sesi game.
     var screen by rememberSaveable {
-        mutableStateOf(if (startScreen == Notifier.SCREEN_HISTORY) SCREEN_HISTORY else SCREEN_MAIN)
+        mutableStateOf(
+            when (startScreen) {
+                Notifier.SCREEN_HISTORY -> SCREEN_HISTORY
+                Notifier.SCREEN_REPORTS -> SCREEN_REPORTS
+                else -> SCREEN_MAIN
+            },
+        )
     }
     // Kelompok yang terbuka di halaman utama (null = daftar kelompok). Kembali dari Riwayat baterai
-    // (mis. dibuka dari notifikasi) masuk ke kelompok Baterai.
+    // (mis. dibuka dari notifikasi) masuk ke kelompok Baterai, dari Laporan sesi game ke Mode game.
     var group by rememberSaveable {
-        mutableStateOf<String?>(if (startScreen == Notifier.SCREEN_HISTORY) GROUP_BATTERY else null)
+        mutableStateOf<String?>(
+            when (startScreen) {
+                Notifier.SCREEN_HISTORY -> GROUP_BATTERY
+                Notifier.SCREEN_REPORTS -> GROUP_GAME
+                else -> null
+            },
+        )
     }
     var games by remember { mutableStateOf(controller.prefs.games) }
+    var profiled by remember { mutableStateOf(controller.prefs.gameProfiles.keys) }
     var appSlot by rememberSaveable { mutableStateOf("upper") }
+    // Game yang sedang diatur profilnya (halaman Profil game).
+    var profilePkg by rememberSaveable { mutableStateOf("") }
+    var profileLabel by rememberSaveable { mutableStateOf("") }
     // Pindah layar (pilih game, riwayat baterai, pilih aplikasi) bergeser halus seperti Setelan.
     AnimatedContent(
         targetState = screen,
-        transitionSpec = { pageTransform(forward = targetState != SCREEN_MAIN) },
+        // Profil game -> daftar game = mundur, walau daftar game bukan halaman utama.
+        transitionSpec = {
+            pageTransform(forward = targetState != SCREEN_MAIN && !(initialState == SCREEN_PROFILE && targetState == SCREEN_GAMES))
+        },
         label = "screen",
     ) { shown ->
     when (shown) {
@@ -154,7 +174,25 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                     controller.applyAll()
                 },
                 onBack = { screen = SCREEN_MAIN },
+                profiled = profiled,
+                onConfigure = { pkg, label ->
+                    profilePkg = pkg
+                    profileLabel = label
+                    screen = SCREEN_PROFILE
+                },
             )
+        }
+        SCREEN_PROFILE -> {
+            val back = {
+                profiled = controller.prefs.gameProfiles.keys
+                screen = SCREEN_GAMES
+            }
+            BackHandler { back() }
+            GameProfileScreen(controller, profilePkg, profileLabel, onBack = back)
+        }
+        SCREEN_REPORTS -> {
+            BackHandler { screen = SCREEN_MAIN }
+            GameReportsScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
         SCREEN_HISTORY -> {
             BackHandler { screen = SCREEN_MAIN }
@@ -171,6 +209,8 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onBack = { group = null },
                 onOpenPicker = { screen = SCREEN_GAMES },
                 onOpenHistory = { screen = SCREEN_HISTORY },
+                onOpenReports = { screen = SCREEN_REPORTS },
+                profileCount = profiled.count { it in games },
                 onPickApp = {
                     appSlot = it
                     screen = SCREEN_APP
@@ -185,6 +225,8 @@ private const val SCREEN_MAIN = "main"
 private const val SCREEN_GAMES = "games"
 private const val SCREEN_HISTORY = "history"
 private const val SCREEN_APP = "app"
+private const val SCREEN_PROFILE = "profile"
+private const val SCREEN_REPORTS = "reports"
 
 // Kelompok halaman utama.
 private const val GROUP_BATTERY = "battery"
@@ -207,6 +249,8 @@ private fun MainScreen(
     onOpenPicker: () -> Unit,
     onOpenHistory: () -> Unit,
     onPickApp: (String) -> Unit,
+    onOpenReports: () -> Unit = {},
+    profileCount: Int = 0,
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -224,6 +268,8 @@ private fun MainScreen(
     var touch by remember { mutableStateOf(prefs.gameTouch) }
     var touchAlways by remember { mutableStateOf(prefs.touchAlways) }
     var overlay by remember { mutableStateOf(prefs.gameOverlay) }
+    var ping by remember { mutableStateOf(prefs.overlayPing) }
+    var gameReport by remember { mutableStateOf(prefs.gameReport) }
     var preview by remember { mutableStateOf(false) }
     var flat by remember { mutableStateOf(prefs.flatMode) }
     var gameKeys by remember { mutableStateOf(prefs.gameKeysEnabled) }
@@ -510,7 +556,12 @@ private fun MainScreen(
 
             if (group == GROUP_GAME) item {
                 Section(stringResource(R.string.section_game)) {
-                    ClickRow(stringResource(R.string.game_list), stringResource(R.string.game_list_count, gameCount), onOpenPicker)
+                    ClickRow(
+                        stringResource(R.string.game_list),
+                        if (profileCount > 0) stringResource(R.string.game_list_count_profiles, gameCount, profileCount)
+                        else stringResource(R.string.game_list_count, gameCount),
+                        onOpenPicker,
+                    )
                     Text(
                         stringResource(R.string.game_thermal),
                         style = MaterialTheme.typography.titleSmall,
@@ -530,6 +581,9 @@ private fun MainScreen(
                     SwitchRow(stringResource(R.string.game_overlay), stringResource(R.string.game_overlay_desc), overlay) {
                         overlay = it; prefs.gameOverlay = it; applied()
                     }
+                    SwitchRow(stringResource(R.string.overlay_ping), stringResource(R.string.overlay_ping_desc), ping) {
+                        ping = it; prefs.overlayPing = it; applied()
+                    }
                     OutlinedButton(
                         onClick = { preview = !preview; controller.previewOverlay(preview) },
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -537,6 +591,10 @@ private fun MainScreen(
                         Text(stringResource(if (preview) R.string.overlay_hide else R.string.overlay_preview))
                     }
                     GameExtraRows(controller)
+                    SwitchRow(stringResource(R.string.game_report), stringResource(R.string.game_report_desc), gameReport) {
+                        gameReport = it; prefs.gameReport = it; applied()
+                    }
+                    ClickRow(stringResource(R.string.reports_title), stringResource(R.string.reports_link_desc), onOpenReports)
                 }
             }
 
@@ -728,7 +786,7 @@ internal fun InfoRow(label: String, value: String) {
 }
 
 @Composable
-private fun thermalTitle(p: ThermalProfile): String =
+internal fun thermalTitle(p: ThermalProfile): String =
     stringResource(
         when (p) {
             ThermalProfile.HEMAT -> R.string.thermal_hemat

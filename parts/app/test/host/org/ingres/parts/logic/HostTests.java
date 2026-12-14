@@ -35,6 +35,8 @@ public class HostTests {
         toolboxPosition();
         overlayPosition();
         gestureLock();
+        gameSession();
+        gameProfiles();
         bypassGuard();
         hotBypass();
         tempWarning();
@@ -93,6 +95,10 @@ public class HostTests {
         check(Float.isNaN(Readings.parseFps("fps information not available")), "fps: tidak tersedia");
         check(Float.isNaN(Readings.parseFps(null)), "fps: null");
         check(Readings.formatFps(59.6f).equals("60") && Readings.formatFps(Float.NaN).equals("-"), "fps: format");
+        check(Readings.formatPing("WIFI", 23).equals("WIFI 23ms"), "ping: format");
+        check(Readings.formatPing("DATA", 1500).equals("DATA >999ms"), "ping: lewat 999");
+        check(Readings.formatPing("WIFI", -1).equals("WIFI -"), "ping: gagal");
+        check(Readings.formatPing(null, 20).equals("NET -"), "ping: tanpa jaringan");
         int CPU = 0;
         float t = Readings.pickCpuTemp(new String[] {"cpu-0-0", "cpu_therm", "battery"}, new int[] {CPU, 99, 2},
                 new float[] {70f, 42f, 33f}, CPU);
@@ -459,6 +465,94 @@ public class HostTests {
         String[] c = GestureLock.decode(GestureLock.encode("a;b", "1"));
         check(c != null && c[0] == null && "1".equals(c[1]), "gl: nilai aneh diabaikan");
         check(GestureLock.decode("rusak") == null, "gl: teks rusak");
+    }
+
+    private static void gameSession() {
+        GameSession s = new GameSession("com.game.a", 0L, "gaming");
+        s.battery(80, false);
+        for (int i = 0; i < 99; i++) s.sample(120f, 60f, 35f, 30);
+        s.sample(30f, 78f, 41f, 50);
+        s.sample(0f, Float.NaN, Float.NaN, GameSession.NO_PING); // tanpa frame: diabaikan
+        // Keluar game 30 detik lalu kembali: waktu di luar tidak dihitung, sampel diabaikan.
+        s.pause(300_000L);
+        s.sample(10f, 99f, 50f, 999);
+        s.battery(50, true);
+        check(!s.isRunning() && s.activeMs(400_000L) == 300_000L, "gs: jeda tidak dihitung");
+        check(s.canResume(360_000L) && !s.canResume(360_001L), "gs: kembali dalam semenit = sesi sama");
+        s.resume(330_000L);
+        s.battery(70, false);
+        GameSession.Summary r = s.finish(630_000L, 1_700_000_000_000L);
+        check(r.durationMs == 600_000L, "gs: durasi 10 menit");
+        check(Math.abs(r.avgFps - 119.1f) < 0.01f, "gs: rata-rata fps");
+        check(r.lowFps == 30f, "gs: 1% terendah = sampel terendah");
+        check(r.maxFps == 120f, "gs: fps maks");
+        check(r.cpuMax == 78f && r.batMax == 41f, "gs: suhu maks tanpa sampel saat jeda");
+        check(r.pingMs == 30, "gs: ping rata-rata dibulatkan");
+        check(r.batteryUsed() == 10 && Math.abs(r.perHour() - 60.0) < 1e-9, "gs: baterai terpakai & per jam");
+        check(r.worthReporting(), "gs: 10 menit dilaporkan");
+        GameSession.Summary d = GameSession.Summary.decode(r.encode());
+        check(d != null && d.pkg.equals("com.game.a") && d.durationMs == r.durationMs && d.lowFps == 30f
+                && d.pingMs == 30 && "gaming".equals(d.profile) && d.endedAt == 1_700_000_000_000L, "gs: encode/decode");
+        // Sempat dicas: persen terpakai tidak dihitung.
+        GameSession c = new GameSession("com.game.b", 0L, null);
+        c.battery(50, false);
+        c.battery(55, true);
+        GameSession.Summary rc = c.finish(60_000L, 1L);
+        check(rc.batteryUsed() == -1 && Double.isNaN(rc.perHour()), "gs: dicas = tidak dihitung");
+        check(!rc.worthReporting(), "gs: 1 menit tidak dilaporkan");
+        check(Float.isNaN(rc.avgFps) && Float.isNaN(rc.lowFps) && rc.pingMs == GameSession.NO_PING, "gs: tanpa sampel");
+        GameSession.Summary rd = GameSession.Summary.decode(rc.encode());
+        check(rd != null && Float.isNaN(rd.avgFps) && rd.charged && rd.profile == null, "gs: NaN & tanpa profil tersimpan");
+        check(GameSession.Summary.decode("rusak") == null && GameSession.Summary.decode(null) == null, "gs: baris rusak");
+        // 1% terendah dari 300 sampel = rata-rata 3 terendah.
+        float[] v = new float[300];
+        for (int i = 0; i < v.length; i++) v[i] = 100f;
+        v[10] = 10f; v[20] = 20f; v[30] = 30f; v[40] = 40f;
+        check(GameSession.lowPercent(v, 300, 0.01f) == 20f, "gs: 1% dari 300 sampel");
+        check(Float.isNaN(GameSession.lowPercent(v, 0, 0.01f)), "gs: tanpa sampel = NaN");
+        // Daftar: terbaru dulu, paling banyak KEEP.
+        String list = "";
+        for (int i = 0; i < GameSession.KEEP + 3; i++) {
+            list = GameSession.prepend(list, new GameSession.Summary("com.game.a", i, 180_000L, 60f, 50f, 60f, 70f,
+                    35f, 90, 85, false, 20, "gaming"));
+        }
+        java.util.List<GameSession.Summary> all = GameSession.decodeList(list + "\nrusak\n");
+        check(all.size() == GameSession.KEEP && all.get(0).endedAt == GameSession.KEEP + 2, "gs: daftar terbaru dulu");
+        // Sampel maksimum dibatasi tanpa error, rata-rata tetap dari semua sampel.
+        GameSession big = new GameSession("com.game.c", 0L, "gaming");
+        for (int i = 0; i < GameSession.MAX_SAMPLES + 100; i++) big.sample(60f, 50f, 30f, GameSession.NO_PING);
+        GameSession.Summary rb = big.finish(1L, 1L);
+        check(rb.avgFps == 60f && rb.lowFps == 60f, "gs: sampel lewat batas aman");
+    }
+
+    private static void gameProfiles() {
+        GameProfiles.Profile def = GameProfiles.Profile.DEFAULT;
+        check(def.isDefault(), "gp: bawaan");
+        check(GameProfiles.get(null, "com.game.a") == def, "gp: tanpa profil = bawaan");
+        GameProfiles.Profile p = def.withThermal("performa").withColor(ColorModes.FOLLOW).withTouch(GameProfiles.OFF);
+        java.util.Map<String, GameProfiles.Profile> m = new java.util.TreeMap<>();
+        m.put("com.game.a", p);
+        m.put("com.game.b", def); // bawaan tidak disimpan
+        m.put("bukan paket", p.withOverlay(GameProfiles.ON));
+        String enc = GameProfiles.encode(m);
+        check(enc.equals("com.game.a=performa:-1:0:-1"), "gp: encode " + enc);
+        java.util.Map<String, GameProfiles.Profile> d = GameProfiles.decode(enc + ";com.game.c=xx:-9:7:1;rusak;=a:1:1:1;com.game.d=gaming:a:1:1");
+        check(d.size() == 2 && p.equals(d.get("com.game.a")), "gp: decode");
+        GameProfiles.Profile c = d.get("com.game.c");
+        check(c != null && GameProfiles.THERMAL_GAME.equals(c.thermal) && c.color == GameProfiles.COLOR_GAME
+                && c.touch == GameProfiles.SWITCH_GAME && c.overlay == GameProfiles.ON, "gp: isian aneh dirapikan");
+        check(GameProfiles.thermalKey(def, "gaming").equals("gaming"), "gp: thermal ikut mode game");
+        check(GameProfiles.thermalKey(p, "gaming").equals("performa"), "gp: thermal per game");
+        check(GameProfiles.thermalKey(def.withThermal(ThermalProfile.KEY_FOLLOW), "gaming").equals(ThermalProfile.KEY_FOLLOW),
+                "gp: thermal ikut profil utama");
+        check(ThermalProfile.effective("harian", true, GameProfiles.thermalKey(p, "gaming")) == ThermalProfile.PERFORMA,
+                "gp: profil efektif");
+        check(GameProfiles.colorMode(def, 3) == 3 && GameProfiles.colorMode(p, 3) == ColorModes.FOLLOW, "gp: warna");
+        check(GameProfiles.flag(GameProfiles.SWITCH_GAME, true) && !GameProfiles.flag(GameProfiles.OFF, true)
+                && GameProfiles.flag(GameProfiles.ON, false), "gp: sakelar");
+        check(GameProfiles.toggled(GameProfiles.ON) == GameProfiles.OFF && GameProfiles.toggled(GameProfiles.OFF) == GameProfiles.ON
+                && GameProfiles.toggled(GameProfiles.SWITCH_GAME) == GameProfiles.SWITCH_GAME, "gp: balik sakelar");
+        check(GameProfiles.decode(null).isEmpty() && GameProfiles.encode(null).isEmpty(), "gp: kosong");
     }
 
     private static void overlayPosition() {

@@ -237,17 +237,18 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             prefs.gameLockBrightness = !prefs.gameLockBrightness
             changed()
         }
-        row(p, R.string.toolbox_overlay, onOff(prefs.gameOverlay, R.string.toolbox_on, R.string.toolbox_off)) {
-            prefs.gameOverlay = !prefs.gameOverlay
-            changed()
+        // Overlay, sentuhan, dan thermal mengikuti profil game ini bila ada (PartsController).
+        row(p, R.string.toolbox_overlay, onOff(controller.gameOverlayOn, R.string.toolbox_on, R.string.toolbox_off)) {
+            controller.toggleGameOverlay()
+            refresh()
         }
-        row(p, R.string.toolbox_touch, onOff(prefs.gameTouch, R.string.toolbox_on, R.string.toolbox_off)) {
-            prefs.gameTouch = !prefs.gameTouch
-            changed()
+        row(p, R.string.toolbox_touch, onOff(controller.gameTouchOn, R.string.toolbox_on, R.string.toolbox_off)) {
+            controller.toggleGameTouch()
+            refresh()
         }
-        row(p, R.string.toolbox_thermal, thermalLabel(prefs.thermalGame)) {
-            prefs.thermalGame = nextThermal(prefs.thermalGame)
-            changed()
+        row(p, R.string.toolbox_thermal, thermalLabel(controller.gameThermalKey)) {
+            controller.setGameThermal(nextThermal(controller.gameThermalKey))
+            refresh()
         }
         row(p, R.string.toolbox_clean_ram, null) { cleanRam() }
         row(p, R.string.toolbox_screenshot, null) { screenshot() }

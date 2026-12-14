@@ -27,10 +27,14 @@ object Notifier {
     const val CHANNEL = "battery_alerts"
     const val ID_TEMP = 1001
     const val ID_DRAIN = 1002
+    const val ID_GAME_REPORT = 1003
+    /** Laporan sesi game: tanpa suara (muncul saat keluar game). */
+    const val CHANNEL_GAME = "game_reports"
 
     /** Extra intent PartsActivity: halaman yang dibuka (SCREEN_HISTORY). */
     const val EXTRA_SCREEN = "org.ingres.parts.extra.SCREEN"
     const val SCREEN_HISTORY = "history"
+    const val SCREEN_REPORTS = "game_reports"
 
     fun ensure(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -39,6 +43,12 @@ object Notifier {
                 nm.createNotificationChannel(
                     NotificationChannel(CHANNEL, ctx.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT)
                         .apply { description = ctx.getString(R.string.notif_channel_desc) },
+                )
+            }
+            if (nm.getNotificationChannel(CHANNEL_GAME) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(CHANNEL_GAME, ctx.getString(R.string.notif_channel_game), NotificationManager.IMPORTANCE_LOW)
+                        .apply { description = ctx.getString(R.string.notif_channel_game_desc) },
                 )
             }
         } catch (e: Exception) {
@@ -64,8 +74,11 @@ object Notifier {
         }
     }
 
-    /** @param openScreen halaman yang dibuka saat notifikasi diketuk, null = halaman utama */
-    fun post(ctx: Context, id: Int, title: String, text: String, openScreen: String?) {
+    /**
+     * Aman dari thread mana pun.
+     * @param openScreen halaman yang dibuka saat notifikasi diketuk, null = halaman utama
+     */
+    fun post(ctx: Context, id: Int, title: String, text: String, openScreen: String?, channel: String = CHANNEL) {
         ensure(ctx)
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         val intent =
@@ -74,7 +87,7 @@ object Notifier {
                 .apply { if (openScreen != null) putExtra(EXTRA_SCREEN, openScreen) }
         val pi = PendingIntent.getActivity(ctx, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n =
-            Notification.Builder(ctx, CHANNEL)
+            Notification.Builder(ctx, channel)
                 .setSmallIcon(R.drawable.ic_stat_parts)
                 .setContentTitle(title)
                 .setContentText(text)

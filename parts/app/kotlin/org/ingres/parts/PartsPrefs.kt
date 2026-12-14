@@ -17,6 +17,7 @@ import org.ingres.parts.logic.TriggerAction
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.CoolCharge
 import org.ingres.parts.logic.GameList
+import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.GestureLock
 import org.ingres.parts.logic.ThermalProfile
 
@@ -197,6 +198,36 @@ class PartsPrefs(context: Context) {
         get() = prefs.getBoolean(K_GAME_BRIGHTNESS, false)
         set(v) = prefs.edit().putBoolean(K_GAME_BRIGHTNESS, v).apply()
 
+    /** Laporan sesi game: ringkasan FPS, suhu, dan baterai saat keluar game. */
+    var gameReport: Boolean
+        get() = prefs.getBoolean(K_GAME_REPORT, true)
+        set(v) = prefs.edit().putBoolean(K_GAME_REPORT, v).apply()
+
+    /** Laporan sesi game tersimpan (GameSession.prepend), terbaru dulu. Ditulis dari thread latar. */
+    var gameReports: String
+        get() = prefs.getString(K_GAME_REPORTS, "") ?: ""
+        set(v) {
+            prefs.edit().putString(K_GAME_REPORTS, v).apply()
+        }
+
+    /** Jenis jaringan dan ping di overlay FPS. */
+    var overlayPing: Boolean
+        get() = prefs.getBoolean(K_OVERLAY_PING, true)
+        set(v) = prefs.edit().putBoolean(K_OVERLAY_PING, v).apply()
+
+    /** Profil per game (GameProfiles); game tanpa profil ikut setelan Mode game. */
+    var gameProfiles: Map<String, GameProfiles.Profile>
+        get() = GameProfiles.decode(prefs.getString(K_GAME_PROFILES, ""))
+        set(v) = prefs.edit().putString(K_GAME_PROFILES, GameProfiles.encode(v)).apply()
+
+    fun gameProfile(pkg: String?): GameProfiles.Profile = GameProfiles.get(gameProfiles, pkg)
+
+    fun setGameProfile(pkg: String, p: GameProfiles.Profile) {
+        val m = gameProfiles.toMutableMap()
+        if (p.isDefault()) m.remove(pkg) else m[pkg] = p
+        gameProfiles = m
+    }
+
     /** Mode warna layar saat game, atau ColorModes.FOLLOW. */
     var gameColorMode: Int
         get() = prefs.getInt(K_GAME_COLOR, ColorModes.FOLLOW)
@@ -302,6 +333,9 @@ class PartsPrefs(context: Context) {
                 "game_headsup" to 'b',
                 "game_brightness" to 'b',
                 "game_color_mode" to 'i',
+                "game_report" to 'b',
+                "overlay_ping" to 'b',
+                "game_profiles" to 's',
                 "history" to 'b',
             )
 
@@ -342,6 +376,10 @@ class PartsPrefs(context: Context) {
         const val K_GAME_HEADSUP = "game_headsup"
         const val K_GAME_BRIGHTNESS = "game_brightness"
         const val K_GAME_COLOR = "game_color_mode"
+        const val K_GAME_REPORT = "game_report"
+        const val K_GAME_REPORTS = "game_reports"
+        const val K_OVERLAY_PING = "overlay_ping"
+        const val K_GAME_PROFILES = "game_profiles"
         const val K_HISTORY = "history"
         const val K_ORIG_HEADSUP = "orig_headsup"
         const val K_ORIG_BRIGHTNESS = "orig_brightness_locked"

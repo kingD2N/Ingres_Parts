@@ -11,6 +11,7 @@ import org.ingres.parts.logic.TempWarning
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
+import org.ingres.parts.logic.Crosshair
 import org.ingres.parts.logic.OverlayPosition
 import org.ingres.parts.logic.ToolboxPosition
 import org.ingres.parts.logic.TriggerAction
@@ -228,6 +229,40 @@ class PartsPrefs(context: Context) {
         gameProfiles = m
     }
 
+    /** Crosshair kustom di tengah layar saat main game (setelan Mode game; profil game bisa mengubahnya). */
+    var gameCrosshair: Boolean
+        get() = prefs.getBoolean(K_GAME_CROSSHAIR, false)
+        set(v) = prefs.edit().putBoolean(K_GAME_CROSSHAIR, v).apply()
+
+    /** Gaya crosshair umum (game tanpa gaya khusus). */
+    var crosshairStyle: Crosshair.Style
+        get() = Crosshair.Style.decodeOrDefault(prefs.getString(K_CROSSHAIR_STYLE, null))
+        set(v) = prefs.edit().putString(K_CROSSHAIR_STYLE, v.encode()).apply()
+
+    /** Gaya crosshair khusus per game. */
+    var crosshairStyles: Map<String, Crosshair.Style>
+        get() = Crosshair.decodeMap(prefs.getString(K_CROSSHAIR_STYLES, ""))
+        set(v) = prefs.edit().putString(K_CROSSHAIR_STYLES, Crosshair.encodeMap(v)).apply()
+
+    /** Gaya crosshair untuk game [pkg]: gaya khususnya, atau gaya umum (juga untuk pkg null). */
+    fun crosshairStyleOf(pkg: String?): Crosshair.Style = pkg?.let { crosshairStyles[it] } ?: crosshairStyle
+
+    fun hasOwnCrosshair(pkg: String): Boolean = crosshairStyles.containsKey(pkg)
+
+    /** Simpan gaya: [pkg] null = gaya umum, selain itu gaya khusus game itu. */
+    fun setCrosshairStyle(pkg: String?, s: Crosshair.Style) {
+        if (pkg == null) {
+            crosshairStyle = s
+        } else {
+            crosshairStyles = crosshairStyles.toMutableMap().apply { put(pkg, s) }
+        }
+    }
+
+    /** Game [pkg] kembali memakai gaya umum. */
+    fun clearCrosshairStyle(pkg: String) {
+        crosshairStyles = crosshairStyles.toMutableMap().apply { remove(pkg) }
+    }
+
     /** Mode warna layar saat game, atau ColorModes.FOLLOW. */
     var gameColorMode: Int
         get() = prefs.getInt(K_GAME_COLOR, ColorModes.FOLLOW)
@@ -336,6 +371,9 @@ class PartsPrefs(context: Context) {
                 "game_report" to 'b',
                 "overlay_ping" to 'b',
                 "game_profiles" to 's',
+                "game_crosshair" to 'b',
+                "crosshair_style" to 's',
+                "crosshair_styles" to 's',
                 "history" to 'b',
             )
 
@@ -380,6 +418,9 @@ class PartsPrefs(context: Context) {
         const val K_GAME_REPORTS = "game_reports"
         const val K_OVERLAY_PING = "overlay_ping"
         const val K_GAME_PROFILES = "game_profiles"
+        const val K_GAME_CROSSHAIR = "game_crosshair"
+        const val K_CROSSHAIR_STYLE = "crosshair_style"
+        const val K_CROSSHAIR_STYLES = "crosshair_styles"
         const val K_HISTORY = "history"
         const val K_ORIG_HEADSUP = "orig_headsup"
         const val K_ORIG_BRIGHTNESS = "orig_brightness_locked"

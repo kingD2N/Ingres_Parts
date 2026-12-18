@@ -20,6 +20,7 @@ import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.CoolCharge
+import org.ingres.parts.logic.Crosshair
 import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.ThermalProfile
 import org.ingres.parts.logic.TriggerAction
@@ -28,14 +29,16 @@ import org.ingres.parts.logic.TriggerAction
  * Otak Ingres Parts. Semua method dipanggil di thread utama.
  *
  * Masukan: status baterai, aplikasi di depan, layar, boot, dan setelan dari UI.
- * Keluaran: properti sys.ingres.parts.* (ditulis ke sysfs oleh init), overlay FPS, dan laporan
- * sesi game. Game di daftar boleh punya profil sendiri (GameProfiles); tanpa profil ikut setelan
+ * Keluaran: properti sys.ingres.parts.* (ditulis ke sysfs oleh init), overlay FPS, crosshair, dan
+ * laporan sesi game. Game di daftar boleh punya profil sendiri (GameProfiles); tanpa profil ikut setelan
  * Mode game.
  * Properti hanya ditulis bila nilainya berubah dari yang terakhir ditulis.
  */
 class PartsController(private val ctx: Context) {
     val prefs = PartsPrefs(ctx)
     private val overlay = FpsOverlay(ctx, prefs)
+    /** Crosshair kustom; posisi hasil mode geser disimpan ke gaya game di depan. */
+    private val crosshair = CrosshairOverlay(ctx) { x, y -> onCrosshairMoved(x, y) }
     /** Info baterai untuk halaman Ingres Parts (dibaca di luar thread utama). */
     val battery = BatteryReader(ctx, prefs)
     /** Riwayat baterai (dibaca halaman Riwayat dan laporan bug). */
@@ -67,6 +70,8 @@ class PartsController(private val ctx: Context) {
         private set
     /** Pratinjau overlay dari halaman Mode game sedang tampil. */
     private var previewing = false
+    /** Gaya crosshair yang sedang dipratinjau dari halaman pengaturannya (null = tidak). */
+    private var crosshairPreview: Crosshair.Style? = null
 
     /** Kunci gestur dari Game Toolbox: hanya untuk sesi game ini, lepas otomatis saat keluar game. */
     var gestureLocked = false
@@ -244,6 +249,7 @@ class PartsController(private val ctx: Context) {
         gamePackage = pkg
         gameActive = pkg != null
         gestureLocked = false
+        crosshair.stopAdjust()
         Log.d(TAG, "Mode game: ${pkg ?: "mati"}")
         applyAll()
         if (pkg != null) {
@@ -272,6 +278,34 @@ class PartsController(private val ctx: Context) {
         if (pkg != null && p.overlay != GameProfiles.SWITCH_GAME) prefs.setGameProfile(pkg, p.withOverlay(GameProfiles.toggled(p.overlay)))
         else prefs.gameOverlay = !prefs.gameOverlay
         applyAll()
+    }
+
+    /** Crosshair untuk game ini. */
+    val gameCrosshairOn: Boolean
+        get() = GameProfiles.flag(profile().crosshair, prefs.gameCrosshair)
+
+    fun toggleGameCrosshair() {
+        val pkg = gamePackage
+        val p = profile()
+        if (pkg != null && p.crosshair != GameProfiles.SWITCH_GAME) prefs.setGameProfile(pkg, p.withCrosshair(GameProfiles.toggled(p.crosshair)))
+        else prefs.gameCrosshair = !prefs.gameCrosshair
+        applyAll()
+    }
+
+    /** Mode geser crosshair (Game Toolbox): false bila crosshair tidak tampil. */
+    fun startCrosshairAdjust(): Boolean = gameActive && crosshair.startAdjust()
+
+    /** Hasil mode geser: disimpan sebagai gaya khusus game ini (disalin dari gaya umum bila belum ada). */
+    private fun onCrosshairMoved(x: Int, y: Int) {
+        val pkg = gamePackage ?: return
+        prefs.setCrosshairStyle(pkg, prefs.crosshairStyleOf(pkg).withOffset(x, y))
+        applyCrosshair()
+    }
+
+    /** Pratinjau crosshair dari halaman pengaturannya (null = tutup pratinjau). */
+    fun previewCrosshair(style: Crosshair.Style?) {
+        crosshairPreview = style
+        applyCrosshair()
     }
 
     /** Sentuhan 480 Hz untuk game ini. */
@@ -310,6 +344,7 @@ class PartsController(private val ctx: Context) {
         applyThermal()
         applyTouch()
         applyOverlay()
+        applyCrosshair()
         applyFlat()
         applyGameKeys()
         applyGameExtras()
@@ -456,6 +491,15 @@ class PartsController(private val ctx: Context) {
     private fun applyOverlay() {
         // Pratinjau tetap tampil walau setelan lain diubah selagi halaman Mode game terbuka.
         if ((gameActive && gameOverlayOn) || previewing) overlay.show() else overlay.hide()
+    }
+
+    private fun applyCrosshair() {
+        val preview = crosshairPreview
+        when {
+            preview != null -> crosshair.show(preview)
+            gameActive && gameCrosshairOn -> crosshair.show(prefs.crosshairStyleOf(gamePackage))
+            else -> crosshair.hide()
+        }
     }
 
     private fun applyFlat() {

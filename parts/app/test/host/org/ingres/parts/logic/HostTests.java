@@ -37,6 +37,7 @@ public class HostTests {
         gestureLock();
         gameSession();
         gameProfiles();
+        crosshair();
         bypassGuard();
         hotBypass();
         tempWarning();
@@ -553,6 +554,67 @@ public class HostTests {
         check(GameProfiles.toggled(GameProfiles.ON) == GameProfiles.OFF && GameProfiles.toggled(GameProfiles.OFF) == GameProfiles.ON
                 && GameProfiles.toggled(GameProfiles.SWITCH_GAME) == GameProfiles.SWITCH_GAME, "gp: balik sakelar");
         check(GameProfiles.decode(null).isEmpty() && GameProfiles.encode(null).isEmpty(), "gp: kosong");
+        // Isian crosshair (ke-5): hanya ditulis bila bukan ikut Mode game; format lama tetap terbaca.
+        GameProfiles.Profile x = def.withCrosshair(GameProfiles.ON);
+        check(!x.isDefault() && !x.equals(def), "gp: crosshair bukan bawaan");
+        java.util.Map<String, GameProfiles.Profile> mx = new java.util.TreeMap<>();
+        mx.put("com.game.x", x);
+        mx.put("com.game.a", p);
+        String ex = GameProfiles.encode(mx);
+        check(ex.equals("com.game.a=performa:-1:0:-1;com.game.x=game:-2:-1:-1:1"), "gp: encode crosshair " + ex);
+        java.util.Map<String, GameProfiles.Profile> dx = GameProfiles.decode(ex + ";com.game.y=game:-2:-1:-1:9;com.game.z=game:-2:-1:-1:0:0");
+        check(dx.size() == 2 && x.equals(dx.get("com.game.x")) && p.equals(dx.get("com.game.a")), "gp: decode crosshair");
+        check(dx.get("com.game.a").crosshair == GameProfiles.SWITCH_GAME, "gp: format lama = crosshair ikut mode game");
+        check(x.withThermal("gaming").crosshair == GameProfiles.ON && p.withCrosshair(GameProfiles.OFF).touch == GameProfiles.OFF,
+                "gp: with* membawa crosshair");
+    }
+
+    private static void crosshair() {
+        Crosshair.Style d = Crosshair.Style.DEFAULT;
+        check(Crosshair.Style.decode(d.encode()).equals(d), "ch: encode/decode bawaan " + d.encode());
+        check(d.encode().equals("plus,8,2,4,00FF00,90,1,0,0,0"), "ch: format " + d.encode());
+        Crosshair.Style s = d.withShape(Crosshair.CIRCLE).withSize(99).withThickness(0).withGap(-3).withColor(0xFFFF2D2D)
+                .withOpacity(5).withOutline(false).withDot(true).withOffset(-999, 120);
+        check(s.size == Crosshair.SIZE_MAX && s.thickness == Crosshair.THICK_MIN && s.gap == Crosshair.GAP_MIN
+                && s.color == 0xFF2D2D && s.opacity == Crosshair.OPACITY_MIN && s.offsetX == -Crosshair.OFFSET_MAX
+                && s.offsetY == 120 && !s.outline && s.dot, "ch: nilai dijepit");
+        check(Crosshair.Style.decode(s.encode()).equals(s), "ch: encode/decode isian lain");
+        check(Crosshair.Style.decode("segi,8,2,4,00FF00,90,1,0,0,0") == null && Crosshair.Style.decode("plus,8,2") == null
+                && Crosshair.Style.decode("plus,a,2,4,00FF00,90,1,0,0,0") == null && Crosshair.Style.decode(null) == null,
+                "ch: gaya rusak = null");
+        check(Crosshair.Style.decodeOrDefault("rusak") == d, "ch: rusak -> bawaan");
+        check(d.withShape("ngawur").shape.equals(Crosshair.PLUS), "ch: bentuk tak dikenal -> plus");
+        check((d.argb() >>> 24) == 230 && (d.argb() & 0xFFFFFF) == 0x00FF00, "ch: argb");
+        check((d.withOpacity(100).argb() >>> 24) == 255 && d.withOpacity(100).outlineAlpha() == 255, "ch: argb penuh");
+        // Peta gaya per game.
+        java.util.Map<String, Crosshair.Style> m = new java.util.TreeMap<>();
+        m.put("com.game.b", s);
+        m.put("com.game.a", d);
+        m.put("bukan paket", d);
+        String enc = Crosshair.encodeMap(m);
+        check(enc.equals("com.game.a=" + d.encode() + ";com.game.b=" + s.encode()), "ch: encode peta " + enc);
+        java.util.Map<String, Crosshair.Style> back = Crosshair.decodeMap(enc + ";com.game.c=rusak;=x;rusak");
+        check(back.size() == 2 && back.get("com.game.b").equals(s), "ch: decode peta");
+        check(Crosshair.decodeMap(null).isEmpty() && Crosshair.encodeMap(null).isEmpty(), "ch: peta kosong");
+        // Geometri plus: 4 lengan dari celah 4 sampai 12, tebal 2 -> batas 12 + 1 + 1 (tepi).
+        Crosshair.Geometry g = Crosshair.geometry(d);
+        check(g.lines.length == 16 && g.circle == 0f && g.dot == 0f && g.stroke == 2f, "ch: plus 4 lengan");
+        check(g.lines[0] == 4f && g.lines[2] == 12f && g.lines[13] == -4f && g.lines[15] == -12f, "ch: plus celah & panjang");
+        check(g.extent == 14f, "ch: plus batas " + g.extent);
+        check(Crosshair.windowPx(g, 3f, 0) == 86 && Crosshair.windowPx(g, 3f, 300) == 300, "ch: ukuran jendela");
+        Crosshair.Geometry t = Crosshair.geometry(d.withShape(Crosshair.T));
+        boolean up = false;
+        for (int i = 1; i < t.lines.length; i += 2) up |= t.lines[i] < 0;
+        check(t.lines.length == 12 && !up, "ch: T tanpa lengan atas");
+        Crosshair.Geometry c = Crosshair.geometry(d.withShape(Crosshair.CIRCLE).withDot(true));
+        check(c.lines.length == 0 && c.circle == 8f && c.dot > 0f && c.extent == 10f, "ch: lingkaran + titik");
+        Crosshair.Geometry o = Crosshair.geometry(d.withShape(Crosshair.DOT).withDot(true).withSize(40));
+        check(o.lines.length == 0 && o.circle == 0f && o.dot == 10f && o.extent == 11f, "ch: titik");
+        Crosshair.Geometry xx = Crosshair.geometry(d.withShape(Crosshair.X).withGap(0));
+        check(xx.lines.length == 16 && Math.abs(xx.lines[2] - 8f / (float) Math.sqrt(2)) < 1e-4, "ch: silang miring");
+        check(!Crosshair.usesGap(Crosshair.CIRCLE) && Crosshair.usesGap(Crosshair.T) && !Crosshair.usesDot(Crosshair.DOT),
+                "ch: isian yang berlaku");
+        check(Crosshair.offsetDp(150, 3f) == 50 && Crosshair.offsetDp(-5000, 3f) == -Crosshair.OFFSET_MAX, "ch: geser dp");
     }
 
     private static void overlayPosition() {

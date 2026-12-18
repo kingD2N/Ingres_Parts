@@ -9,18 +9,19 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Profil per game: game tertentu boleh memakai thermal, mode warna, sentuhan 480 Hz, dan overlay
- * yang berbeda dari setelan Mode game. Bawaan setiap isian = ikut setelan Mode game.
+ * Profil per game: game tertentu boleh memakai thermal, mode warna, sentuhan 480 Hz, overlay, dan
+ * crosshair yang berbeda dari setelan Mode game. Bawaan setiap isian = ikut setelan Mode game.
  *
- * <p>Disimpan satu string: {@code pkg=thermal:warna:sentuh:overlay;pkg2=...}. Profil yang semua
- * isiannya ikut Mode game tidak disimpan.
+ * <p>Disimpan satu string: {@code pkg=thermal:warna:sentuh:overlay[:crosshair];pkg2=...}. Isian
+ * crosshair hanya ditulis bila bukan "ikut Mode game" (format lama 4 isian tetap terbaca). Profil
+ * yang semua isiannya ikut Mode game tidak disimpan. Gaya crosshair per game ada di Crosshair.
  */
 public final class GameProfiles {
     /** Thermal: ikut "Thermal saat main game". Selain ini: kunci ThermalProfile atau KEY_FOLLOW. */
     public static final String THERMAL_GAME = "game";
     /** Mode warna: ikut "Mode warna saat main game". ColorModes.FOLLOW = tidak diubah. */
     public static final int COLOR_GAME = -2;
-    /** Sakelar (sentuhan, overlay): ikut Mode game / mati / nyala. */
+    /** Sakelar (sentuhan, overlay, crosshair): ikut Mode game / mati / nyala. */
     public static final int SWITCH_GAME = -1;
     public static final int OFF = 0;
     public static final int ON = 1;
@@ -28,54 +29,67 @@ public final class GameProfiles {
     private GameProfiles() {}
 
     public static final class Profile {
-        public static final Profile DEFAULT = new Profile(THERMAL_GAME, COLOR_GAME, SWITCH_GAME, SWITCH_GAME);
+        public static final Profile DEFAULT = new Profile(THERMAL_GAME, COLOR_GAME, SWITCH_GAME, SWITCH_GAME, SWITCH_GAME);
 
         public final String thermal;
         public final int color;
         public final int touch;
         public final int overlay;
+        public final int crosshair;
 
         public Profile(String thermal, int color, int touch, int overlay) {
+            this(thermal, color, touch, overlay, SWITCH_GAME);
+        }
+
+        public Profile(String thermal, int color, int touch, int overlay, int crosshair) {
             this.thermal = normalizeThermal(thermal);
             this.color = color < COLOR_GAME ? COLOR_GAME : color;
             this.touch = normalizeSwitch(touch);
             this.overlay = normalizeSwitch(overlay);
+            this.crosshair = normalizeSwitch(crosshair);
         }
 
         public boolean isDefault() {
-            return THERMAL_GAME.equals(thermal) && color == COLOR_GAME && touch == SWITCH_GAME && overlay == SWITCH_GAME;
+            return THERMAL_GAME.equals(thermal) && color == COLOR_GAME && touch == SWITCH_GAME && overlay == SWITCH_GAME
+                    && crosshair == SWITCH_GAME;
         }
 
         public Profile withThermal(String v) {
-            return new Profile(v, color, touch, overlay);
+            return new Profile(v, color, touch, overlay, crosshair);
         }
 
         public Profile withColor(int v) {
-            return new Profile(thermal, v, touch, overlay);
+            return new Profile(thermal, v, touch, overlay, crosshair);
         }
 
         public Profile withTouch(int v) {
-            return new Profile(thermal, color, v, overlay);
+            return new Profile(thermal, color, v, overlay, crosshair);
         }
 
         public Profile withOverlay(int v) {
-            return new Profile(thermal, color, touch, v);
+            return new Profile(thermal, color, touch, v, crosshair);
+        }
+
+        public Profile withCrosshair(int v) {
+            return new Profile(thermal, color, touch, overlay, v);
         }
 
         String encode() {
-            return thermal + ':' + color + ':' + touch + ':' + overlay;
+            String base = thermal + ':' + color + ':' + touch + ':' + overlay;
+            return crosshair == SWITCH_GAME ? base : base + ':' + crosshair;
         }
 
         @Override
         public boolean equals(Object o) {
             if (!(o instanceof Profile)) return false;
             Profile p = (Profile) o;
-            return thermal.equals(p.thermal) && color == p.color && touch == p.touch && overlay == p.overlay;
+            return thermal.equals(p.thermal) && color == p.color && touch == p.touch && overlay == p.overlay
+                    && crosshair == p.crosshair;
         }
 
         @Override
         public int hashCode() {
-            return ((thermal.hashCode() * 31 + color) * 31 + touch) * 31 + overlay;
+            return (((thermal.hashCode() * 31 + color) * 31 + touch) * 31 + overlay) * 31 + crosshair;
         }
     }
 
@@ -96,9 +110,10 @@ public final class GameProfiles {
             if (eq <= 0) continue;
             String pkg = entry.substring(0, eq).trim();
             String[] f = entry.substring(eq + 1).trim().split(":", -1);
-            if (!GameList.isValidPackage(pkg) || f.length != 4) continue;
+            if (!GameList.isValidPackage(pkg) || (f.length != 4 && f.length != 5)) continue;
             try {
-                Profile p = new Profile(f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]));
+                int cross = f.length == 5 ? Integer.parseInt(f[4]) : SWITCH_GAME;
+                Profile p = new Profile(f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), cross);
                 if (!p.isDefault()) out.put(pkg, p);
             } catch (NumberFormatException e) {
                 // isian rusak: lewati

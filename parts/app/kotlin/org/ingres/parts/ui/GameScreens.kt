@@ -42,11 +42,17 @@ import org.ingres.parts.logic.GameSession
 import org.ingres.parts.logic.ThermalProfile
 
 /**
- * Profil satu game: thermal, sentuhan 480 Hz, overlay, dan mode warna khusus game ini. Isian
- * "Ikut Mode game" memakai setelan di halaman Mode game (bawaan semua isian).
+ * Profil satu game: thermal, sentuhan 480 Hz, overlay, crosshair, dan mode warna khusus game ini.
+ * Isian "Ikut Mode game" memakai setelan di halaman Mode game (bawaan semua isian).
  */
 @Composable
-internal fun GameProfileScreen(controller: PartsController, pkg: String, label: String, onBack: () -> Unit) {
+internal fun GameProfileScreen(
+    controller: PartsController,
+    pkg: String,
+    label: String,
+    onBack: () -> Unit,
+    onOpenCrosshair: () -> Unit = {},
+) {
     val prefs = controller.prefs
     val context = LocalContext.current
     var profile by remember(pkg) { mutableStateOf(prefs.gameProfile(pkg)) }
@@ -97,6 +103,16 @@ internal fun GameProfileScreen(controller: PartsController, pkg: String, label: 
             item {
                 Section(stringResource(R.string.game_overlay)) {
                     SwitchChoice(profile.overlay, prefs.gameOverlay) { save(profile.withOverlay(it)) }
+                }
+            }
+            item {
+                Section(stringResource(R.string.game_crosshair)) {
+                    SwitchChoice(profile.crosshair, prefs.gameCrosshair) { save(profile.withCrosshair(it)) }
+                    ClickRow(
+                        stringResource(R.string.crosshair_settings),
+                        stringResource(if (prefs.hasOwnCrosshair(pkg)) R.string.crosshair_style_own else R.string.crosshair_style_general),
+                        onOpenCrosshair,
+                    )
                 }
             }
             if (modes.isNotEmpty()) {

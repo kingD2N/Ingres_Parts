@@ -139,12 +139,19 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
     // Game yang sedang diatur profilnya (halaman Profil game).
     var profilePkg by rememberSaveable { mutableStateOf("") }
     var profileLabel by rememberSaveable { mutableStateOf("") }
+    // Halaman Crosshair: dari Mode game (gaya umum) atau dari Profil game (gaya game itu).
+    var crosshairFromProfile by rememberSaveable { mutableStateOf(false) }
     // Pindah layar (pilih game, riwayat baterai, pilih aplikasi) bergeser halus seperti Setelan.
     AnimatedContent(
         targetState = screen,
         // Profil game -> daftar game = mundur, walau daftar game bukan halaman utama.
         transitionSpec = {
-            pageTransform(forward = targetState != SCREEN_MAIN && !(initialState == SCREEN_PROFILE && targetState == SCREEN_GAMES))
+            pageTransform(
+                forward =
+                    targetState != SCREEN_MAIN &&
+                        !(initialState == SCREEN_PROFILE && targetState == SCREEN_GAMES) &&
+                        initialState != SCREEN_CROSSHAIR,
+            )
         },
         label = "screen",
     ) { shown ->
@@ -188,7 +195,26 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 screen = SCREEN_GAMES
             }
             BackHandler { back() }
-            GameProfileScreen(controller, profilePkg, profileLabel, onBack = back)
+            GameProfileScreen(
+                controller,
+                profilePkg,
+                profileLabel,
+                onBack = back,
+                onOpenCrosshair = {
+                    crosshairFromProfile = true
+                    screen = SCREEN_CROSSHAIR
+                },
+            )
+        }
+        SCREEN_CROSSHAIR -> {
+            val back = { screen = if (crosshairFromProfile) SCREEN_PROFILE else SCREEN_MAIN }
+            BackHandler { back() }
+            CrosshairScreen(
+                controller,
+                if (crosshairFromProfile) profilePkg else null,
+                if (crosshairFromProfile) profileLabel else null,
+                onBack = back,
+            )
         }
         SCREEN_REPORTS -> {
             BackHandler { screen = SCREEN_MAIN }
@@ -210,6 +236,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenPicker = { screen = SCREEN_GAMES },
                 onOpenHistory = { screen = SCREEN_HISTORY },
                 onOpenReports = { screen = SCREEN_REPORTS },
+                onOpenCrosshair = {
+                    crosshairFromProfile = false
+                    screen = SCREEN_CROSSHAIR
+                },
                 profileCount = profiled.count { it in games },
                 onPickApp = {
                     appSlot = it
@@ -227,6 +257,7 @@ private const val SCREEN_HISTORY = "history"
 private const val SCREEN_APP = "app"
 private const val SCREEN_PROFILE = "profile"
 private const val SCREEN_REPORTS = "reports"
+private const val SCREEN_CROSSHAIR = "crosshair"
 
 // Kelompok halaman utama.
 private const val GROUP_BATTERY = "battery"
@@ -251,6 +282,7 @@ private fun MainScreen(
     onPickApp: (String) -> Unit,
     onOpenReports: () -> Unit = {},
     profileCount: Int = 0,
+    onOpenCrosshair: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -269,6 +301,7 @@ private fun MainScreen(
     var touchAlways by remember { mutableStateOf(prefs.touchAlways) }
     var overlay by remember { mutableStateOf(prefs.gameOverlay) }
     var ping by remember { mutableStateOf(prefs.overlayPing) }
+    var crosshairOn by remember { mutableStateOf(prefs.gameCrosshair) }
     var gameReport by remember { mutableStateOf(prefs.gameReport) }
     var preview by remember { mutableStateOf(false) }
     var flat by remember { mutableStateOf(prefs.flatMode) }
@@ -590,6 +623,10 @@ private fun MainScreen(
                     ) {
                         Text(stringResource(if (preview) R.string.overlay_hide else R.string.overlay_preview))
                     }
+                    SwitchRow(stringResource(R.string.game_crosshair), stringResource(R.string.game_crosshair_desc), crosshairOn) {
+                        crosshairOn = it; prefs.gameCrosshair = it; applied()
+                    }
+                    ClickRow(stringResource(R.string.crosshair_settings), stringResource(R.string.crosshair_settings_desc), onOpenCrosshair)
                     GameExtraRows(controller)
                     SwitchRow(stringResource(R.string.game_report), stringResource(R.string.game_report_desc), gameReport) {
                         gameReport = it; prefs.gameReport = it; applied()

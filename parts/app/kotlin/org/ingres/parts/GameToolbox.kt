@@ -31,8 +31,8 @@ import org.ingres.parts.logic.ToolboxPosition
 /**
  * Game Toolbox: tab tipis di tepi layar selama game di daftar terbuka. Bisa digeser ke mana saja
  * lalu menempel ke tepi kiri/kanan terdekat (posisi disimpan). Diketuk = panel
- * pintasan (notifikasi pop-up, kunci kecerahan, overlay FPS, sentuhan 480 Hz, profil thermal,
- * bersihkan RAM, screenshot). Semua pintasan mengubah setelan Mode game yang sama, jadi
+ * pintasan (notifikasi pop-up, kunci kecerahan, overlay FPS, crosshair + geser posisinya, sentuhan
+ * 480 Hz, profil thermal, bersihkan RAM, screenshot). Semua pintasan mengubah setelan Mode game yang sama, jadi
  * tersimpan untuk game berikutnya. Dipanggil di thread utama.
  */
 class GameToolbox(ctx: Context, private val controller: PartsController) {
@@ -241,6 +241,18 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         row(p, R.string.toolbox_overlay, onOff(controller.gameOverlayOn, R.string.toolbox_on, R.string.toolbox_off)) {
             controller.toggleGameOverlay()
             refresh()
+        }
+        row(p, R.string.toolbox_crosshair, onOff(controller.gameCrosshairOn, R.string.toolbox_on, R.string.toolbox_off)) {
+            controller.toggleGameCrosshair()
+            refresh()
+        }
+        if (controller.gameCrosshairOn) {
+            row(p, R.string.toolbox_crosshair_move, null) {
+                hidePanel()
+                if (controller.startCrosshairAdjust()) {
+                    Toast.makeText(ctx, R.string.toolbox_crosshair_move_hint, Toast.LENGTH_LONG).show()
+                }
+            }
         }
         row(p, R.string.toolbox_touch, onOff(controller.gameTouchOn, R.string.toolbox_on, R.string.toolbox_off)) {
             controller.toggleGameTouch()

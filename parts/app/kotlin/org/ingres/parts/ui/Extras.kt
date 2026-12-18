@@ -12,6 +12,10 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,12 +53,14 @@ import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ingres.parts.BugReport
 import org.ingres.parts.ColorModeControl
 import org.ingres.parts.ScreenOffDrain
+import org.ingres.parts.logic.DailyUsage
 import org.ingres.parts.logic.DrainReport
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.TempWarning
@@ -384,8 +390,16 @@ internal fun BatteryHistoryScreen(controller: PartsController, onBack: () -> Uni
     var reload by remember { mutableIntStateOf(0) }
     var enabled by remember { mutableStateOf(controller.prefs.historyEnabled) }
     var drainAlert by remember { mutableStateOf(controller.prefs.drainAlertEnabled) }
+    // Aplikasi pemakai baterai hari ini: (nama, mAh) dan total semua UID.
+    var apps by remember { mutableStateOf<List<Pair<String, Double>>?>(null) }
+    var appsTotal by remember { mutableStateOf(0.0) }
     LaunchedEffect(reload) {
         samples = withContext(Dispatchers.IO) { controller.history.snapshot() }
+        withContext(Dispatchers.IO) {
+            val u = controller.usage.readToday()
+            appsTotal = u.values.sum()
+            apps = DailyUsage.top(u, 6, 0.5).map { ScreenOffDrain.uidLabel(context, it.key) to it.value }
+        }
         drains =
             withContext(Dispatchers.IO) {
                 controller.drain.sessions().map { s ->
@@ -393,6 +407,7 @@ internal fun BatteryHistoryScreen(controller: PartsController, onBack: () -> Uni
                 }
             }
     }
+    val sot = remember(samples) { ScreenTime.of(samples) }
     val sessions = remember(samples) { BatteryLog.sessions(samples) }
     val drain = remember(samples) { BatteryLog.idleDrainPerHour(samples) }
     val fmt = remember { SimpleDateFormat("EEE dd/MM HH:mm", Locale.getDefault()) }
@@ -407,6 +422,51 @@ internal fun BatteryHistoryScreen(controller: PartsController, onBack: () -> Uni
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            item {
+                Section(stringResource(R.string.sot_title)) {
+                    InfoRow(stringResource(R.string.sot_today), hm(sot.today))
+                    InfoRow(stringResource(R.string.sot_yesterday), hm(sot.yesterday))
+                    if (sot.sinceUnplug >= 0) InfoRow(stringResource(R.string.sot_since_charge), hm(sot.sinceUnplug))
+                    if (!sot.drainPerHour.isNaN()) {
+                        InfoRow(
+                            stringResource(R.string.sot_drain),
+                            stringResource(R.string.sot_drain_value, String.format(Locale.getDefault(), "%.1f", sot.drainPerHour)),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.sot_week),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.segmentStart().padding(start = 16.dp, top = 8.dp),
+                    )
+                    WeekBars(sot.week, sot.weekStarts)
+                }
+            }
+            item {
+                Section(stringResource(R.string.apps_today_title)) {
+                    val list = apps
+                    if (list != null && list.isEmpty()) {
+                        Text(
+                            stringResource(R.string.apps_today_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
+                    if (list != null) {
+                        for ((name, mah) in list) {
+                            val pct = if (appsTotal > 0) Math.round(mah * 100 / appsTotal).toInt() else 0
+                            InfoRow(name, stringResource(R.string.apps_today_value, String.format(Locale.getDefault(), "%.0f", mah), pct))
+                        }
+                        if (list.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.apps_today_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
             item {
                 Section(stringResource(R.string.history_idle)) {
                     Text(
@@ -504,6 +564,97 @@ internal fun BatteryHistoryScreen(controller: PartsController, onBack: () -> Uni
                         modifier = Modifier.padding(horizontal = 16.dp),
                     ) { Text(stringResource(R.string.history_clear)) }
                 }
+            }
+        }
+    }
+}
+
+/** Waktu layar menyala dari riwayat baterai (BatteryLog). */
+private class ScreenTime(
+    val today: Long,
+    val yesterday: Long,
+    /** -1 = belum ada data cabut charger. */
+    val sinceUnplug: Long,
+    val drainPerHour: Double,
+    val week: LongArray,
+    val weekStarts: LongArray,
+) {
+    companion object {
+        fun of(samples: List<BatteryLog.Sample>): ScreenTime {
+            val tz = TimeZone.getDefault()
+            val now = System.currentTimeMillis()
+            val day = BatteryLog.dayStart(now, tz)
+            val yesterday = BatteryLog.dayStart(day - 1, tz)
+            val unplug = BatteryLog.lastUnplug(samples)
+            val week = BatteryLog.screenOnPerDay(samples, now, tz, 7)
+            val starts = LongArray(7)
+            var d = day
+            for (i in 6 downTo 0) {
+                starts[i] = d
+                d = BatteryLog.dayStart(d - 1, tz)
+            }
+            return ScreenTime(
+                today = BatteryLog.screenOnMs(samples, day, now, now),
+                yesterday = BatteryLog.screenOnMs(samples, yesterday, day, now),
+                sinceUnplug = if (unplug > 0) BatteryLog.screenOnMs(samples, unplug, now, now) else -1,
+                drainPerHour = BatteryLog.activeDrainPerHour(samples, if (unplug > 0) unplug else now - DAY_MS),
+                week = week,
+                weekStarts = starts,
+            )
+        }
+    }
+}
+
+@Composable
+private fun hm(ms: Long): String {
+    val min = (ms / 60_000L).toInt()
+    return stringResource(R.string.duration_hm, min / 60, min % 60)
+}
+
+/** Batang waktu layar menyala 7 hari (hari ini paling kanan), jam di atas batang. */
+@Composable
+private fun WeekBars(week: LongArray, starts: LongArray) {
+    val fmt = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
+    val maxMs = maxOf(week.maxOrNull() ?: 0L, 60 * 60_000L)
+    val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (ms in week) {
+                val h = ms / 3_600_000.0
+                Text(
+                    String.format(Locale.getDefault(), "%.1f", h),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.width(36.dp),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(90.dp)) {
+            val n = week.size
+            val slot = size.width / n
+            val bw = minOf(slot * 0.55f, 18.dp.toPx())
+            for (i in 0 until n) {
+                val cx = slot * i + slot / 2f
+                drawRoundRect(track, Offset(cx - bw / 2, 0f), Size(bw, size.height), CornerRadius(bw / 2, bw / 2))
+                val bh = size.height * (week[i].toFloat() / maxMs)
+                if (bh > 0f) {
+                    drawRoundRect(
+                        if (i == n - 1) LEVEL_COLOR else LEVEL_COLOR.copy(alpha = 0.6f),
+                        Offset(cx - bw / 2, size.height - bh),
+                        Size(bw, bh),
+                        CornerRadius(bw / 2, bw / 2),
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (t in starts) {
+                Text(
+                    fmt.format(Date(t)),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.width(36.dp),
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

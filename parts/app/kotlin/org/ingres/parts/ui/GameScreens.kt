@@ -33,12 +33,14 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.ingres.parts.ColorModeControl
+import org.ingres.parts.GameModeControl
 import org.ingres.parts.GameReport
 import org.ingres.parts.PartsController
 import org.ingres.parts.R
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.GameSession
+import org.ingres.parts.logic.GameTuning
 import org.ingres.parts.logic.ThermalProfile
 
 /**
@@ -57,6 +59,14 @@ internal fun GameProfileScreen(
     val context = LocalContext.current
     var profile by remember(pkg) { mutableStateOf(prefs.gameProfile(pkg)) }
     val modes = remember { ColorModeControl.modes(context) }
+    var tuning by remember(pkg) { mutableStateOf(prefs.gameTuning(pkg)) }
+    val tuningSupported = remember(pkg) { GameModeControl.isGame(context, pkg) }
+    var dialog by remember { mutableStateOf<String?>(null) }
+
+    fun saveTuning(t: GameTuning.Tuning) {
+        tuning = t
+        controller.setGameTuning(pkg, t)
+    }
 
     fun save(p: GameProfiles.Profile) {
         profile = p
@@ -92,6 +102,25 @@ internal fun GameProfileScreen(
                     }
                     for (p in ThermalProfile.values()) {
                         RadioRow(thermalTitle(p), null, profile.thermal == p.key) { save(profile.withThermal(p.key)) }
+                    }
+                }
+            }
+            item {
+                Section(stringResource(R.string.tuning_title)) {
+                    Text(
+                        stringResource(if (tuningSupported) R.string.tuning_desc else R.string.tuning_unsupported),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (tuningSupported) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.segmentStart().padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                    if (tuningSupported) {
+                        ClickRow(stringResource(R.string.tuning_res), stringResource(R.string.tuning_res_value, tuning.res)) { dialog = DIALOG_RES }
+                        ClickRow(
+                            stringResource(R.string.tuning_fps),
+                            if (tuning.fps == 0) stringResource(R.string.tuning_fps_value_default) else stringResource(R.string.tuning_fps_value, tuning.fps),
+                        ) {
+                            dialog = DIALOG_FPS
+                        }
                     }
                 }
             }
@@ -135,7 +164,10 @@ internal fun GameProfileScreen(
             }
             item {
                 OutlinedButton(
-                    onClick = { save(GameProfiles.Profile.DEFAULT) },
+                    onClick = {
+                        save(GameProfiles.Profile.DEFAULT)
+                        if (!tuning.isDefault()) saveTuning(GameTuning.Tuning.DEFAULT)
+                    },
                     enabled = !profile.isDefault(),
                     modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
@@ -144,7 +176,34 @@ internal fun GameProfileScreen(
             }
         }
     }
+    when (dialog) {
+        DIALOG_RES ->
+            ChoiceDialog(
+                stringResource(R.string.tuning_res),
+                GameTuning.RES.map {
+                    it.toString() to
+                        if (it == 100) stringResource(R.string.tuning_res_original, it) else stringResource(R.string.tuning_res_option, it)
+                },
+                tuning.res.toString(),
+                onSelect = { saveTuning(tuning.withRes(it.toInt())) },
+                onDismiss = { dialog = null },
+            )
+        DIALOG_FPS ->
+            ChoiceDialog(
+                stringResource(R.string.tuning_fps),
+                GameTuning.FPS.map {
+                    it.toString() to
+                        if (it == 0) stringResource(R.string.tuning_fps_value_default) else stringResource(R.string.tuning_fps_value, it)
+                },
+                tuning.fps.toString(),
+                onSelect = { saveTuning(tuning.withFps(it.toInt())) },
+                onDismiss = { dialog = null },
+            )
+    }
 }
+
+private const val DIALOG_RES = "res"
+private const val DIALOG_FPS = "fps"
 
 /** Ikut Mode game (dengan nilainya sekarang) / Nyala / Mati. */
 @Composable

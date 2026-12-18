@@ -21,7 +21,9 @@ import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.CoolCharge
 import org.ingres.parts.logic.Crosshair
+import org.ingres.parts.logic.BreakReminder
 import org.ingres.parts.logic.GameProfiles
+import org.ingres.parts.logic.GameTuning
 import org.ingres.parts.logic.ThermalProfile
 import org.ingres.parts.logic.TriggerAction
 
@@ -47,6 +49,8 @@ class PartsController(private val ctx: Context) {
     private val toolbox = GameToolbox(ctx, this)
     /** Laporan sesi game (thread latar sendiri). */
     private val report = GameReport(ctx, prefs, overlay)
+    /** Banner gaya HyperOS (pengingat istirahat). */
+    private val banner = GameBanner(ctx)
 
     /** Paket di layar depan terakhir (untuk Bersihkan RAM). */
     var topPackage: String? = null
@@ -100,6 +104,17 @@ class PartsController(private val ctx: Context) {
     /** Boros saat layar mati (halaman Riwayat baterai dan notifikasinya). */
     val drain = ScreenOffDrain(ctx, prefs)
 
+    /** Pemakaian baterai per aplikasi hari ini (halaman Riwayat baterai). */
+    val usage = AppUsageToday(prefs) { drain.usageByUid() }
+
+    /** Awal sesi game di depan (elapsedRealtime), 0 = bukan game. */
+    var gameStartedAt = 0L
+        private set
+    /** Game di depan ditandai game oleh pembuatnya (syarat resolusi & FPS per game). */
+    var gameTuningSupported = false
+        private set
+    private val breakTick = Runnable { onBreakTick() }
+
     /** GameKeys (aplikasi + gamekeyd) terpasang di ROM ini. */
     val gameKeysInstalled: Boolean by lazy { EntryPoints.isInstalled(ctx, GameKeysControl.PKG) }
 
@@ -132,6 +147,9 @@ class PartsController(private val ctx: Context) {
     fun onBootCompleted() {
         booted = true
         applyAll()
+        // GameManagerService sudah menyimpan setelan ini; tulis ulang supaya selalu sama.
+        val tunings = prefs.gameTunings
+        if (tunings.isNotEmpty()) Thread { GameModeControl.applyAll(ctx, tunings) }.start()
         // HAL layar bisa menyetel ulang mode warna saat boot; tulis ulang Flat sekali lagi.
         if (prefs.flatMode) pushFlat("1")
     }
@@ -142,6 +160,7 @@ class PartsController(private val ctx: Context) {
         history.onBattery(level, isPlugged, tempC)
         drain.onPlugged(isPlugged)
         val sameTemp = tempC == batteryTemp || (tempC.isNaN() && batteryTemp.isNaN())
+        if (level != batteryLevel || isPlugged != plugged) usage.sample(force = isPlugged != plugged)
         if (level == batteryLevel && isPlugged == plugged && sameTemp) return
         batteryLevel = level
         plugged = isPlugged
@@ -229,11 +248,13 @@ class PartsController(private val ctx: Context) {
     fun onScreenOff() {
         history.onScreen(false)
         drain.onScreenOff()
+        usage.sample()
         setGame(null)
     }
 
     fun onScreenOn() {
         history.onScreen(true)
+        usage.sample()
         drain.onScreenOn { postDrainAlert(it) }
         // Panel bisa melupakan mode Flat saat layar mati; tulis ulang.
         if (prefs.flatMode) pushFlat("1")
@@ -250,6 +271,9 @@ class PartsController(private val ctx: Context) {
         gameActive = pkg != null
         gestureLocked = false
         crosshair.stopAdjust()
+        gameStartedAt = if (pkg != null) SystemClock.elapsedRealtime() else 0L
+        gameTuningSupported = pkg != null && GameModeControl.isGame(ctx, pkg)
+        if (pkg == null) banner.hideNow()
         Log.d(TAG, "Mode game: ${pkg ?: "mati"}")
         applyAll()
         if (pkg != null) {
@@ -290,6 +314,54 @@ class PartsController(private val ctx: Context) {
         if (pkg != null && p.crosshair != GameProfiles.SWITCH_GAME) prefs.setGameProfile(pkg, p.withCrosshair(GameProfiles.toggled(p.crosshair)))
         else prefs.gameCrosshair = !prefs.gameCrosshair
         applyAll()
+    }
+
+    /** Suhu CPU (derajat C, NaN bila tidak ada) untuk Game Toolbox. */
+    fun cpuTemp(): Float = overlay.cpuTemp()
+
+    /** Resolusi & batas FPS game di depan. */
+    val gameTuning: GameTuning.Tuning
+        get() = prefs.gameTuning(gamePackage)
+
+    /**
+     * Simpan dan terapkan resolusi/FPS game [pkg]. false bila Android menolaknya (app tidak
+     * ditandai game oleh pembuatnya); setelan tetap disimpan.
+     */
+    fun setGameTuning(pkg: String, t: GameTuning.Tuning): Boolean {
+        prefs.setGameTuning(pkg, t)
+        return GameModeControl.apply(ctx, pkg, t)
+    }
+
+    /** Game Toolbox: resolusi berikutnya untuk game di depan (berlaku setelah game dibuka ulang). */
+    fun cycleGameRes(): Boolean {
+        val pkg = gamePackage ?: return false
+        return setGameTuning(pkg, gameTuning.nextRes())
+    }
+
+    /** Game Toolbox: batas FPS berikutnya untuk game di depan (langsung berlaku). */
+    fun cycleGameFps(): Boolean {
+        val pkg = gamePackage ?: return false
+        return setGameTuning(pkg, gameTuning.nextFps())
+    }
+
+    /** Pengingat istirahat: jadwal ulang dari awal sesi game (dipanggil applyAll). */
+    private fun scheduleBreak() {
+        handler.removeCallbacks(breakTick)
+        if (!gameActive || gameStartedAt == 0L) return
+        val delay = BreakReminder.delayMs(gameStartedAt, SystemClock.elapsedRealtime(), prefs.breakMinutes)
+        if (delay > 0) handler.postDelayed(breakTick, delay)
+    }
+
+    private fun onBreakTick() {
+        if (!gameActive) return
+        val played = SystemClock.elapsedRealtime() - gameStartedAt
+        val hm = BreakReminder.hoursMinutes(played)
+        val heading =
+            if (hm[0] > 0) ctx.getString(R.string.break_title_hm, hm[0], hm[1])
+            else ctx.getString(R.string.break_title_m, hm[1])
+        val temp = if (batteryTemp.isNaN()) "-" else String.format(Locale.getDefault(), "%.0f°C", batteryTemp)
+        banner.show(R.drawable.ic_tb_timer, heading, ctx.getString(R.string.break_body, batteryLevel.coerceAtLeast(0), temp))
+        scheduleBreak()
     }
 
     /** Mode geser crosshair (Game Toolbox): false bila crosshair tidak tampil. */
@@ -340,6 +412,7 @@ class PartsController(private val ctx: Context) {
 
     /** Panggil setelah setelan berubah dari UI. */
     fun applyAll() {
+        scheduleBreak()
         applyCharge()
         applyThermal()
         applyTouch()

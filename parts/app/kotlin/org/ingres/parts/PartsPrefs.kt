@@ -19,6 +19,8 @@ import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.CoolCharge
 import org.ingres.parts.logic.GameList
 import org.ingres.parts.logic.GameProfiles
+import org.ingres.parts.logic.GameTuning
+import org.ingres.parts.logic.BreakReminder
 import org.ingres.parts.logic.GestureLock
 import org.ingres.parts.logic.ThermalProfile
 
@@ -263,6 +265,29 @@ class PartsPrefs(context: Context) {
         crosshairStyles = crosshairStyles.toMutableMap().apply { remove(pkg) }
     }
 
+    /** Resolusi & batas FPS per game (GameTuning); game tanpa isian = bawaan game. */
+    var gameTunings: Map<String, GameTuning.Tuning>
+        get() = GameTuning.decode(prefs.getString(K_GAME_TUNING, ""))
+        set(v) = prefs.edit().putString(K_GAME_TUNING, GameTuning.encode(v)).apply()
+
+    fun gameTuning(pkg: String?): GameTuning.Tuning = GameTuning.get(gameTunings, pkg)
+
+    fun setGameTuning(pkg: String, t: GameTuning.Tuning) {
+        gameTunings = gameTunings.toMutableMap().apply { if (t.isDefault()) remove(pkg) else put(pkg, t) }
+    }
+
+    /** Pengingat istirahat saat main game: selang menit (BreakReminder.OPTIONS), 0 = mati. */
+    var breakMinutes: Int
+        get() = BreakReminder.normalize(prefs.getInt(K_BREAK_MINUTES, 0))
+        set(v) = prefs.edit().putInt(K_BREAK_MINUTES, BreakReminder.normalize(v)).apply()
+
+    /** Status hitungan pemakaian aplikasi hari ini (DailyUsage); ditulis dari thread latar. */
+    var dailyUsage: String
+        get() = prefs.getString(K_DAILY_USAGE, "") ?: ""
+        set(v) {
+            prefs.edit().putString(K_DAILY_USAGE, v).apply()
+        }
+
     /** Mode warna layar saat game, atau ColorModes.FOLLOW. */
     var gameColorMode: Int
         get() = prefs.getInt(K_GAME_COLOR, ColorModes.FOLLOW)
@@ -374,6 +399,8 @@ class PartsPrefs(context: Context) {
                 "game_crosshair" to 'b',
                 "crosshair_style" to 's',
                 "crosshair_styles" to 's',
+                "game_tuning" to 's',
+                "break_minutes" to 'i',
                 "history" to 'b',
             )
 
@@ -421,6 +448,9 @@ class PartsPrefs(context: Context) {
         const val K_GAME_CROSSHAIR = "game_crosshair"
         const val K_CROSSHAIR_STYLE = "crosshair_style"
         const val K_CROSSHAIR_STYLES = "crosshair_styles"
+        const val K_GAME_TUNING = "game_tuning"
+        const val K_BREAK_MINUTES = "break_minutes"
+        const val K_DAILY_USAGE = "daily_usage"
         const val K_HISTORY = "history"
         const val K_ORIG_HEADSUP = "orig_headsup"
         const val K_ORIG_BRIGHTNESS = "orig_brightness_locked"

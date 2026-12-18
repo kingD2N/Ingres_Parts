@@ -6,7 +6,9 @@
 package org.ingres.parts.logic;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
+import java.util.TimeZone;
 
 /**
  * Riwayat baterai: sampel disimpan satu baris per sampel
@@ -153,6 +155,82 @@ public final class BatteryLog {
             prev = s;
         }
         if (ms < MIN_IDLE_MS) return Double.NaN;
+        return drop * 3_600_000.0 / ms;
+    }
+
+    /**
+     * Lama layar menyala (ms) di rentang [from, to). Selang antarsampel memakai status layar sampel
+     * awalnya (sampel selalu dicatat saat layar menyala/mati); sampel terakhir dihitung sampai
+     * {@code now}. Selang lebih dari MAX_GAP_MS (HP mati / app berhenti) tidak dihitung.
+     */
+    public static long screenOnMs(List<Sample> samples, long from, long to, long now) {
+        long total = 0;
+        for (int i = 0; i < samples.size(); i++) {
+            Sample s = samples.get(i);
+            if (!s.screenOn) continue;
+            long start = s.time;
+            long end = i + 1 < samples.size() ? samples.get(i + 1).time : now;
+            if (end - start <= 0 || end - start > MAX_GAP_MS) continue;
+            long a = Math.max(start, from);
+            long b = Math.min(end, to);
+            if (b > a) total += b - a;
+        }
+        return total;
+    }
+
+    /** Awal hari (00:00 waktu setempat) yang memuat {@code t}. */
+    public static long dayStart(long t, TimeZone tz) {
+        Calendar c = Calendar.getInstance(tz);
+        c.setTimeInMillis(t);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
+    }
+
+    /** Lama layar menyala per hari untuk {@code days} hari terakhir; indeks terakhir = hari ini. */
+    public static long[] screenOnPerDay(List<Sample> samples, long now, TimeZone tz, int days) {
+        long[] out = new long[days];
+        long end = now;
+        long start = dayStart(now, tz);
+        for (int i = days - 1; i >= 0; i--) {
+            out[i] = screenOnMs(samples, start, end, now);
+            end = start;
+            // Mundur satu hari lewat Calendar supaya pergantian jam musim panas tetap benar.
+            start = dayStart(start - 1, tz);
+        }
+        return out;
+    }
+
+    /** Waktu charger terakhir dicabut (sampel pertama tidak dicas sesudah sampel dicas), -1 bila tidak ada. */
+    public static long lastUnplug(List<Sample> samples) {
+        for (int i = samples.size() - 1; i > 0; i--) {
+            if (!samples.get(i).plugged && samples.get(i - 1).plugged) return samples.get(i).time;
+        }
+        return -1;
+    }
+
+    /**
+     * Rata-rata persen baterai yang turun per jam saat layar menyala dan tidak dicas, sejak
+     * {@code from}; NaN bila datanya kurang dari 15 menit.
+     */
+    public static double activeDrainPerHour(List<Sample> samples, long from) {
+        long ms = 0;
+        int drop = 0;
+        Sample prev = null;
+        for (Sample s : samples) {
+            if (prev != null && prev.time >= from) {
+                long dt = s.time - prev.time;
+                boolean active = !prev.plugged && !s.plugged && prev.screenOn;
+                if (active && dt > 0 && dt <= MAX_GAP_MS) {
+                    ms += dt;
+                    drop += Math.max(0, prev.level - s.level);
+                }
+            }
+            prev = s;
+        }
+        if (ms < 15L * 60 * 1000) return Double.NaN;
         return drop * 3_600_000.0 / ms;
     }
 }

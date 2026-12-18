@@ -38,6 +38,10 @@ public class HostTests {
         gameSession();
         gameProfiles();
         crosshair();
+        gameTuning();
+        screenTime();
+        dailyUsage();
+        breakReminder();
         bypassGuard();
         hotBypass();
         tempWarning();
@@ -567,6 +571,97 @@ public class HostTests {
         check(dx.get("com.game.a").crosshair == GameProfiles.SWITCH_GAME, "gp: format lama = crosshair ikut mode game");
         check(x.withThermal("gaming").crosshair == GameProfiles.ON && p.withCrosshair(GameProfiles.OFF).touch == GameProfiles.OFF,
                 "gp: with* membawa crosshair");
+    }
+
+    private static void gameTuning() {
+        GameTuning.Tuning d = GameTuning.Tuning.DEFAULT;
+        check(d.isDefault() && d.scale() == 1f, "gt: bawaan");
+        GameTuning.Tuning t = d.withRes(70).withFps(60);
+        check(!t.isDefault() && Math.abs(t.scale() - 0.7f) < 1e-6 && t.fps == 60, "gt: nilai");
+        check(d.withRes(55).res == 100 && d.withFps(144).fps == 0, "gt: nilai tak dikenal -> bawaan");
+        check(d.nextRes().res == 90 && d.withRes(50).nextRes().res == 100, "gt: resolusi berputar");
+        check(d.nextFps().fps == 30 && d.withFps(120).nextFps().fps == 0, "gt: fps berputar");
+        java.util.Map<String, GameTuning.Tuning> m = new java.util.TreeMap<>();
+        m.put("com.game.a", t);
+        m.put("com.game.b", d);
+        m.put("bukan paket", t);
+        String enc = GameTuning.encode(m);
+        check(enc.equals("com.game.a=70:60"), "gt: encode " + enc);
+        java.util.Map<String, GameTuning.Tuning> back = GameTuning.decode(enc + ";com.game.c=100:0;com.game.d=x:1;rusak;com.game.e=55:144");
+        check(back.size() == 1 && t.equals(back.get("com.game.a")), "gt: decode");
+        check(GameTuning.get(back, "com.game.z") == d && GameTuning.get(null, null) == d, "gt: tanpa setelan = bawaan");
+    }
+
+    private static void screenTime() {
+        java.util.TimeZone tz = java.util.TimeZone.getTimeZone("Asia/Makassar");
+        long day = BatteryLog.dayStart(1_766_000_000_000L, tz);
+        long h = 3_600_000L;
+        java.util.List<BatteryLog.Sample> s = new java.util.ArrayList<>();
+        // Kemarin 22:00-23:00 nyala, hari ini 07:00-08:30 nyala, 12:00 nyala sampai sekarang (13:00).
+        s.add(new BatteryLog.Sample(day - 2 * h, 90, 300, 0, false, true));
+        s.add(new BatteryLog.Sample(day - h, 85, 300, 0, false, false));
+        s.add(new BatteryLog.Sample(day + h, 84, 300, 0, false, false)); // selang 2 jam, layar mati
+        s.add(new BatteryLog.Sample(day + 7 * h, 80, 300, 0, false, true));
+        s.add(new BatteryLog.Sample(day + 8 * h + h / 2, 70, 300, 0, false, false));
+        s.add(new BatteryLog.Sample(day + 12 * h, 68, 300, 0, false, true));
+        long now = day + 13 * h;
+        check(BatteryLog.screenOnMs(s, day, now, now) == 2 * h + h / 2, "st: hari ini 2,5 jam");
+        long[] per = BatteryLog.screenOnPerDay(s, now, tz, 3);
+        check(per.length == 3 && per[2] == 2 * h + h / 2 && per[1] == h && per[0] == 0, "st: per hari");
+        // Selang lebih dari 3 jam (HP mati) tidak dihitung walau layar nyala.
+        java.util.List<BatteryLog.Sample> g = new java.util.ArrayList<>();
+        g.add(new BatteryLog.Sample(day, 50, 300, 0, false, true));
+        g.add(new BatteryLog.Sample(day + 5 * h, 50, 300, 0, false, true));
+        check(BatteryLog.screenOnMs(g, day, day + 5 * h, day + 5 * h) == 0, "st: selang putus");
+        check(BatteryLog.dayStart(day + 23 * h, tz) == day, "st: awal hari");
+        java.util.List<BatteryLog.Sample> c = new java.util.ArrayList<>();
+        c.add(new BatteryLog.Sample(day, 40, 300, 1000, true, true));
+        c.add(new BatteryLog.Sample(day + h, 100, 300, 0, true, false));
+        c.add(new BatteryLog.Sample(day + 2 * h, 100, 300, 0, false, true));
+        c.add(new BatteryLog.Sample(day + 3 * h, 90, 300, 0, false, true));
+        check(BatteryLog.lastUnplug(c) == day + 2 * h && BatteryLog.lastUnplug(s) == -1, "st: cabut charger terakhir");
+        check(Math.abs(BatteryLog.activeDrainPerHour(c, day + 2 * h) - 10.0) < 1e-9, "st: %/jam layar nyala");
+        check(Double.isNaN(BatteryLog.activeDrainPerHour(c, day + 3 * h)), "st: data kurang");
+    }
+
+    private static void dailyUsage() {
+        java.util.Map<Integer, Double> r1 = new java.util.HashMap<>();
+        r1.put(10100, 100.0);
+        r1.put(10200, 50.0);
+        DailyUsage.State st = DailyUsage.update(null, 20261218, r1);
+        check(DailyUsage.today(st).isEmpty(), "du: titik awal hari");
+        java.util.Map<Integer, Double> r2 = new java.util.HashMap<>();
+        r2.put(10100, 130.0);
+        r2.put(10200, 50.0);
+        r2.put(10300, 12.0); // UID baru hari ini
+        st = DailyUsage.update(st, 20261218, r2);
+        java.util.Map<Integer, Double> t = DailyUsage.today(st);
+        check(t.get(10100) == 30.0 && !t.containsKey(10200) && t.get(10300) == 12.0, "du: selisih hari ini " + t);
+        // Statistik direset (cas penuh dicabut): angka turun, pemakaian lama disimpan.
+        java.util.Map<Integer, Double> r3 = new java.util.HashMap<>();
+        r3.put(10100, 5.0);
+        r3.put(10300, 1.0);
+        st = DailyUsage.update(st, 20261218, r3);
+        t = DailyUsage.today(st);
+        check(t.get(10100) == 35.0 && t.get(10300) == 13.0, "du: reset statistik " + t);
+        DailyUsage.State back = DailyUsage.decode(DailyUsage.encode(st));
+        check(back != null && back.day == 20261218 && DailyUsage.today(back).equals(t), "du: encode/decode " + DailyUsage.encode(st));
+        // Hari berganti: mulai dari 0 lagi.
+        st = DailyUsage.update(st, 20261219, r3);
+        check(DailyUsage.today(st).isEmpty() && st.day == 20261219, "du: hari baru");
+        java.util.List<java.util.Map.Entry<Integer, Double>> top = DailyUsage.top(t, 1, 0.5);
+        check(top.size() == 1 && top.get(0).getKey() == 10100, "du: terbesar");
+        check(DailyUsage.decode("rusak") == null && DailyUsage.decode(null) == null && DailyUsage.encode(null).isEmpty(), "du: rusak");
+        check(DailyUsage.update(st, 20261219, null) == st, "du: bacaan gagal diabaikan");
+    }
+
+    private static void breakReminder() {
+        check(BreakReminder.normalize(45) == 45 && BreakReminder.normalize(50) == 0, "br: pilihan");
+        check(BreakReminder.delayMs(0, 0, 0) == -1, "br: mati");
+        check(BreakReminder.delayMs(0, 0, 60) == 3_600_000L, "br: pertama 60 menit");
+        check(BreakReminder.delayMs(0, 3_600_000L + 1000, 60) == 3_600_000L - 1000, "br: berikutnya di kelipatan");
+        int[] hm = BreakReminder.hoursMinutes(95 * 60_000L);
+        check(hm[0] == 1 && hm[1] == 35, "br: jam menit");
     }
 
     private static void crosshair() {

@@ -86,6 +86,7 @@ import org.ingres.parts.PartsController
 import org.ingres.parts.R
 import org.ingres.parts.SpeakerCleaner
 import org.ingres.parts.logic.BatteryInfo
+import org.ingres.parts.logic.BreakReminder
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.CoolCharge
@@ -302,6 +303,8 @@ private fun MainScreen(
     var overlay by remember { mutableStateOf(prefs.gameOverlay) }
     var ping by remember { mutableStateOf(prefs.overlayPing) }
     var crosshairOn by remember { mutableStateOf(prefs.gameCrosshair) }
+    var breakMinutes by remember { mutableIntStateOf(prefs.breakMinutes) }
+    var breakDialog by remember { mutableStateOf(false) }
     var gameReport by remember { mutableStateOf(prefs.gameReport) }
     var preview by remember { mutableStateOf(false) }
     var flat by remember { mutableStateOf(prefs.flatMode) }
@@ -627,6 +630,23 @@ private fun MainScreen(
                         crosshairOn = it; prefs.gameCrosshair = it; applied()
                     }
                     ClickRow(stringResource(R.string.crosshair_settings), stringResource(R.string.crosshair_settings_desc), onOpenCrosshair)
+                    ClickRow(
+                        stringResource(R.string.break_setting),
+                        if (breakMinutes == 0) stringResource(R.string.break_off) else stringResource(R.string.break_every, breakMinutes),
+                    ) {
+                        breakDialog = true
+                    }
+                    if (breakDialog) {
+                        ChoiceDialog(
+                            stringResource(R.string.break_setting),
+                            BreakReminder.OPTIONS.map {
+                                it.toString() to if (it == 0) stringResource(R.string.break_off) else stringResource(R.string.break_every, it)
+                            },
+                            breakMinutes.toString(),
+                            onSelect = { breakMinutes = it.toInt(); prefs.breakMinutes = breakMinutes; applied() },
+                            onDismiss = { breakDialog = false },
+                        )
+                    }
                     GameExtraRows(controller)
                     SwitchRow(stringResource(R.string.game_report), stringResource(R.string.game_report_desc), gameReport) {
                         gameReport = it; prefs.gameReport = it; applied()

@@ -100,7 +100,7 @@ class ScreenOffDrain(private val ctx: Context, private val prefs: PartsPrefs) {
      * getBatteryUsageStats adalah System API: lewat refleksi supaya gagal dengan aman (tanpa pelaku)
      * bila bentuknya berubah di versi Android lain.
      */
-    private fun usageByUid(): Map<Int, Double>? =
+    fun usageByUid(): Map<Int, Double>? =
         try {
             val bsm = ctx.getSystemService(BATTERY_STATS_SERVICE) ?: return null
             val stats = bsm.javaClass.getMethod("getBatteryUsageStats").invoke(bsm) ?: return null

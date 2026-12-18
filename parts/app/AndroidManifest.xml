@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Crosshair: jendela trusted overlay supaya sentuhan tembus ke game (signature, app platform). -->
     <uses-permission android:name="android.permission.INTERNAL_SYSTEM_WINDOW" />
+    <!-- Resolusi & batas FPS per game lewat GameManager (signature|privileged, app platform). -->
+    <uses-permission android:name="android.permission.MANAGE_GAME_MODE" />
     <!-- Ping di overlay: jenis jaringan dan koneksi TCP ke 1.1.1.1/8.8.8.8 (izin biasa, bukan privapp). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

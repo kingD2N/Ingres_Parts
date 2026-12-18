@@ -10,9 +10,13 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
@@ -22,17 +26,22 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.ingres.parts.logic.Readings
 import org.ingres.parts.logic.ThermalProfile
 import org.ingres.parts.logic.ToolboxPosition
 
 /**
  * Game Toolbox: tab tipis di tepi layar selama game di daftar terbuka. Bisa digeser ke mana saja
- * lalu menempel ke tepi kiri/kanan terdekat (posisi disimpan). Diketuk = panel
- * pintasan (notifikasi pop-up, kunci kecerahan, overlay FPS, crosshair + geser posisinya, sentuhan
- * 480 Hz, profil thermal, bersihkan RAM, screenshot). Semua pintasan mengubah setelan Mode game yang sama, jadi
+ * lalu menempel ke tepi kiri/kanan terdekat (posisi disimpan). Diketuk = panel gaya HyperOS
+ * (Game Turbo): game dan lama main, statistik FPS/suhu/baterai, pilihan performa (thermal), dan
+ * kisi ubin bulat: kunci gestur, pop-up, kecerahan, overlay FPS, crosshair + posisinya, sentuhan
+ * 480 Hz, resolusi, batas FPS, bersihkan RAM, screenshot. Semua pintasan mengubah setelan Mode game yang sama, jadi
  * tersimpan untuk game berikutnya. Dipanggil di thread utama.
  */
 class GameToolbox(ctx: Context, private val controller: PartsController) {
@@ -44,6 +53,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private var handleLp: WindowManager.LayoutParams? = null
     private var bar: View? = null
     private var panel: LinearLayout? = null
+    private var panelRoot: View? = null
 
     fun show() {
         if (handle != null) return
@@ -182,36 +192,54 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         val p =
             LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(6), dp(8), dp(6), dp(8))
-                background =
-                    GradientDrawable().apply {
-                        cornerRadius = dp(18).toFloat()
-                        setColor(0xE6202620.toInt())
-                    }
+                setPadding(dp(14), dp(14), dp(14), dp(12))
+                background = solidPanel()
+            }
+        fill(p)
+        val scroll =
+            ScrollView(ctx).apply {
+                isVerticalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                addView(p)
+                // Sentuhan di luar panel (ke game) menutup panel.
                 setOnTouchListener { _, ev ->
                     if (ev.action == MotionEvent.ACTION_OUTSIDE) hidePanel()
                     false
                 }
             }
-        fill(p)
+        val (_, h) = screenSize()
         val lp =
             overlayParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT).apply {
                 flags = flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
                 gravity = (if (startSide()) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
                 x = dp(26)
             }
+        // Panel tidak lebih tinggi dari 92% layar (lanskap); sisanya digulir.
+        val maxH = (h * 0.92f).toInt()
+        p.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        if (p.measuredHeight > maxH) lp.height = maxH
         try {
-            wm.addView(p, lp)
+            wm.addView(scroll, lp)
             panel = p
+            panelRoot = scroll
+            p.alpha = 0f
+            p.translationX = (if (startSide()) -dp(24) else dp(24)).toFloat()
+            p.animate().alpha(1f).translationX(0f).setDuration(180L).start()
+            // Latar buram seperti HyperOS bila blur lintas jendela aktif; selain itu latar gelap biasa.
+            p.post { applyBlur(p) }
+            main.postDelayed(statsTick, STATS_MS)
         } catch (e: Exception) {
             Log.e(TAG, "Gagal membuka panel Game Toolbox", e)
         }
     }
 
     private fun hidePanel() {
-        val p = panel ?: return
-        remove(p)
+        main.removeCallbacks(statsTick)
+        val root = panelRoot ?: return
+        remove(root)
         panel = null
+        panelRoot = null
+        stats = null
     }
 
     private fun refresh() {
@@ -220,56 +248,356 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         fill(p)
     }
 
+    private val statsTick =
+        object : Runnable {
+            override fun run() {
+                updateStats()
+                if (panel != null) main.postDelayed(this, STATS_MS)
+            }
+        }
+
+    private fun solidPanel() =
+        GradientDrawable().apply {
+            cornerRadius = dp(28).toFloat()
+            setColor(GameBanner.PANEL)
+            setStroke(dp(1), GameBanner.STROKE)
+        }
+
+    private var blurred = false
+
+    private fun applyBlur(p: View) {
+        blurred = false
+        try {
+            if (!wm.isCrossWindowBlurEnabled) return
+            val blur = p.viewRootImpl?.createBackgroundBlurDrawable() ?: return
+            blur.setBlurRadius(dp(36))
+            blur.setCornerRadius(dp(28).toFloat())
+            blur.setColor(BLUR_TINT)
+            val edge =
+                GradientDrawable().apply {
+                    cornerRadius = dp(28).toFloat()
+                    setColor(Color.TRANSPARENT)
+                    setStroke(dp(1), GameBanner.STROKE)
+                }
+            p.background = LayerDrawable(arrayOf(blur, edge))
+            blurred = true
+        } catch (e: Throwable) {
+            p.background = solidPanel()
+        }
+    }
+
+    /**
+     * Isi panel: judul game + lama main, statistik, pilihan performa (thermal), kisi alat. Tegak =
+     * satu kolom; lanskap = dua kolom (info kiri, alat kanan) supaya muat tanpa digulir.
+     */
     private fun fill(p: LinearLayout) {
+        val landscape = ctx.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+        val info = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        info.addView(header())
+        info.addView(statsGrid(if (landscape) 2 else 4), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, wrap).apply { topMargin = dp(12) })
+        updateStats()
+        info.addView(sectionLabel(R.string.toolbox_perf))
+        info.addView(thermalChips())
+        val tools = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        tools.addView(sectionLabel(R.string.toolbox_tools))
+        var row: LinearLayout? = null
+        toolTiles().forEachIndexed { i, t ->
+            if (i % TOOL_COLS == 0) {
+                row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                tools.addView(row, LinearLayout.LayoutParams(wrap, wrap).apply { topMargin = dp(2) })
+            }
+            row?.addView(t, LinearLayout.LayoutParams(dp(TILE_W), wrap))
+        }
+        if (landscape) {
+            p.orientation = LinearLayout.HORIZONTAL
+            p.addView(info, LinearLayout.LayoutParams(dp(INFO_W), wrap))
+            p.addView(tools, LinearLayout.LayoutParams(wrap, wrap).apply { marginStart = dp(16) })
+        } else {
+            p.orientation = LinearLayout.VERTICAL
+            p.addView(info, LinearLayout.LayoutParams(dp(TILE_W * TOOL_COLS), wrap))
+            p.addView(tools, LinearLayout.LayoutParams(wrap, wrap))
+        }
+    }
+
+    /** Ubin alat; overlay, crosshair, sentuhan, dan thermal mengikuti profil game ini bila ada. */
+    private fun toolTiles(): List<View> {
         val prefs = controller.prefs
-        p.addView(title())
-        row(p, R.string.toolbox_gesture_lock, onOff(controller.gestureLocked, R.string.toolbox_locked, R.string.toolbox_free)) {
+        val tiles = ArrayList<View>()
+        tiles += tile(R.drawable.ic_tb_lock, R.string.toolbox_gesture_lock, controller.gestureLocked, null) {
             val on = !controller.gestureLocked
             controller.setGestureLock(on)
             if (on) Toast.makeText(ctx, R.string.toolbox_gesture_locked, Toast.LENGTH_LONG).show()
             refresh()
         }
-        row(p, R.string.toolbox_headsup, onOff(prefs.gameHideHeadsUp, R.string.toolbox_blocked, R.string.toolbox_shown)) {
+        tiles += tile(R.drawable.ic_tb_popup, R.string.toolbox_tile_popup, prefs.gameHideHeadsUp, null) {
             prefs.gameHideHeadsUp = !prefs.gameHideHeadsUp
             changed()
         }
-        row(p, R.string.toolbox_brightness, onOff(prefs.gameLockBrightness, R.string.toolbox_locked, R.string.toolbox_auto)) {
+        tiles += tile(R.drawable.ic_tb_brightness, R.string.toolbox_tile_brightness, prefs.gameLockBrightness, null) {
             prefs.gameLockBrightness = !prefs.gameLockBrightness
             changed()
         }
-        // Overlay, sentuhan, dan thermal mengikuti profil game ini bila ada (PartsController).
-        row(p, R.string.toolbox_overlay, onOff(controller.gameOverlayOn, R.string.toolbox_on, R.string.toolbox_off)) {
+        tiles += tile(R.drawable.ic_tb_fps_overlay, R.string.toolbox_overlay, controller.gameOverlayOn, null) {
             controller.toggleGameOverlay()
             refresh()
         }
-        row(p, R.string.toolbox_crosshair, onOff(controller.gameCrosshairOn, R.string.toolbox_on, R.string.toolbox_off)) {
+        tiles += tile(R.drawable.ic_tb_crosshair, R.string.toolbox_crosshair, controller.gameCrosshairOn, null) {
             controller.toggleGameCrosshair()
             refresh()
         }
-        if (controller.gameCrosshairOn) {
-            row(p, R.string.toolbox_crosshair_move, null) {
-                hidePanel()
-                if (controller.startCrosshairAdjust()) {
-                    Toast.makeText(ctx, R.string.toolbox_crosshair_move_hint, Toast.LENGTH_LONG).show()
-                }
+        tiles += tile(R.drawable.ic_tb_move, R.string.toolbox_tile_move, false, null, enabled = controller.gameCrosshairOn) {
+            hidePanel()
+            if (controller.startCrosshairAdjust()) {
+                Toast.makeText(ctx, R.string.toolbox_crosshair_move_hint, Toast.LENGTH_LONG).show()
             }
         }
-        row(p, R.string.toolbox_touch, onOff(controller.gameTouchOn, R.string.toolbox_on, R.string.toolbox_off)) {
+        tiles += tile(R.drawable.ic_tb_touch, R.string.toolbox_tile_touch, controller.gameTouchOn, null) {
             controller.toggleGameTouch()
             refresh()
         }
-        row(p, R.string.toolbox_thermal, thermalLabel(controller.gameThermalKey)) {
-            controller.setGameThermal(nextThermal(controller.gameThermalKey))
+        val tuning = controller.gameTuning
+        val supported = controller.gameTuningSupported
+        tiles += tile(R.drawable.ic_tb_resolution, R.string.toolbox_tile_res, tuning.res != 100, "${tuning.res}%", enabled = supported) {
+            if (controller.cycleGameRes()) {
+                Toast.makeText(ctx, ctx.getString(R.string.toolbox_res_restart, controller.gameTuning.res), Toast.LENGTH_LONG).show()
+            }
             refresh()
         }
-        row(p, R.string.toolbox_clean_ram, null) { cleanRam() }
-        row(p, R.string.toolbox_screenshot, null) { screenshot() }
+        tiles += tile(R.drawable.ic_tb_fps_cap, R.string.toolbox_tile_fps, tuning.fps != 0, fpsLabel(tuning.fps), enabled = supported) {
+            controller.cycleGameFps()
+            refresh()
+        }
+        tiles += tile(R.drawable.ic_tb_clean, R.string.toolbox_tile_clean, false, null) { cleanRam() }
+        tiles += tile(R.drawable.ic_tb_screenshot, R.string.toolbox_screenshot, false, null) { screenshot() }
+        return tiles
     }
 
     private fun changed() {
         controller.applyAll()
         refresh()
     }
+
+    /** Ikon game, nama, dan lama main. */
+    private fun header(): View {
+        val pkg = controller.gamePackage
+        val pm = ctx.packageManager
+        val r =
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+        val icon =
+            ImageView(ctx).apply {
+                val d =
+                    try {
+                        if (pkg != null) pm.getApplicationIcon(pkg) else null
+                    } catch (e: Exception) {
+                        null
+                    }
+                if (d != null) setImageDrawable(d) else {
+                    setImageResource(R.drawable.ic_tb_game)
+                    setColorFilter(GameBanner.ACCENT)
+                }
+                clipToOutline = true
+                outlineProvider =
+                    object : android.view.ViewOutlineProvider() {
+                        override fun getOutline(view: View, outline: android.graphics.Outline) {
+                            outline.setRoundRect(0, 0, view.width, view.height, dp(10).toFloat())
+                        }
+                    }
+            }
+        r.addView(icon, LinearLayout.LayoutParams(dp(34), dp(34)))
+        val label =
+            try {
+                if (pkg != null) pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0L))).toString()
+                else ctx.getString(R.string.toolbox_title)
+            } catch (e: Exception) {
+                ctx.getString(R.string.toolbox_title)
+            }
+        r.addView(
+            TextView(ctx).apply {
+                text = label
+                setTextColor(GameBanner.TEXT)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(10), 0, dp(10), 0)
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        r.addView(
+            TextView(ctx).apply {
+                text = playedLabel()
+                setTextColor(GameBanner.ACCENT)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0x267EDB7B) }
+            },
+        )
+        return r
+    }
+
+    private fun playedLabel(): String {
+        val start = controller.gameStartedAt
+        val min = if (start == 0L) 0L else (SystemClock.elapsedRealtime() - start) / 60_000L
+        return if (min >= 60) ctx.getString(R.string.toolbox_played_hm, min / 60, min % 60)
+        else ctx.getString(R.string.toolbox_played_m, min)
+    }
+
+    private class Stats(val fps: TextView, val cpu: TextView, val temp: TextView, val level: TextView)
+
+    private var stats: Stats? = null
+
+    /** FPS, suhu CPU, suhu baterai, dan persen baterai (angka besar, keterangan kecil), [cols] kolom. */
+    private fun statsGrid(cols: Int): View {
+        val box =
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(6), dp(8), dp(6), dp(8))
+                background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(TILE_OFF) }
+            }
+        var row: LinearLayout? = null
+        var n = 0
+        fun cell(label: Int): TextView {
+            if (n % cols == 0) {
+                row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                box.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
+            n++
+            val c = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(2), 0, dp(2)) }
+            val v =
+                TextView(ctx).apply {
+                    setTextColor(GameBanner.TEXT)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                }
+            c.addView(v)
+            c.addView(
+                TextView(ctx).apply {
+                    text = ctx.getString(label)
+                    setTextColor(GameBanner.SUBTEXT)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                },
+            )
+            row?.addView(c, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            return v
+        }
+        stats = Stats(cell(R.string.toolbox_stat_fps), cell(R.string.toolbox_stat_cpu), cell(R.string.toolbox_stat_temp), cell(R.string.toolbox_stat_level))
+        return box
+    }
+
+    private fun updateStats() {
+        val s = stats ?: return
+        s.fps.text = Readings.formatFps(Readings.parseFps(SysNodes.read(SysNodes.NODE_FPS)))
+        s.cpu.text = Readings.formatTemp(controller.cpuTemp())
+        s.temp.text = Readings.formatTemp(controller.batteryTemp)
+        s.level.text = if (controller.batteryLevel < 0) "-" else "${controller.batteryLevel}%"
+    }
+
+    private fun sectionLabel(res: Int) =
+        TextView(ctx).apply {
+            text = ctx.getString(res)
+            setTextColor(GameBanner.SUBTEXT)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(dp(4), dp(14), 0, dp(6))
+        }
+
+    /** Pilihan thermal seperti mode performa HyperOS: kapsul, yang aktif hijau. */
+    private fun thermalChips(): View {
+        val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val current = controller.gameThermalKey
+        val keys = listOf(ThermalProfile.KEY_FOLLOW) + ThermalProfile.values().map { it.key }
+        for (key in keys) {
+            val on = key == current
+            row.addView(
+                TextView(ctx).apply {
+                    text = if (key == ThermalProfile.KEY_FOLLOW) ctx.getString(R.string.toolbox_perf_follow) else thermalLabel(key)
+                    setTextColor(if (on) GameBanner.ON_ACCENT else GameBanner.TEXT)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    if (on) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    setPadding(dp(14), dp(8), dp(14), dp(8))
+                    background =
+                        GradientDrawable().apply {
+                            cornerRadius = dp(18).toFloat()
+                            setColor(if (on) GameBanner.ACCENT else TILE_OFF)
+                        }
+                    isClickable = true
+                    setOnClickListener {
+                        controller.setGameThermal(key)
+                        refresh()
+                    }
+                },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) },
+            )
+        }
+        return HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(row)
+        }
+    }
+
+    /**
+     * Ubin bulat gaya HyperOS: lingkaran ikon (aktif = hijau, ikon gelap), nama di bawah, dan nilai
+     * kecil (mis. 80%) bila ada. Ubin nonaktif dibuat redup dan tidak bisa diketuk.
+     */
+    private fun tile(icon: Int, label: Int, active: Boolean, value: String?, enabled: Boolean = true, onClick: () -> Unit): View {
+        val t =
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, dp(6), 0, dp(6))
+                alpha = if (enabled) 1f else 0.38f
+                isClickable = true
+                setOnClickListener {
+                    if (enabled) onClick() else Toast.makeText(ctx, disabledHint(icon), Toast.LENGTH_SHORT).show()
+                }
+            }
+        val circle =
+            FrameLayout(ctx).apply {
+                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (active) GameBanner.ACCENT else TILE_OFF) }
+                val tv = TypedValue()
+                if (ctx.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) {
+                    foreground = ctx.getDrawable(tv.resourceId)
+                }
+            }
+        circle.addView(
+            ImageView(ctx).apply {
+                setImageResource(icon)
+                setColorFilter(if (active) GameBanner.ON_ACCENT else GameBanner.TEXT)
+            },
+            FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER),
+        )
+        t.addView(circle, LinearLayout.LayoutParams(dp(46), dp(46)))
+        t.addView(
+            TextView(ctx).apply {
+                text = ctx.getString(label)
+                setTextColor(GameBanner.TEXT)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                gravity = Gravity.CENTER
+                maxLines = 2
+                setPadding(dp(2), dp(5), dp(2), 0)
+            },
+        )
+        if (value != null) {
+            t.addView(
+                TextView(ctx).apply {
+                    text = value
+                    setTextColor(GameBanner.ACCENT)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    gravity = Gravity.CENTER
+                },
+            )
+        }
+        return t
+    }
+
+    private fun disabledHint(icon: Int): Int =
+        if (icon == R.drawable.ic_tb_move) R.string.toolbox_move_needs_crosshair else R.string.toolbox_not_game
+
+    private fun fpsLabel(fps: Int): String = if (fps == 0) ctx.getString(R.string.tuning_fps_default) else fps.toString()
 
     private fun cleanRam() {
         val keep = controller.topPackage
@@ -290,51 +618,6 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         }, 400)
     }
 
-    private fun title() =
-        TextView(ctx).apply {
-            text = ctx.getString(R.string.toolbox_title)
-            setTextColor(0xFF7EDB7B.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setPadding(dp(12), dp(4), dp(12), dp(6))
-        }
-
-    private fun row(p: LinearLayout, label: Int, value: String?, onClick: () -> Unit) {
-        val r =
-            LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumWidth = dp(220)
-                setPadding(dp(12), dp(10), dp(12), dp(10))
-                isClickable = true
-                val tv = TypedValue()
-                if (ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
-                    foreground = ctx.getDrawable(tv.resourceId)
-                }
-                setOnClickListener { onClick() }
-            }
-        r.addView(
-            TextView(ctx).apply {
-                text = ctx.getString(label)
-                setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-        )
-        if (value != null) {
-            r.addView(
-                TextView(ctx).apply {
-                    text = value
-                    setTextColor(0xFF7EDB7B.toInt())
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    setPadding(dp(12), 0, 0, 0)
-                },
-            )
-        }
-        p.addView(r)
-    }
-
-    private fun onOff(on: Boolean, onRes: Int, offRes: Int) = ctx.getString(if (on) onRes else offRes)
-
     private fun thermalLabel(key: String): String {
         val p = ThermalProfile.fromKeyOrNull(key) ?: return ctx.getString(R.string.toolbox_thermal_follow)
         return ctx.getString(
@@ -346,13 +629,6 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
                 ThermalProfile.PERFORMA -> R.string.thermal_performa
             },
         )
-    }
-
-    /** Ikut profil utama -> Hemat -> ... -> Performa -> Ikut profil utama. */
-    private fun nextThermal(key: String): String {
-        val all = listOf(ThermalProfile.KEY_FOLLOW) + ThermalProfile.values().map { it.key }
-        val i = all.indexOf(key)
-        return all[(i + 1) % all.size]
     }
 
     private fun overlayParams(w: Int, h: Int) =
@@ -380,5 +656,15 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
 
     private companion object {
         const val TAG = "IngresParts"
+        const val STATS_MS = 1000L
+        /** Lebar satu ubin (dp) dan jumlah kolom ubin alat. */
+        const val TILE_W = 72
+        const val TOOL_COLS = 4
+        /** Lebar kolom info (judul, statistik, performa) saat lanskap (dp). */
+        const val INFO_W = 216
+        /** Lingkaran/kotak nonaktif: putih tipis di atas panel gelap. */
+        const val TILE_OFF = 0x24FFFFFF
+        /** Warna di atas blur (gelap transparan seperti panel HyperOS). */
+        const val BLUR_TINT = 0x9915181A.toInt()
     }
 }

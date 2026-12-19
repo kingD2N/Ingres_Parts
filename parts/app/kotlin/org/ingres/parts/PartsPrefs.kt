@@ -186,11 +186,6 @@ class PartsPrefs(context: Context) {
             else prefs.edit().putBoolean(K_A11Y_LAST, v).apply()
         }
 
-    /** Akses notifikasi aplikasi Dolby sudah diberikan sekali (setelah itu pilihan pengguna). */
-    var dolbyListenerGranted: Boolean
-        get() = prefs.getBoolean(K_DOLBY_LISTENER, false)
-        set(v) = prefs.edit().putBoolean(K_DOLBY_LISTENER, v).apply()
-
     /** Animasi charger saat dicolok (charging.ChargingStyles), bawaan: tidak ada. */
     var chargeAnimStyle: String
         get() = ChargingStyles.normalize(prefs.getString(K_CHARGE_ANIM, ChargingStyles.NONE))
@@ -514,7 +509,6 @@ class PartsPrefs(context: Context) {
         const val K_SCREEN_OFF_STYLE = "screen_off_style"
         const val K_ROM_SAVED = "rom_saved."
         const val K_A11Y_LAST = "a11y_last_set"
-        const val K_DOLBY_LISTENER = "dolby_listener_granted"
         const val K_TOOLBOX_SIDE = "toolbox_side"
         const val K_TOOLBOX_POS = "toolbox_pos"
         const val K_OVERLAY_X = "overlay_x"

@@ -13,8 +13,7 @@ import android.service.notification.NotificationListenerService
 import android.util.Log
 
 /**
- * Akses yang menyala bawaan di ROM ingres. Diberikan sekali; sesudahnya pengguna bebas
- * mematikannya di Setelan (tidak diberikan ulang).
+ * Akses yang selalu menyala di ROM ingres: dicek tiap boot dan diberikan lagi bila mati.
  */
 object DefaultAccess {
     private const val TAG = "IngresParts"
@@ -23,14 +22,17 @@ object DefaultAccess {
      * Aplikasi Dolby Atmos (org.lunaris.dolby: DolbyUI, hardware/dolby Ghosuto dan cnb-aidl) memakai
      * layanan notifikasi untuk profil per aplikasi. Semua layanan notifikasi milik paket itu diberi
      * akses. Butuh MANAGE_NOTIFICATION_LISTENERS (signature, Ingres Parts bertanda tangan platform).
-     * @return true bila aplikasi Dolby ada dan aksesnya sudah diberikan
+     * Layanan yang sudah punya akses dilewati supaya tidak diputus lalu disambung ulang.
+     * @return true bila aplikasi Dolby ada dan aksesnya sudah menyala
      */
     fun grantDolbyListener(ctx: Context): Boolean {
         val listeners = listeners(ctx, DOLBY_PKG)
         if (listeners.isEmpty()) return false
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return false
+        val enabled = enabledListeners(nm)
         var ok = true
         for (cn in listeners) {
+            if (cn in enabled) continue
             try {
                 nm.setNotificationListenerAccessGranted(cn, true)
                 Log.i(TAG, "Akses notifikasi diberikan: ${cn.flattenToShortString()}")
@@ -41,6 +43,15 @@ object DefaultAccess {
         }
         return ok
     }
+
+    /** Layanan notifikasi yang sedang punya akses (System API, butuh MANAGE_NOTIFICATION_LISTENERS). */
+    private fun enabledListeners(nm: NotificationManager): Set<ComponentName> =
+        try {
+            nm.enabledNotificationListeners.toSet()
+        } catch (e: Exception) {
+            Log.w(TAG, "Gagal membaca daftar akses notifikasi", e)
+            emptySet()
+        }
 
     private fun listeners(ctx: Context, pkg: String): List<ComponentName> =
         try {

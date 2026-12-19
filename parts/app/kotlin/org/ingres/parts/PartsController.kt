@@ -153,8 +153,9 @@ class PartsController(private val ctx: Context) {
         booted = true
         applyAll()
         applyRomAnimations()
-        // Akses notifikasi aplikasi Dolby (profil per aplikasi) menyala bawaan, sekali saja.
-        if (!prefs.dolbyListenerGranted && DefaultAccess.grantDolbyListener(ctx)) prefs.dolbyListenerGranted = true
+        // Akses notifikasi aplikasi Dolby (berjalan di latar + profil otomatis) selalu menyala:
+        // diberikan lagi tiap boot bila mati (mis. setelah aplikasi Dolby dimatikan lalu dinyalakan).
+        DefaultAccess.grantDolbyListener(ctx)
         // GameManagerService sudah menyimpan setelan ini; tulis ulang supaya selalu sama.
         val tunings = prefs.gameTunings
         if (tunings.isNotEmpty()) Thread { GameModeControl.applyAll(ctx, tunings) }.start()

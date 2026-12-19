@@ -130,6 +130,17 @@ class IngresAccessibilityService : AccessibilityService() {
         private fun component(ctx: Context) =
             ComponentName(ctx, IngresAccessibilityService::class.java).flattenToString()
 
+        /** true bila layanan ini tercantum di setelan aksesibilitas. */
+        fun isEnabled(ctx: Context): Boolean =
+            try {
+                ServiceList.contains(
+                    Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+                    component(ctx),
+                )
+            } catch (e: Exception) {
+                false
+            }
+
         /** Nyalakan/matikan layanan ini di setelan aksesibilitas (hanya menulis bila berubah). */
         fun update(ctx: Context, needed: Boolean) {
             try {

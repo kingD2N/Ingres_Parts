@@ -169,6 +169,27 @@ class PartsPrefs(context: Context) {
         prefs.edit().putString(K_TRIGGER_APP + slot, pkg).apply()
     }
 
+    /**
+     * Layanan aksesibilitas Ingres Parts selalu menyala (bawaan: ya). Bila pengguna mematikan atau
+     * menyalakannya di Setelan > Aksesibilitas, pilihan itu yang dipakai (lihat applyAccessibility).
+     */
+    var a11yAlways: Boolean
+        get() = prefs.getBoolean(K_A11Y_ALWAYS, true)
+        set(v) = prefs.edit().putBoolean(K_A11Y_ALWAYS, v).apply()
+
+    /** Status layanan aksesibilitas terakhir yang ditulis Ingres Parts (null = belum pernah). */
+    var a11yLastSet: Boolean?
+        get() = if (prefs.contains(K_A11Y_LAST)) prefs.getBoolean(K_A11Y_LAST, false) else null
+        set(v) {
+            if (v == null) prefs.edit().remove(K_A11Y_LAST).apply()
+            else prefs.edit().putBoolean(K_A11Y_LAST, v).apply()
+        }
+
+    /** Akses notifikasi aplikasi Dolby sudah diberikan sekali (setelah itu pilihan pengguna). */
+    var dolbyListenerGranted: Boolean
+        get() = prefs.getBoolean(K_DOLBY_LISTENER, false)
+        set(v) = prefs.edit().putBoolean(K_DOLBY_LISTENER, v).apply()
+
     /** Game Toolbox: tab di tepi layar saat game dibuka. */
     var toolboxEnabled: Boolean
         get() = prefs.getBoolean(K_TOOLBOX, false)
@@ -434,6 +455,9 @@ class PartsPrefs(context: Context) {
         const val K_TRIGGER_COMBO = "trigger_combo"
         const val K_TRIGGER_APP = "trigger_app_"
         const val K_TOOLBOX = "toolbox"
+        const val K_A11Y_ALWAYS = "a11y_always"
+        const val K_A11Y_LAST = "a11y_last_set"
+        const val K_DOLBY_LISTENER = "dolby_listener_granted"
         const val K_TOOLBOX_SIDE = "toolbox_side"
         const val K_TOOLBOX_POS = "toolbox_pos"
         const val K_OVERLAY_X = "overlay_x"

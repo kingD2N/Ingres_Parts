@@ -147,6 +147,8 @@ class PartsController(private val ctx: Context) {
     fun onBootCompleted() {
         booted = true
         applyAll()
+        // Akses notifikasi aplikasi Dolby (profil per aplikasi) menyala bawaan, sekali saja.
+        if (!prefs.dolbyListenerGranted && DefaultAccess.grantDolbyListener(ctx)) prefs.dolbyListenerGranted = true
         // GameManagerService sudah menyimpan setelan ini; tulis ulang supaya selalu sama.
         val tunings = prefs.gameTunings
         if (tunings.isNotEmpty()) Thread { GameModeControl.applyAll(ctx, tunings) }.start()
@@ -445,9 +447,19 @@ class PartsController(private val ctx: Context) {
                 prefs.triggerLower != TriggerAction.NONE ||
                 prefs.triggerCombo != TriggerAction.NONE
 
-    /** Layanan aksesibilitas hanya menyala bila tombol bahu di luar game atau Game Toolbox dipakai. */
+    /**
+     * Layanan aksesibilitas menyala bawaan (a11yAlways), dan selalu menyala bila tombol bahu di luar
+     * game atau Game Toolbox dipakai. Bila pengguna mengubahnya di Setelan > Aksesibilitas sejak
+     * terakhir ditulis di sini, pilihan pengguna yang diikuti (mis. aplikasi bank menolak layanan
+     * aksesibilitas aktif -> dimatikan pengguna -> tidak dinyalakan lagi).
+     */
     private fun applyAccessibility() {
-        IngresAccessibilityService.update(ctx, prefs.toolboxEnabled || triggersOutsideGame)
+        val last = prefs.a11yLastSet
+        val now = IngresAccessibilityService.isEnabled(ctx)
+        if (last != null && now != last) prefs.a11yAlways = now
+        val want = prefs.a11yAlways || prefs.toolboxEnabled || triggersOutsideGame
+        IngresAccessibilityService.update(ctx, want)
+        prefs.a11yLastSet = want
         IngresAccessibilityService.instance?.setKeyFilter(triggersOutsideGame)
     }
 

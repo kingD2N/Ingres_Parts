@@ -196,6 +196,40 @@ class PartsPrefs(context: Context) {
         get() = ChargingStyles.normalize(prefs.getString(K_CHARGE_ANIM, ChargingStyles.NONE))
         set(v) = prefs.edit().putString(K_CHARGE_ANIM, ChargingStyles.normalize(v)).apply()
 
+    /**
+     * Sumber animasi charger (RomAnimations.SOURCE_*): bawaan ROM, Ingres Parts (animasi ROM
+     * dimatikan supaya tidak bertumpuk), atau mati semua. Belum pernah dipilih: Ingres Parts bila
+     * gaya sudah dipilih di versi sebelumnya, selain itu bawaan ROM.
+     */
+    var chargeAnimSource: String
+        get() {
+            val v = prefs.getString(K_CHARGE_ANIM_SOURCE, null)
+            if (v != null) return RomAnimations.normalizeChargeSource(v)
+            return if (chargeAnimStyle != ChargingStyles.NONE) RomAnimations.SOURCE_PARTS else RomAnimations.SOURCE_ROM
+        }
+        set(v) = prefs.edit().putString(K_CHARGE_ANIM_SOURCE, RomAnimations.normalizeChargeSource(v)).apply()
+
+    /** Sumber animasi layar mati (RomAnimations.SOURCE_ROM/SOURCE_PARTS), bawaan: ROM. */
+    var screenOffSource: String
+        get() = RomAnimations.normalizeScreenOffSource(prefs.getString(K_SCREEN_OFF_SOURCE, null))
+        set(v) = prefs.edit().putString(K_SCREEN_OFF_SOURCE, RomAnimations.normalizeScreenOffSource(v)).apply()
+
+    /** Gaya layar mati pilihan (nilai screen_off_animation ROM), -1 = belum dipilih. */
+    var screenOffStyle: Int
+        get() = prefs.getInt(K_SCREEN_OFF_STYLE, -1)
+        set(v) = prefs.edit().putInt(K_SCREEN_OFF_STYLE, v).apply()
+
+    /** Nilai asli setelan ROM yang diubah RomAnimations (null = kunci belum ada di ROM). */
+    fun hasRomSaved(key: String): Boolean = prefs.contains(K_ROM_SAVED + key)
+
+    fun romSaved(key: String): String? =
+        prefs.getString(K_ROM_SAVED + key, null)?.let { if (it.startsWith("v:")) it.substring(2) else null }
+
+    fun saveRom(key: String, value: String?) =
+        prefs.edit().putString(K_ROM_SAVED + key, if (value == null) "-" else "v:$value").apply()
+
+    fun clearRomSaved(key: String) = prefs.edit().remove(K_ROM_SAVED + key).apply()
+
     /** Layar dinyalakan untuk animasi charger bila charger dicolok saat layar mati. */
     var chargeAnimWake: Boolean
         get() = prefs.getBoolean(K_CHARGE_ANIM_WAKE, true)
@@ -475,6 +509,10 @@ class PartsPrefs(context: Context) {
         const val K_CHARGE_ANIM = "charge_anim_style"
         const val K_UI_COLOR_SYSTEM = "ui_color_system"
         const val K_CHARGE_ANIM_WAKE = "charge_anim_wake"
+        const val K_CHARGE_ANIM_SOURCE = "charge_anim_source"
+        const val K_SCREEN_OFF_SOURCE = "screen_off_source"
+        const val K_SCREEN_OFF_STYLE = "screen_off_style"
+        const val K_ROM_SAVED = "rom_saved."
         const val K_A11Y_LAST = "a11y_last_set"
         const val K_DOLBY_LISTENER = "dolby_listener_granted"
         const val K_TOOLBOX_SIDE = "toolbox_side"

@@ -6,9 +6,15 @@
 <resources>
     <string name="charge_anim_title">Animasi charger</string>
     <string name="charge_anim_intro">Diputar sekali saat charger dicolok, di atas layar kunci dan aplikasi. Dilewati selama game terbuka. Gaya dari ResurrectedRemix OS.</string>
+    <string name="charge_anim_section_source">Sumber</string>
+    <string name="charge_anim_source_rom">Bawaan ROM</string>
+    <string name="charge_anim_source_rom_desc">Animasi cas milik ROM; Ingres Parts tidak ikut tampil</string>
+    <string name="charge_anim_source_parts">Ingres Parts</string>
+    <string name="charge_anim_source_parts_desc">Gaya yang dipilih di bawah; animasi cas ROM dimatikan supaya tidak tumpang tindih</string>
+    <string name="charge_anim_rom_note">Animasi cas ROM dimatikan otomatis di Lunaris, EvoX, dan RROS, dan dinyalakan lagi saat memilih Bawaan ROM. Angka persen menghitung naik dari 0 selama animasi mengisi.</string>
     <string name="charge_anim_section_style">Gaya</string>
     <string name="charge_anim_none">Mati</string>
-    <string name="charge_anim_none_desc">Tanpa animasi dari Ingres Parts</string>
+    <string name="charge_anim_none_desc">Tanpa animasi cas sama sekali, termasuk milik ROM</string>
     <string name="charge_anim_preview">Pratinjau</string>
     <string name="charge_anim_section_when">Saat dicolok</string>
     <string name="charge_anim_wake">Nyalakan layar</string>

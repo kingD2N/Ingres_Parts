@@ -146,11 +146,13 @@ class PartsController(private val ctx: Context) {
         }
         Notifier.ensure(ctx)
         applyAll()
+        applyRomAnimations()
     }
 
     fun onBootCompleted() {
         booted = true
         applyAll()
+        applyRomAnimations()
         // Akses notifikasi aplikasi Dolby (profil per aplikasi) menyala bawaan, sekali saja.
         if (!prefs.dolbyListenerGranted && DefaultAccess.grantDolbyListener(ctx)) prefs.dolbyListenerGranted = true
         // GameManagerService sudah menyimpan setelan ini; tulis ulang supaya selalu sama.
@@ -168,11 +170,34 @@ class PartsController(private val ctx: Context) {
         // menyalakan layar, mis. tengah malam saat cas dilanjutkan).
         val sinceSuspend = SystemClock.elapsedRealtime() - suspendChangedAt
         if (written[SysNodes.PROP_INPUT_SUSPEND] == "1" || (suspendChangedAt != 0L && sinceSuspend < SUSPEND_QUIET_MS)) return
+        if (prefs.chargeAnimSource != RomAnimations.SOURCE_PARTS) return
         chargingAnim.onPowerConnected(prefs.chargeAnimStyle, prefs.chargeAnimWake)
     }
 
     fun onPowerDisconnected() {
         chargingAnim.onPowerDisconnected()
+    }
+
+    /**
+     * Animasi bawaan ROM (charger, layar mati) diatur sesuai sumber pilihan pengguna, supaya
+     * tidak bertumpuk dengan animasi Ingres Parts. Saat app mulai, saat boot, dan saat diubah.
+     */
+    fun applyRomAnimations() {
+        try {
+            RomAnimations.applyCharge(ctx, prefs)
+            RomAnimations.applyScreenOff(ctx, prefs)
+        } catch (e: Exception) {
+            Log.w(TAG, "Gagal mengatur animasi bawaan ROM", e)
+        }
+    }
+
+    /** Coba animasi layar mati: layar dimatikan seperti menekan tombol daya. */
+    fun tryScreenOff() {
+        try {
+            ctx.getSystemService(PowerManager::class.java)?.goToSleep(SystemClock.uptimeMillis())
+        } catch (e: Exception) {
+            Log.w(TAG, "Gagal mematikan layar", e)
+        }
     }
 
     /** Pratinjau animasi charger dari halaman pengaturan. */

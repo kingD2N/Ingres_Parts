@@ -8,9 +8,15 @@
 <resources>
     <string name="charge_anim_title">Charging animation</string>
     <string name="charge_anim_intro">Plays once when the charger is plugged in, over the lock screen and apps. Skipped while a game is open. Styles from ResurrectedRemix OS.</string>
+    <string name="charge_anim_section_source">Source</string>
+    <string name="charge_anim_source_rom">ROM default</string>
+    <string name="charge_anim_source_rom_desc">The ROM\'s own charging animation; Ingres Parts stays out of the way</string>
+    <string name="charge_anim_source_parts">Ingres Parts</string>
+    <string name="charge_anim_source_parts_desc">The style picked below; the ROM\'s charging animation is turned off so the two never overlap</string>
+    <string name="charge_anim_rom_note">The ROM\'s charging animation is turned off automatically on Lunaris, EvoX and RROS, and restored when you pick ROM default again. The percentage counts up from 0 while the animation fills.</string>
     <string name="charge_anim_section_style">Style</string>
     <string name="charge_anim_none">Off</string>
-    <string name="charge_anim_none_desc">No animation from Ingres Parts</string>
+    <string name="charge_anim_none_desc">No charging animation at all, the ROM\'s included</string>
     <string name="charge_anim_preview">Preview</string>
     <string name="charge_anim_section_when">When plugged in</string>
     <string name="charge_anim_wake">Turn on the screen</string>

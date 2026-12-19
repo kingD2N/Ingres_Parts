@@ -237,6 +237,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             MaterialColorScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_SCREEN_OFF -> {
+            BackHandler { screen = SCREEN_MAIN }
+            ScreenOffAnimScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -251,6 +255,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenReports = { screen = SCREEN_REPORTS },
                 onOpenChargeAnim = { screen = SCREEN_CHARGE_ANIM },
                 onOpenMaterialColor = { screen = SCREEN_MATERIAL },
+                onOpenScreenOff = { screen = SCREEN_SCREEN_OFF },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -275,6 +280,7 @@ private const val SCREEN_REPORTS = "reports"
 private const val SCREEN_CROSSHAIR = "crosshair"
 private const val SCREEN_CHARGE_ANIM = "charge_anim"
 private const val SCREEN_MATERIAL = "material_color"
+private const val SCREEN_SCREEN_OFF = "screen_off_anim"
 
 // Kelompok halaman utama.
 private const val GROUP_BATTERY = "battery"
@@ -302,6 +308,7 @@ private fun MainScreen(
     onOpenCrosshair: () -> Unit = {},
     onOpenChargeAnim: () -> Unit = {},
     onOpenMaterialColor: () -> Unit = {},
+    onOpenScreenOff: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -595,7 +602,7 @@ private fun MainScreen(
                     }
                     HeatRows(controller, statusTick, showBypassStatus = !bypass)
                     ClickRow(stringResource(R.string.history_title), stringResource(R.string.history_link_desc), onOpenHistory)
-                    ClickRow(stringResource(R.string.charge_anim_title), chargeAnimName(prefs.chargeAnimStyle), onOpenChargeAnim)
+                    ClickRow(stringResource(R.string.charge_anim_title), chargeAnimSummary(prefs.chargeAnimSource, prefs.chargeAnimStyle), onOpenChargeAnim)
                 }
             }
 
@@ -700,6 +707,7 @@ private fun MainScreen(
                         materialColorSummary(remember { MaterialColor.read(context) }),
                         onOpenMaterialColor,
                     )
+                    ClickRow(stringResource(R.string.so_title), screenOffSummary(controller), onOpenScreenOff)
                     ColorModeRow()
                     SwitchRow(stringResource(R.string.flat_title), stringResource(R.string.flat_desc), flat) {
                         flat = it; prefs.flatMode = it; applied()

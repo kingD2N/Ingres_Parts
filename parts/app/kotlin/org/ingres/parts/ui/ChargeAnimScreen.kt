@@ -24,23 +24,37 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.ingres.parts.PartsController
 import org.ingres.parts.R
+import org.ingres.parts.RomAnimations
 import org.ingres.parts.charging.ChargingStyles
 
 /**
- * Pengaturan animasi charger: pilih gaya (dari ResurrectedRemix OS), pratinjau di layar, dan
- * apakah layar dinyalakan saat charger dicolok ketika layar mati.
+ * Pengaturan animasi charger: sumber animasi (bawaan ROM, Ingres Parts, atau mati), gaya Ingres
+ * Parts (dari ResurrectedRemix OS) dengan pratinjau, dan apakah layar dinyalakan saat charger
+ * dicolok ketika layar mati. Selain "Bawaan ROM", animasi cas ROM dimatikan supaya tidak
+ * tampil bertumpuk (RomAnimations).
  */
 @Composable
 internal fun ChargeAnimScreen(controller: PartsController, onBack: () -> Unit) {
     val prefs = controller.prefs
+    var source by remember { mutableStateOf(prefs.chargeAnimSource) }
     var style by remember { mutableStateOf(prefs.chargeAnimStyle) }
     var wake by remember { mutableStateOf(prefs.chargeAnimWake) }
+
+    fun pickSource(key: String) {
+        source = key
+        prefs.chargeAnimSource = key
+        if (key == RomAnimations.SOURCE_PARTS && style == ChargingStyles.NONE) {
+            style = ChargingStyles.ALL.first().key
+            prefs.chargeAnimStyle = style
+        }
+        controller.applyRomAnimations()
+    }
 
     fun pick(key: String) {
         style = key
         prefs.chargeAnimStyle = key
         // Langsung diputar supaya terlihat hasilnya.
-        if (key != ChargingStyles.NONE) controller.previewChargingAnimation(key)
+        controller.previewChargingAnimation(key)
     }
 
     Scaffold(topBar = { PartsTopBar(stringResource(R.string.charge_anim_title), onBack) }) { padding ->
@@ -57,16 +71,32 @@ internal fun ChargeAnimScreen(controller: PartsController, onBack: () -> Unit) {
                 )
             }
             item {
-                Section(stringResource(R.string.charge_anim_section_style)) {
-                    RadioRow(stringResource(R.string.charge_anim_none), stringResource(R.string.charge_anim_none_desc), style == ChargingStyles.NONE) {
-                        pick(ChargingStyles.NONE)
-                    }
-                    for (s in ChargingStyles.ALL) {
-                        RadioRow(stringResource(s.title), stringResource(s.source), style == s.key) { pick(s.key) }
-                    }
+                Section(stringResource(R.string.charge_anim_section_source)) {
+                    RadioRow(
+                        stringResource(R.string.charge_anim_source_rom),
+                        stringResource(R.string.charge_anim_source_rom_desc),
+                        source == RomAnimations.SOURCE_ROM,
+                    ) { pickSource(RomAnimations.SOURCE_ROM) }
+                    RadioRow(
+                        stringResource(R.string.charge_anim_source_parts),
+                        stringResource(R.string.charge_anim_source_parts_desc),
+                        source == RomAnimations.SOURCE_PARTS,
+                    ) { pickSource(RomAnimations.SOURCE_PARTS) }
+                    RadioRow(
+                        stringResource(R.string.charge_anim_none),
+                        stringResource(R.string.charge_anim_none_desc),
+                        source == RomAnimations.SOURCE_OFF,
+                    ) { pickSource(RomAnimations.SOURCE_OFF) }
                 }
             }
-            if (style != ChargingStyles.NONE) {
+            if (source == RomAnimations.SOURCE_PARTS) {
+                item {
+                    Section(stringResource(R.string.charge_anim_section_style)) {
+                        for (s in ChargingStyles.ALL) {
+                            RadioRow(stringResource(s.title), stringResource(s.source), style == s.key) { pick(s.key) }
+                        }
+                    }
+                }
                 item {
                     OutlinedButton(
                         onClick = { controller.previewChargingAnimation(style) },
@@ -84,13 +114,24 @@ internal fun ChargeAnimScreen(controller: PartsController, onBack: () -> Unit) {
                     }
                 }
             }
+            if (source != RomAnimations.SOURCE_ROM) {
+                item {
+                    Text(
+                        stringResource(R.string.charge_anim_rom_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            }
         }
     }
 }
 
-/** Nama gaya animasi charger untuk keterangan di halaman Baterai. */
+/** Keterangan animasi charger di halaman Baterai: sumber atau nama gaya. */
 @Composable
-internal fun chargeAnimName(key: String): String {
-    val s = ChargingStyles.find(key) ?: return stringResource(R.string.charge_anim_none)
-    return stringResource(s.title)
-}
+internal fun chargeAnimSummary(source: String, key: String): String =
+    when (source) {
+        RomAnimations.SOURCE_ROM -> stringResource(R.string.charge_anim_source_rom)
+        RomAnimations.SOURCE_OFF -> stringResource(R.string.charge_anim_none)
+        else -> ChargingStyles.find(key)?.let { stringResource(it.title) } ?: stringResource(R.string.charge_anim_none)
+    }

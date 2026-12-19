@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Animasi layar mati (mesin animasi ROM: Lunaris/EvoX dan ResurrectedRemix OS).
+-->
+<resources>
+    <string name="so_title">Screen-off animation</string>
+    <string name="so_intro">Plays when the screen turns off. It is drawn by the ROM\'s own screen-off engine, so there is only ever one animation; Ingres Parts only picks the style.</string>
+    <string name="so_unsupported">This ROM has no screen-off animation engine (available on Lunaris, EvoX and RROS).</string>
+    <string name="so_section_source">Source</string>
+    <string name="so_source_rom">ROM default</string>
+    <string name="so_source_rom_desc">Follow the choice in the ROM\'s own settings</string>
+    <string name="so_source_parts">Ingres Parts</string>
+    <string name="so_source_parts_desc">Use the style picked below</string>
+    <string name="so_section_style">Style</string>
+    <string name="so_try">Try: turn off the screen</string>
+    <string name="so_summary_rom">ROM default</string>
+    <string name="so_summary_rom_style">ROM default (%1$s)</string>
+    <string name="so_summary_none">Not available on this ROM</string>
+
+    <string name="so_fade">Fade</string>
+    <string name="so_fade_desc">Stock Android</string>
+    <string name="so_crt">CRT</string>
+    <string name="so_crt_desc">Collapses to a line, then a dot</string>
+    <string name="so_scale">Scale</string>
+    <string name="so_scale_desc">Shrinks into the center</string>
+    <string name="so_iris">Iris</string>
+    <string name="so_iris_desc">A soft circle closes</string>
+    <string name="so_desaturate">Desaturate</string>
+    <string name="so_desaturate_desc">Color drains, then fades</string>
+    <string name="so_shutter">Shutter</string>
+    <string name="so_shutter_desc">Panels close from top and bottom</string>
+    <string name="so_blackhole">Black hole</string>
+    <string name="so_blackhole_desc">Pulled into the power button</string>
+    <string name="so_burn">Burn</string>
+    <string name="so_burn_desc">Burns away with a glowing edge</string>
+    <string name="so_particle">Particle</string>
+    <string name="so_particle_desc">Crumbles into grains</string>
+    <string name="so_shatter">Shatter</string>
+    <string name="so_shatter_desc">Breaks apart like glass</string>
+    <string name="so_neon">Neon</string>
+    <string name="so_neon_desc">Edges glow neon, then go dark</string>
+    <string name="so_halftone">Halftone</string>
+    <string name="so_halftone_desc">Turns into print dots</string>
+    <string name="so_flash">Flash</string>
+    <string name="so_flash_desc">A bright flash, then black</string>
+    <string name="so_thermal">Thermal</string>
+    <string name="so_thermal_desc">Thermal camera colors that cool down</string>
+    <string name="so_peel">Peel</string>
+    <string name="so_peel_desc">Peels off like a sticker</string>
+    <string name="so_ripple">Ripple</string>
+    <string name="so_ripple_desc">A ripple washes the picture away</string>
+    <string name="so_ember">Ember</string>
+    <string name="so_ember_desc">Burns away from the power button with a glowing edge</string>
+    <string name="so_pulse">Pulse</string>
+    <string name="so_pulse_desc">A shock ring bends the picture and leaves black behind</string>
+    <string name="so_glitch">Glitch</string>
+    <string name="so_glitch_desc">The signal tears, fringes and drops out</string>
+    <string name="so_melt">Melt</string>
+    <string name="so_melt_desc">The picture runs down the glass</string>
+    <string name="so_warp">Warp</string>
+    <string name="so_warp_desc">Streaks rush past, the tunnel closes on a point of light</string>
+    <string name="so_tiles">Tiles</string>
+    <string name="so_tiles_desc">Tiles turn edge-on in a wave</string>
+    <string name="so_equalizer">Equalizer</string>
+    <string name="so_equalizer_desc">The picture becomes a level meter and falls silent</string>
+    <string name="so_scan">Scan</string>
+    <string name="so_scan_desc">A beam sweeps down and wipes the picture off</string>
+    <string name="so_blink">Blink</string>
+    <string name="so_blink_desc">Out of focus as two eyelids close</string>
+    <string name="so_dust">Dust</string>
+    <string name="so_dust_desc">Crumbles into grains that blow away</string>
+    <string name="so_afterglow">Afterglow</string>
+    <string name="so_afterglow_desc">Bright shapes linger, then cool to black</string>
+</resources>

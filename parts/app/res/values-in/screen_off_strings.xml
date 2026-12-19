@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Animasi layar mati (mesin animasi ROM: Lunaris/EvoX dan ResurrectedRemix OS).
+-->
+<resources>
+    <string name="so_title">Animasi layar mati</string>
+    <string name="so_intro">Diputar saat layar dimatikan. Digambar oleh mesin animasi layar mati milik ROM, jadi selalu hanya satu animasi; Ingres Parts hanya memilih gayanya.</string>
+    <string name="so_unsupported">ROM ini tidak punya mesin animasi layar mati (ada di Lunaris, EvoX, dan RROS).</string>
+    <string name="so_section_source">Sumber</string>
+    <string name="so_source_rom">Bawaan ROM</string>
+    <string name="so_source_rom_desc">Ikuti pilihan di Pengaturan ROM</string>
+    <string name="so_source_parts">Ingres Parts</string>
+    <string name="so_source_parts_desc">Pakai gaya yang dipilih di bawah</string>
+    <string name="so_section_style">Gaya</string>
+    <string name="so_try">Coba: matikan layar</string>
+    <string name="so_summary_rom">Bawaan ROM</string>
+    <string name="so_summary_rom_style">Bawaan ROM (%1$s)</string>
+    <string name="so_summary_none">Tidak ada di ROM ini</string>
+
+    <string name="so_fade">Pudar</string>
+    <string name="so_fade_desc">Bawaan Android</string>
+    <string name="so_crt">CRT</string>
+    <string name="so_crt_desc">Menyusut jadi garis, lalu titik</string>
+    <string name="so_scale">Mengecil</string>
+    <string name="so_scale_desc">Mengecil ke tengah layar</string>
+    <string name="so_iris">Iris</string>
+    <string name="so_iris_desc">Lingkaran lembut menutup</string>
+    <string name="so_desaturate">Luntur</string>
+    <string name="so_desaturate_desc">Warna memudar, lalu gelap</string>
+    <string name="so_shutter">Rana</string>
+    <string name="so_shutter_desc">Panel menutup dari atas dan bawah</string>
+    <string name="so_blackhole">Lubang hitam</string>
+    <string name="so_blackhole_desc">Tersedot ke arah tombol daya</string>
+    <string name="so_burn">Terbakar</string>
+    <string name="so_burn_desc">Terbakar habis dengan tepi menyala</string>
+    <string name="so_particle">Partikel</string>
+    <string name="so_particle_desc">Hancur jadi butiran</string>
+    <string name="so_shatter">Pecah</string>
+    <string name="so_shatter_desc">Pecah berkeping seperti kaca</string>
+    <string name="so_neon">Neon</string>
+    <string name="so_neon_desc">Tepi gambar menyala neon, lalu padam</string>
+    <string name="so_halftone">Halftone</string>
+    <string name="so_halftone_desc">Berubah jadi titik-titik cetak</string>
+    <string name="so_flash">Kilat</string>
+    <string name="so_flash_desc">Kilatan terang, lalu gelap</string>
+    <string name="so_thermal">Termal</string>
+    <string name="so_thermal_desc">Warna kamera termal yang mendingin</string>
+    <string name="so_peel">Kupas</string>
+    <string name="so_peel_desc">Terkelupas seperti stiker</string>
+    <string name="so_ripple">Riak</string>
+    <string name="so_ripple_desc">Riak air menghapus gambar</string>
+    <string name="so_ember">Bara</string>
+    <string name="so_ember_desc">Terbakar dari tombol daya dengan tepi menyala</string>
+    <string name="so_pulse">Denyut</string>
+    <string name="so_pulse_desc">Cincin kejut membengkokkan gambar dan meninggalkan hitam</string>
+    <string name="so_glitch">Glitch</string>
+    <string name="so_glitch_desc">Sinyal sobek, berpendar, lalu hilang</string>
+    <string name="so_melt">Meleleh</string>
+    <string name="so_melt_desc">Gambar meleleh ke bawah layar</string>
+    <string name="so_warp">Warp</string>
+    <string name="so_warp_desc">Garis cahaya melesat, terowongan menutup jadi satu titik</string>
+    <string name="so_tiles">Ubin</string>
+    <string name="so_tiles_desc">Ubin berputar menyamping bergelombang</string>
+    <string name="so_equalizer">Equalizer</string>
+    <string name="so_equalizer_desc">Gambar jadi meter level lalu diam</string>
+    <string name="so_scan">Pindai</string>
+    <string name="so_scan_desc">Sinar menyapu ke bawah dan menghapus gambar</string>
+    <string name="so_blink">Kedip</string>
+    <string name="so_blink_desc">Buram saat dua kelopak mata menutup</string>
+    <string name="so_dust">Debu</string>
+    <string name="so_dust_desc">Hancur jadi butiran yang tertiup</string>
+    <string name="so_afterglow">Bekas cahaya</string>
+    <string name="so_afterglow_desc">Bentuk terang bertahan, lalu mendingin jadi hitam</string>
+</resources>

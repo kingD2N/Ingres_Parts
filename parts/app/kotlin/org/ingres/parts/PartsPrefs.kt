@@ -201,6 +201,11 @@ class PartsPrefs(context: Context) {
         get() = prefs.getBoolean(K_CHARGE_ANIM_WAKE, true)
         set(v) = prefs.edit().putBoolean(K_CHARGE_ANIM_WAKE, v).apply()
 
+    /** Tampilan Ingres Parts ikut warna sistem (Material You); false = hijau Ingres klasik. */
+    var uiColorSystem: Boolean
+        get() = prefs.getBoolean(K_UI_COLOR_SYSTEM, true)
+        set(v) = prefs.edit().putBoolean(K_UI_COLOR_SYSTEM, v).apply()
+
     /** Game Toolbox: tab di tepi layar saat game dibuka. */
     var toolboxEnabled: Boolean
         get() = prefs.getBoolean(K_TOOLBOX, false)
@@ -468,6 +473,7 @@ class PartsPrefs(context: Context) {
         const val K_TOOLBOX = "toolbox"
         const val K_A11Y_ALWAYS = "a11y_always"
         const val K_CHARGE_ANIM = "charge_anim_style"
+        const val K_UI_COLOR_SYSTEM = "ui_color_system"
         const val K_CHARGE_ANIM_WAKE = "charge_anim_wake"
         const val K_A11Y_LAST = "a11y_last_set"
         const val K_DOLBY_LISTENER = "dolby_listener_granted"

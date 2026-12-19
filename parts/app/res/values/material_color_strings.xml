@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Warna Material You (seluruh sistem dan tampilan Ingres Parts).
+-->
+<resources>
+    <string name="mc_title">Material color</string>
+    <string name="mc_summary">%1$s · %2$s</string>
+    <string name="mc_source">System color</string>
+    <string name="mc_wallpaper">From wallpaper</string>
+    <string name="mc_wallpaper_desc">Colors follow the home screen wallpaper</string>
+    <string name="mc_custom">Chosen color</string>
+    <string name="mc_custom_desc">One color for the whole system: Settings, notifications, apps</string>
+    <string name="mc_pick">Colors</string>
+    <string name="mc_own">Custom color</string>
+    <string name="mc_own_desc">Slide, then release to apply</string>
+    <string name="mc_hue">Hue</string>
+    <string name="mc_saturation">Saturation</string>
+    <string name="mc_style">Palette style</string>
+    <string name="mc_style_tonal">Tonal (default)</string>
+    <string name="mc_style_vibrant">Vibrant</string>
+    <string name="mc_style_expressive">Expressive</string>
+    <string name="mc_style_spritz">Soft</string>
+    <string name="mc_style_rainbow">Rainbow</string>
+    <string name="mc_style_fruit_salad">Fruit salad</string>
+    <string name="mc_style_mono">Monochrome</string>
+    <string name="mc_app">Ingres Parts appearance</string>
+    <string name="mc_app_system">Follow system color</string>
+    <string name="mc_app_system_desc">Material You, same as the colors above</string>
+    <string name="mc_app_green">Ingres green</string>
+    <string name="mc_app_green_desc">Classic Ingres Parts color</string>
+</resources>

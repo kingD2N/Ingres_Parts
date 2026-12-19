@@ -58,6 +58,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -83,6 +85,7 @@ import org.ingres.parts.BatteryReader
 import org.ingres.parts.EntryPoints
 import org.ingres.parts.PartsApplication
 import org.ingres.parts.PartsController
+import org.ingres.parts.MaterialColor
 import org.ingres.parts.R
 import org.ingres.parts.SpeakerCleaner
 import org.ingres.parts.logic.BatteryInfo
@@ -99,6 +102,7 @@ class PartsActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as? PartsApplication
         val ready = app != null && app.isReady
+        if (ready && app != null) UiTheme.followSystem = app.parts.prefs.uiColorSystem
         setContent {
             PartsTheme {
                 Surface(Modifier.fillMaxSize()) {
@@ -229,6 +233,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             ChargeAnimScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_MATERIAL -> {
+            BackHandler { screen = SCREEN_MAIN }
+            MaterialColorScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -242,6 +250,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenHistory = { screen = SCREEN_HISTORY },
                 onOpenReports = { screen = SCREEN_REPORTS },
                 onOpenChargeAnim = { screen = SCREEN_CHARGE_ANIM },
+                onOpenMaterialColor = { screen = SCREEN_MATERIAL },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -265,6 +274,7 @@ private const val SCREEN_PROFILE = "profile"
 private const val SCREEN_REPORTS = "reports"
 private const val SCREEN_CROSSHAIR = "crosshair"
 private const val SCREEN_CHARGE_ANIM = "charge_anim"
+private const val SCREEN_MATERIAL = "material_color"
 
 // Kelompok halaman utama.
 private const val GROUP_BATTERY = "battery"
@@ -291,6 +301,7 @@ private fun MainScreen(
     profileCount: Int = 0,
     onOpenCrosshair: () -> Unit = {},
     onOpenChargeAnim: () -> Unit = {},
+    onOpenMaterialColor: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -684,6 +695,11 @@ private fun MainScreen(
 
             if (group == GROUP_DISPLAY) item {
                 Section(stringResource(R.string.section_display)) {
+                    ClickRow(
+                        stringResource(R.string.mc_title),
+                        materialColorSummary(remember { MaterialColor.read(context) }),
+                        onOpenMaterialColor,
+                    )
                     ColorModeRow()
                     SwitchRow(stringResource(R.string.flat_title), stringResource(R.string.flat_desc), flat) {
                         flat = it; prefs.flatMode = it; applied()
@@ -965,7 +981,22 @@ private val darkScheme =
         surface = Color(0xFF000000),
     )
 
+/** Warna tampilan Ingres Parts: true = ikut warna sistem (Material You), false = hijau Ingres. */
+internal object UiTheme {
+    var followSystem by mutableStateOf(true)
+}
+
 @Composable
 private fun PartsTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkScheme else lightScheme, content = content)
+    val dark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    val scheme =
+        when {
+            // Latar tetap hitam pekat seperti Setelan RROS (hemat daya di OLED).
+            UiTheme.followSystem && dark -> dynamicDarkColorScheme(context).copy(background = Color.Black, surface = Color.Black)
+            UiTheme.followSystem -> dynamicLightColorScheme(context)
+            dark -> darkScheme
+            else -> lightScheme
+        }
+    MaterialTheme(colorScheme = scheme, content = content)
 }

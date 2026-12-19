@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="mc_title">Warna Material</string>
+    <string name="mc_summary">%1$s · %2$s</string>
+    <string name="mc_source">Warna sistem</string>
+    <string name="mc_wallpaper">Dari wallpaper</string>
+    <string name="mc_wallpaper_desc">Warna mengikuti wallpaper layar utama</string>
+    <string name="mc_custom">Warna pilihan</string>
+    <string name="mc_custom_desc">Satu warna untuk seluruh sistem: Setelan, notifikasi, aplikasi</string>
+    <string name="mc_pick">Warna</string>
+    <string name="mc_own">Warna kustom</string>
+    <string name="mc_own_desc">Geser, lalu lepas untuk menerapkan</string>
+    <string name="mc_hue">Rona</string>
+    <string name="mc_saturation">Kepekatan</string>
+    <string name="mc_style">Gaya palet</string>
+    <string name="mc_style_tonal">Tonal (bawaan)</string>
+    <string name="mc_style_vibrant">Cerah</string>
+    <string name="mc_style_expressive">Ekspresif</string>
+    <string name="mc_style_spritz">Lembut</string>
+    <string name="mc_style_rainbow">Pelangi</string>
+    <string name="mc_style_fruit_salad">Salad buah</string>
+    <string name="mc_style_mono">Monokrom</string>
+    <string name="mc_app">Tampilan Ingres Parts</string>
+    <string name="mc_app_system">Ikut warna sistem</string>
+    <string name="mc_app_system_desc">Material You, sama dengan warna di atas</string>
+    <string name="mc_app_green">Hijau Ingres</string>
+    <string name="mc_app_green_desc">Warna klasik Ingres Parts</string>
+</resources>

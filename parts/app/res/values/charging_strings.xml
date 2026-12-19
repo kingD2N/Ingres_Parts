@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Animasi charger (gaya dari ResurrectedRemix OS dan BlissRoms).
+-->
+<resources>
+    <string name="charge_anim_title">Charging animation</string>
+    <string name="charge_anim_intro">Plays once when the charger is plugged in, over the lock screen and apps. Skipped while a game is open. Styles from ResurrectedRemix OS.</string>
+    <string name="charge_anim_section_style">Style</string>
+    <string name="charge_anim_none">Off</string>
+    <string name="charge_anim_none_desc">No animation from Ingres Parts</string>
+    <string name="charge_anim_preview">Preview</string>
+    <string name="charge_anim_section_when">When plugged in</string>
+    <string name="charge_anim_wake">Turn on the screen</string>
+    <string name="charge_anim_wake_desc">If the screen is off when the charger is plugged in, turn it on to show the animation</string>
+
+    <string name="charge_anim_hyperos">HyperOS bubbles</string>
+    <string name="charge_anim_neon">Neon revival</string>
+    <string name="charge_anim_defib">Defibrillator</string>
+    <string name="charge_anim_pulse">Pulse ring</string>
+    <string name="charge_anim_lightning">Lightning</string>
+    <string name="charge_anim_oneui">One UI capsule</string>
+    <string name="charge_anim_originos">OriginOS orb</string>
+    <string name="charge_anim_supercharge">SuperCharge</string>
+    <string name="charge_anim_bliss_flash">Flash</string>
+    <string name="charge_anim_bliss_glow">Glow pulse</string>
+    <string name="charge_anim_bliss_battery">Battery fill</string>
+
+    <string name="charge_anim_src_rr">RR original</string>
+    <string name="charge_anim_src_xiaomi">Xiaomi style</string>
+    <string name="charge_anim_src_samsung">Samsung style</string>
+    <string name="charge_anim_src_vivo">vivo style</string>
+    <string name="charge_anim_src_huawei">Huawei style</string>
+    <string name="charge_anim_src_bliss">BlissRoms</string>
+
+    <string name="charge_anim_state_normal">Charging</string>
+    <string name="charge_anim_state_fast">Fast charging</string>
+    <string name="charge_anim_state_super">Super fast charging</string>
+    <string name="charge_anim_state_watts">%1$s · %2$d W</string>
+</resources>

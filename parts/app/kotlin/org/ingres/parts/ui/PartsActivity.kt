@@ -225,6 +225,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             BatteryHistoryScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_CHARGE_ANIM -> {
+            BackHandler { screen = SCREEN_MAIN }
+            ChargeAnimScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -237,6 +241,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenPicker = { screen = SCREEN_GAMES },
                 onOpenHistory = { screen = SCREEN_HISTORY },
                 onOpenReports = { screen = SCREEN_REPORTS },
+                onOpenChargeAnim = { screen = SCREEN_CHARGE_ANIM },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -259,6 +264,7 @@ private const val SCREEN_APP = "app"
 private const val SCREEN_PROFILE = "profile"
 private const val SCREEN_REPORTS = "reports"
 private const val SCREEN_CROSSHAIR = "crosshair"
+private const val SCREEN_CHARGE_ANIM = "charge_anim"
 
 // Kelompok halaman utama.
 private const val GROUP_BATTERY = "battery"
@@ -284,6 +290,7 @@ private fun MainScreen(
     onOpenReports: () -> Unit = {},
     profileCount: Int = 0,
     onOpenCrosshair: () -> Unit = {},
+    onOpenChargeAnim: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -577,6 +584,7 @@ private fun MainScreen(
                     }
                     HeatRows(controller, statusTick, showBypassStatus = !bypass)
                     ClickRow(stringResource(R.string.history_title), stringResource(R.string.history_link_desc), onOpenHistory)
+                    ClickRow(stringResource(R.string.charge_anim_title), chargeAnimName(prefs.chargeAnimStyle), onOpenChargeAnim)
                 }
             }
 

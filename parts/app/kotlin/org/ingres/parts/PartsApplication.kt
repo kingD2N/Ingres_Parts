@@ -46,6 +46,17 @@ class PartsApplication : Application() {
             }
         }
 
+    private val powerReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (!isReady) return
+                when (intent.action) {
+                    Intent.ACTION_POWER_CONNECTED -> parts.onPowerConnected()
+                    Intent.ACTION_POWER_DISCONNECTED -> parts.onPowerDisconnected()
+                }
+            }
+        }
+
     override fun onCreate() {
         super.onCreate()
         try {
@@ -65,6 +76,16 @@ class PartsApplication : Application() {
         hideDuplicates()
 
         registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED)
+        // Animasi charger: siaran colok/cabut (bukan ACTION_BATTERY_CHANGED, yang juga datang
+        // saat proses baru mulai sementara charger sudah terpasang).
+        registerReceiver(
+            powerReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
+            },
+            Context.RECEIVER_NOT_EXPORTED,
+        )
 
         val watcher =
             ForegroundWatcher(

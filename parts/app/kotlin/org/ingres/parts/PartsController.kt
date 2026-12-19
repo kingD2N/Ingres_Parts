@@ -51,6 +51,8 @@ class PartsController(private val ctx: Context) {
     private val report = GameReport(ctx, prefs, overlay)
     /** Banner gaya HyperOS (pengingat istirahat). */
     private val banner = GameBanner(ctx)
+    /** Animasi charger saat dicolok (gaya RROS). */
+    private val chargingAnim = ChargingAnimation(ctx)
 
     /** Paket di layar depan terakhir (untuk Bersihkan RAM). */
     var topPackage: String? = null
@@ -93,6 +95,8 @@ class PartsController(private val ctx: Context) {
         private set
 
     private var flatNonce = 0
+    /** Waktu (elapsedRealtime) input_suspend terakhir diubah; 0 = belum pernah. */
+    private var suspendChangedAt = 0L
     private var fccNonce = 0
 
     /** Penjaga bypass: memastikan FCC 0 benar-benar membuat baterai diam (lihat BypassGuard). */
@@ -154,6 +158,26 @@ class PartsController(private val ctx: Context) {
         if (tunings.isNotEmpty()) Thread { GameModeControl.applyAll(ctx, tunings) }.start()
         // HAL layar bisa menyetel ulang mode warna saat boot; tulis ulang Flat sekali lagi.
         if (prefs.flatMode) pushFlat("1")
+    }
+
+    /** Charger dicolok (ACTION_POWER_CONNECTED). Tidak diputar selama game (menutupi layar). */
+    fun onPowerConnected() {
+        if (gameActive) return
+        // Batas cas memutus input charger (input_suspend); saat diputus/disambung lagi charger
+        // bisa tampak dicabut lalu dicolok. Itu bukan colokan pengguna: jangan putar (dan jangan
+        // menyalakan layar, mis. tengah malam saat cas dilanjutkan).
+        val sinceSuspend = SystemClock.elapsedRealtime() - suspendChangedAt
+        if (written[SysNodes.PROP_INPUT_SUSPEND] == "1" || (suspendChangedAt != 0L && sinceSuspend < SUSPEND_QUIET_MS)) return
+        chargingAnim.onPowerConnected(prefs.chargeAnimStyle, prefs.chargeAnimWake)
+    }
+
+    fun onPowerDisconnected() {
+        chargingAnim.onPowerDisconnected()
+    }
+
+    /** Pratinjau animasi charger dari halaman pengaturan. */
+    fun previewChargingAnimation(style: String) {
+        chargingAnim.preview(style)
     }
 
     /** @param tempC suhu baterai (derajat C), NaN bila tidak ada */
@@ -248,6 +272,7 @@ class PartsController(private val ctx: Context) {
     }
 
     fun onScreenOff() {
+        chargingAnim.onScreenOff()
         history.onScreen(false)
         drain.onScreenOff()
         usage.sample()
@@ -636,7 +661,10 @@ class PartsController(private val ctx: Context) {
     private fun write(key: String, value: String, force: Boolean = false): Boolean {
         if (!force && written[key] == value) return true
         val ok = SysNodes.setProp(key, value)
-        if (ok) written[key] = value
+        if (ok) {
+            if (key == SysNodes.PROP_INPUT_SUSPEND && written[key] != value) suspendChangedAt = SystemClock.elapsedRealtime()
+            written[key] = value
+        }
         return ok
     }
 
@@ -644,5 +672,7 @@ class PartsController(private val ctx: Context) {
         const val TAG = "IngresParts"
         /** Jeda sebelum layanan aksesibilitas GameKeys dinyalakan lagi (gamekeyd mendaftarkan diri). */
         const val GAMEKEYS_START_MS = 1500L
+        /** Siaran colok dalam jeda ini setelah input_suspend diubah dianggap bukan dari pengguna. */
+        const val SUSPEND_QUIET_MS = 15_000L
     }
 }

@@ -23,6 +23,7 @@ import org.ingres.parts.logic.GameTuning
 import org.ingres.parts.logic.BreakReminder
 import org.ingres.parts.logic.GestureLock
 import org.ingres.parts.logic.ThermalProfile
+import org.ingres.parts.charging.ChargingStyles
 
 /**
  * Setelan Ingres Parts, disimpan di penyimpanan device-protected supaya terbaca sebelum
@@ -189,6 +190,16 @@ class PartsPrefs(context: Context) {
     var dolbyListenerGranted: Boolean
         get() = prefs.getBoolean(K_DOLBY_LISTENER, false)
         set(v) = prefs.edit().putBoolean(K_DOLBY_LISTENER, v).apply()
+
+    /** Animasi charger saat dicolok (charging.ChargingStyles), bawaan: tidak ada. */
+    var chargeAnimStyle: String
+        get() = ChargingStyles.normalize(prefs.getString(K_CHARGE_ANIM, ChargingStyles.NONE))
+        set(v) = prefs.edit().putString(K_CHARGE_ANIM, ChargingStyles.normalize(v)).apply()
+
+    /** Layar dinyalakan untuk animasi charger bila charger dicolok saat layar mati. */
+    var chargeAnimWake: Boolean
+        get() = prefs.getBoolean(K_CHARGE_ANIM_WAKE, true)
+        set(v) = prefs.edit().putBoolean(K_CHARGE_ANIM_WAKE, v).apply()
 
     /** Game Toolbox: tab di tepi layar saat game dibuka. */
     var toolboxEnabled: Boolean
@@ -456,6 +467,8 @@ class PartsPrefs(context: Context) {
         const val K_TRIGGER_APP = "trigger_app_"
         const val K_TOOLBOX = "toolbox"
         const val K_A11Y_ALWAYS = "a11y_always"
+        const val K_CHARGE_ANIM = "charge_anim_style"
+        const val K_CHARGE_ANIM_WAKE = "charge_anim_wake"
         const val K_A11Y_LAST = "a11y_last_set"
         const val K_DOLBY_LISTENER = "dolby_listener_granted"
         const val K_TOOLBOX_SIDE = "toolbox_side"

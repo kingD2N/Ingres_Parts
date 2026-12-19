@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="charge_anim_title">Animasi charger</string>
+    <string name="charge_anim_intro">Diputar sekali saat charger dicolok, di atas layar kunci dan aplikasi. Dilewati selama game terbuka. Gaya dari ResurrectedRemix OS.</string>
+    <string name="charge_anim_section_style">Gaya</string>
+    <string name="charge_anim_none">Mati</string>
+    <string name="charge_anim_none_desc">Tanpa animasi dari Ingres Parts</string>
+    <string name="charge_anim_preview">Pratinjau</string>
+    <string name="charge_anim_section_when">Saat dicolok</string>
+    <string name="charge_anim_wake">Nyalakan layar</string>
+    <string name="charge_anim_wake_desc">Bila layar mati saat charger dicolok, layar dinyalakan untuk menampilkan animasi</string>
+
+    <string name="charge_anim_hyperos">Gelembung HyperOS</string>
+    <string name="charge_anim_neon">Kebangkitan neon</string>
+    <string name="charge_anim_defib">Defibrilator</string>
+    <string name="charge_anim_pulse">Cincin denyut</string>
+    <string name="charge_anim_lightning">Petir</string>
+    <string name="charge_anim_oneui">Kapsul One UI</string>
+    <string name="charge_anim_originos">Bola OriginOS</string>
+    <string name="charge_anim_supercharge">SuperCharge</string>
+    <string name="charge_anim_bliss_flash">Lampu kilat</string>
+    <string name="charge_anim_bliss_glow">Denyut cahaya</string>
+    <string name="charge_anim_bliss_battery">Isi baterai</string>
+
+    <string name="charge_anim_src_rr">Asli RR</string>
+    <string name="charge_anim_src_xiaomi">Gaya Xiaomi</string>
+    <string name="charge_anim_src_samsung">Gaya Samsung</string>
+    <string name="charge_anim_src_vivo">Gaya vivo</string>
+    <string name="charge_anim_src_huawei">Gaya Huawei</string>
+    <string name="charge_anim_src_bliss">BlissRoms</string>
+
+    <string name="charge_anim_state_normal">Mengisi daya</string>
+    <string name="charge_anim_state_fast">Pengisian cepat</string>
+    <string name="charge_anim_state_super">Pengisian super cepat</string>
+    <string name="charge_anim_state_watts">%1$s · %2$d W</string>
+</resources>

@@ -309,6 +309,7 @@ internal fun BackupReportSection(controller: PartsController) {
                     status = context.getString(R.string.restore_failed)
                 } else {
                     controller.applyAll()
+                    controller.applyCacheSchedule()
                     (context as? Activity)?.recreate()
                 }
             }

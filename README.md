@@ -13,7 +13,7 @@ Dibuat oleh [kingD2N](https://github.com/kingD2N). Diuji di Evolution X (Android
 
 Halaman utama berisi ringkasan (status baterai, suhu, arus, profil thermal) dan tujuh kelompok:
 **Baterai**, **Performa & thermal**, **Mode game**, **Tombol bahu**, **Layar & sentuhan**, **Alat**
-(speaker, cadangan, laporan bug), dan **Fitur lain** (hanya tampil bila ada aplikasinya). Tiap
+(pembersih cache, Reset Dolby, speaker, cadangan, laporan bug), dan **Fitur lain** (hanya tampil bila ada aplikasinya). Tiap
 kelompok halaman sendiri; tombol kembali menuju daftar kelompok.
 
 | Fitur | Node | Keterangan |
@@ -49,6 +49,8 @@ kelompok halaman sendiri; tombol kembali menuju daftar kelompok.
 | Laporkan bug | `Download/IngresParts/*.zip` | info ROM, setelan, baterai, getprop, logcat (izin READ_LOGS) |
 | Mode warna Flat | `disp-DSI-0/disp_param` = `6 1` | ditulis ulang saat layar menyala (panel ingres tidak mendukung DC dimming) |
 | Pembersih speaker | speaker bawaan | nada 165 Hz 30 detik, volume dikembalikan sesudahnya |
+| Pembersih cache aplikasi | `StorageStatsManager` (izin `PACKAGE_USAGE_STATS`), `PackageManager.deleteApplicationCacheFiles` (izin `INTERNAL_DELETE_CACHE_FILES`, signature: tanpa izin ini Android 16/17 diam-diam mengabaikan hapus cache) | Alat → Pembersih cache aplikasi: total cache, daftar aplikasi terbesar dulu (ketuk = bersihkan aplikasi itu saja), Bersihkan semua (aplikasi yang sedang dipakai dilewati: terlihat, musik, panggilan, layanan latar depan). Jadwal otomatis Mati (bawaan) / Harian / Mingguan lewat JobScheduler: hanya saat HP diam, dicas, dan baterai tidak lemah, thread prioritas latar, berhenti begitu HP dipakai lagi; cache < 1 MB dilewati; hasil terakhir tampil di Alat. Data, login, dan unduhan aplikasi tidak tersentuh; `CacheClean` |
+| Reset Dolby (audio spasial) | data aplikasi Dolby (`clearApplicationUserData`, izin `CLEAR_APP_USER_DATA`) + `sys.ingres.parts.dolby_reset` → `stop dms-hal-2-0`, hapus `/data/vendor/dolby/dax_sqlite3.db`, `start dms-hal-2-0`, `restart audioserver` | Alat → Reset Dolby, dengan konfirmasi; tampil bila aplikasi Dolby (`org.lunaris.dolby`) ada. Obat tanpa suara/HP lag karena DMS crash terus (database Dolby lain, mis. dirty flash dari Dolby Ghosuto ke Dolby ROM A17) dan audio spasial bermasalah; setelan Dolby kembali ke bawaan, akses notifikasi Dolby dan entri Setelan dirapikan lagi |
 | CPU/GPU per Aplikasi | `cpufreq/policy0,4,7`, `kgsl-3d0/devfreq` | profil frekuensi CPU/GPU dan governor per aplikasi (lihat di bawah) |
 | Fitur lain | LED, Dolby | pintasan, hanya yang terpasang |
 
@@ -176,6 +178,8 @@ menyembunyikan entri ganda itu supaya semua fitur ada di satu menu. IngresPerf d
 
 ```sh
 getprop | grep -e ingres.parts -e ingres.perf
+dumpsys jobscheduler org.ingres.parts | grep -A3 "JOB #"   # jadwal pembersih cache
+ls -la /data/vendor/dolby; pidof audioserver                # sesudah Reset Dolby
 cat /sys/devices/virtual/thermal/thermal_message/sconfig
 cat /sys/class/qcom-battery/night_charging /sys/class/qcom-battery/input_suspend
 dmesg | grep "report rate switch" | tail -2      # 480HZ / 240HZ

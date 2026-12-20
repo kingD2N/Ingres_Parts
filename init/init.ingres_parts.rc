@@ -46,3 +46,17 @@ on property:sys.ingres.parts.gamekeys=1
 # Dipicu flat_apply supaya bisa ditulis ulang dengan nilai yang sama (setelah layar menyala).
 on property:sys.ingres.parts.flat_apply=*
     write /sys/devices/virtual/mi_display/disp_feature/disp-DSI-0/disp_param "6 ${sys.ingres.parts.flat}"
+
+# Reset Dolby (Alat > Reset Dolby), setelah app menghapus data aplikasi Dolby. Database layanan
+# Dolby (DMS) yang tidak cocok membuat DMS crash, HAL audio ikut berhenti, audioserver restart
+# terus: tanpa suara dan HP lag (20/12/2026). DMS dihentikan, databasenya dibuang (DMS membuat ulang
+# dari dax-default.xml), DMS dinyalakan lagi, lalu audioserver dimulai ulang. Nama layanan DMS sama
+# di Dolby Ghosuto dan Gurinbone; ROM tanpa Dolby hanya memulai ulang audioserver. Dipicu nonce.
+on property:sys.ingres.parts.dolby_reset=*
+    stop dms-hal-2-0
+    rm /data/vendor/dolby/dax_sqlite3.db
+    rm /data/vendor/dolby/dax_sqlite3.db-journal
+    rm /data/vendor/dolby/dax_sqlite3.db-wal
+    rm /data/vendor/dolby/dax_sqlite3.db-shm
+    start dms-hal-2-0
+    restart audioserver

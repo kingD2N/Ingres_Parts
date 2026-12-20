@@ -243,6 +243,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             ScreenOffAnimScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_CLEANER -> {
+            BackHandler { screen = SCREEN_MAIN }
+            CleanerScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -258,6 +262,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenChargeAnim = { screen = SCREEN_CHARGE_ANIM },
                 onOpenMaterialColor = { screen = SCREEN_MATERIAL },
                 onOpenScreenOff = { screen = SCREEN_SCREEN_OFF },
+                onOpenCleaner = { screen = SCREEN_CLEANER },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -283,6 +288,7 @@ private const val SCREEN_CROSSHAIR = "crosshair"
 private const val SCREEN_CHARGE_ANIM = "charge_anim"
 private const val SCREEN_MATERIAL = "material_color"
 private const val SCREEN_SCREEN_OFF = "screen_off_anim"
+private const val SCREEN_CLEANER = "cleaner"
 
 // Kelompok halaman utama.
 private const val GROUP_BATTERY = "battery"
@@ -311,6 +317,7 @@ private fun MainScreen(
     onOpenChargeAnim: () -> Unit = {},
     onOpenMaterialColor: () -> Unit = {},
     onOpenScreenOff: () -> Unit = {},
+    onOpenCleaner: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -727,6 +734,8 @@ private fun MainScreen(
                     }
                 }
             }
+
+            if (group == GROUP_TOOLS) item { CleanerSection(controller, onOpenCleaner) }
 
             if (group == GROUP_TOOLS) item {
                 Section(stringResource(R.string.section_speaker)) {

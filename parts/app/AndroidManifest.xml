@@ -52,6 +52,13 @@
     <uses-permission android:name="android.permission.GRANT_RUNTIME_PERMISSIONS" />
     <!-- Pemakaian daya per aplikasi selama layar mati (BatteryUsageStats). -->
     <uses-permission android:name="android.permission.BATTERY_STATS" />
+    <!-- Pembersih cache (Alat): ukuran cache per aplikasi (StorageStatsManager) dan menghapusnya.
+         INTERNAL_DELETE_CACHE_FILES (signature, app platform): Android 16/17 diam-diam mengabaikan
+         hapus cache dari pemegang DELETE_CACHE_FILES saja. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.INTERNAL_DELETE_CACHE_FILES" />
+    <!-- Reset Dolby (Alat): hapus data aplikasi Dolby seperti "pm clear" (signature|installer). -->
+    <uses-permission android:name="android.permission.CLEAR_APP_USER_DATA" />
 
     <application
         android:name=".PartsApplication"
@@ -103,6 +110,12 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/ingres_accessibility" />
         </service>
+
+        <!-- Pembersih cache otomatis (JobScheduler: HP diam, dicas, baterai tidak lemah). -->
+        <service
+            android:name=".CacheCleanJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver
             android:name=".BootCompletedReceiver"

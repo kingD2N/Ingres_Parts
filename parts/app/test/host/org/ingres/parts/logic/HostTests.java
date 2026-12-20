@@ -47,6 +47,7 @@ public class HostTests {
         tempWarning();
         drainReport();
         chargeNotice();
+        cacheClean();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -395,6 +396,27 @@ public class HostTests {
         check(n.update(true, true, false, 30, 100, false, false, 1000) == C && n.startLevel() == 30, "cn: level datang");
         check(n.update(false, true, false, 30, 100, false, false, 2000) == N && !n.active(), "cn: dimatikan");
         check(n.update(true, true, false, 31, 100, false, false, 3000) == C && n.startLevel() == 31, "cn: dinyalakan lagi");
+    }
+
+    private static void cacheClean() {
+        check(CacheClean.normalize(null).equals(CacheClean.OFF), "cache: null = mati");
+        check(CacheClean.normalize("weekly").equals(CacheClean.WEEKLY), "cache: mingguan dikenali");
+        check(CacheClean.normalize("hourly").equals(CacheClean.OFF), "cache: nilai asing = mati");
+        check(CacheClean.intervalMs(CacheClean.OFF) == 0, "cache: mati tanpa job");
+        check(CacheClean.intervalMs(CacheClean.DAILY) == CacheClean.DAY_MS, "cache: harian 24 jam");
+        check(CacheClean.intervalMs(CacheClean.WEEKLY) == 7 * CacheClean.DAY_MS, "cache: mingguan 7 hari");
+        check(CacheClean.flexMs(CacheClean.DAILY) == CacheClean.DAY_MS / 2, "cache: kelonggaran setengah periode");
+        // JobScheduler: kelonggaran minimal 5 menit dan tidak melebihi periode.
+        for (String k : CacheClean.SCHEDULES) {
+            long iv = CacheClean.intervalMs(k);
+            if (iv > 0) check(CacheClean.flexMs(k) >= 5 * 60 * 1000 && CacheClean.flexMs(k) <= iv, "cache: kelonggaran sah " + k);
+        }
+        check(!CacheClean.shouldClean(50L << 20, true, false), "cache: aplikasi dipakai dilewati");
+        check(!CacheClean.shouldClean(0, false, false), "cache: kosong dilewati");
+        check(CacheClean.shouldClean(100, false, false), "cache: manual walau kecil");
+        check(!CacheClean.shouldClean(100, false, true), "cache: otomatis lewati yang kecil");
+        check(CacheClean.shouldClean(CacheClean.AUTO_MIN_BYTES, false, true), "cache: otomatis mulai 1 MiB");
+        check(!CacheClean.shouldClean(5L << 20, true, true), "cache: otomatis tidak sentuh yang dipakai");
     }
 
     private static void drainReport() {

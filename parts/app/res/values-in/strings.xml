@@ -262,7 +262,7 @@
     <string name="group_display">Layar &amp; sentuhan</string>
     <string name="group_display_desc">Mode warna, Flat, sentuhan 480 Hz</string>
     <string name="group_tools">Alat</string>
-    <string name="group_tools_desc">Speaker, cadangan, laporan bug</string>
+    <string name="group_tools_desc">Cache, Dolby, speaker, cadangan, laporan bug</string>
     <string name="group_more">Fitur lain</string>
     <!-- Halaman utama gaya dasbor -->
     <string name="dash_subtitle">Android %1$s · %2$s</string>
@@ -416,4 +416,37 @@
     <string name="toolbox_bypass_wait">menunggu</string>
     <string name="toolbox_bypass_toast_on">Bypass menyala: saat dicolok, HP memakai daya charger dan baterai tidak dicas</string>
     <string name="toolbox_bypass_toast_off">Bypass mati: baterai dicas seperti biasa</string>
+
+    <!-- Alat: pembersih cache dan Reset Dolby -->
+    <string name="section_cleaner">Pembersih</string>
+    <string name="cache_title">Pembersih cache aplikasi</string>
+    <string name="cache_summary_off">Hapus cache aplikasi. Otomatis: mati</string>
+    <string name="cache_summary_on">Otomatis: %1$s</string>
+    <string name="cache_last">Otomatis terakhir: %1$s, %2$s dari %3$d aplikasi</string>
+    <string name="cache_intro">Cache adalah data sementara yang dibuat ulang aplikasi bila perlu. Menghapusnya mengosongkan penyimpanan; data aplikasi, login, dan unduhan tetap aman. Bersihkan semua melewati aplikasi yang sedang dipakai (di layar, musik, panggilan). Ketuk satu aplikasi untuk membersihkan aplikasi itu saja.</string>
+    <string name="cache_section_total">Cache</string>
+    <string name="cache_scanning">Memindai aplikasi…</string>
+    <string name="cache_none">Tidak ada cache aplikasi</string>
+    <string name="cache_total">%1$s di %2$d aplikasi</string>
+    <string name="cache_clear_all">Bersihkan semua</string>
+    <string name="cache_cleaning">Membersihkan…</string>
+    <string name="cache_done">Dibersihkan %1$s dari %2$d aplikasi</string>
+    <string name="cache_section_auto">Jadwal otomatis</string>
+    <string name="cache_auto_off">Mati</string>
+    <string name="cache_auto_daily">Harian</string>
+    <string name="cache_auto_weekly">Mingguan</string>
+    <string name="cache_auto_desc">Hanya berjalan saat HP tidak dipakai, sedang dicas, dan baterai tidak lemah, lalu berhenti begitu HP dipakai lagi. Cache di bawah 1 MB dan aplikasi yang sedang dipakai dilewati.</string>
+    <string name="cache_section_apps">Aplikasi</string>
+    <string name="cache_show_all">Tampilkan semua (%1$d)</string>
+    <string name="cache_app_cleared">%1$s: cache dibersihkan</string>
+    <string name="cache_app_failed">%1$s: gagal membersihkan cache</string>
+    <string name="dolby_reset_title">Reset Dolby (audio spasial)</string>
+    <string name="dolby_reset_desc">Perbaiki tanpa suara, HP lag, atau audio spasial bermasalah karena Dolby. Setelan Dolby kembali ke bawaan.</string>
+    <string name="dolby_reset_confirm_title">Reset Dolby?</string>
+    <string name="dolby_reset_confirm_text">Setelan aplikasi Dolby dan database layanan Dolby dihapus, lalu audio dimulai ulang. Suara berhenti beberapa detik dan setelan Dolby kembali ke bawaan.</string>
+    <string name="dolby_reset_action">Reset</string>
+    <string name="dolby_reset_busy">Mereset Dolby…</string>
+    <string name="dolby_reset_done">Selesai. Audio sudah dimulai ulang, coba putar musik.</string>
+    <string name="dolby_reset_failed">Sebagian gagal. Bila suara tetap hilang, buat laporan bug.</string>
+    <string name="cancel">Batal</string>
 </resources>

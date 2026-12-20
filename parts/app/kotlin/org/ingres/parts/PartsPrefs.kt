@@ -8,6 +8,7 @@ package org.ingres.parts
 import android.content.Context
 import android.content.SharedPreferences
 import org.ingres.parts.logic.TempWarning
+import org.ingres.parts.logic.CacheClean
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
@@ -81,6 +82,27 @@ class PartsPrefs(context: Context) {
     var chargeNotifEnabled: Boolean
         get() = prefs.getBoolean(K_CHARGE_NOTIF, true)
         set(v) = prefs.edit().putBoolean(K_CHARGE_NOTIF, v).apply()
+
+    /** Jadwal pembersih cache otomatis (CacheClean: off, daily, weekly). Bawaan mati. */
+    var cacheSchedule: String
+        get() = CacheClean.normalize(prefs.getString(K_CACHE_SCHEDULE, CacheClean.OFF))
+        set(v) = prefs.edit().putString(K_CACHE_SCHEDULE, CacheClean.normalize(v)).apply()
+
+    /** Hasil pembersih cache otomatis terakhir (waktu ms, 0 = belum pernah). Tidak ikut cadangan. */
+    val cacheAutoLast: Long
+        get() = prefs.getLong(K_CACHE_AUTO_LAST, 0L)
+    val cacheAutoApps: Int
+        get() = prefs.getInt(K_CACHE_AUTO_APPS, 0)
+    val cacheAutoBytes: Long
+        get() = prefs.getLong(K_CACHE_AUTO_BYTES, 0L)
+
+    fun recordCacheAuto(timeMs: Long, apps: Int, bytes: Long) {
+        prefs.edit()
+            .putLong(K_CACHE_AUTO_LAST, timeMs)
+            .putInt(K_CACHE_AUTO_APPS, apps)
+            .putLong(K_CACHE_AUTO_BYTES, bytes)
+            .apply()
+    }
 
     /** Notifikasi saat baterai boros selama layar mati (DrainReport). */
     var drainAlertEnabled: Boolean
@@ -440,6 +462,7 @@ class PartsPrefs(context: Context) {
                 "temp_warn" to 'b',
                 "temp_warn_temp" to 'i',
                 "charge_notif" to 'b',
+                "cache_schedule" to 's',
                 "drain_alert" to 'b',
                 "power_limit" to 'b',
                 "power_limit_watts" to 'i',
@@ -488,6 +511,10 @@ class PartsPrefs(context: Context) {
         const val K_TEMP_WARN = "temp_warn"
         const val K_TEMP_WARN_TEMP = "temp_warn_temp"
         const val K_CHARGE_NOTIF = "charge_notif"
+        const val K_CACHE_SCHEDULE = "cache_schedule"
+        const val K_CACHE_AUTO_LAST = "cache_auto_last"
+        const val K_CACHE_AUTO_APPS = "cache_auto_apps"
+        const val K_CACHE_AUTO_BYTES = "cache_auto_bytes"
         const val K_DRAIN_ALERT = "drain_alert"
         const val K_DRAIN_SESSIONS = "drain_sessions"
         const val K_POWER_LIMIT = "power_limit"

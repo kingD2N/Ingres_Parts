@@ -150,6 +150,12 @@ class PartsController(private val ctx: Context) {
         Notifier.ensure(ctx)
         applyAll()
         applyRomAnimations()
+        applyCacheSchedule()
+    }
+
+    /** Job pembersih cache otomatis mengikuti jadwal (Alat > Pembersih cache). Idempoten. */
+    fun applyCacheSchedule() {
+        CacheCleaner.applySchedule(ctx, prefs.cacheSchedule)
     }
 
     fun onBootCompleted() {

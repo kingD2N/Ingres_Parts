@@ -26,6 +26,8 @@ object EntryPoints {
             Feature("org.lineageos.leds", "org.lineageos.leds.MainActivity", R.string.link_leds),
             Feature("org.ingres.perf", "org.ingres.perf.ui.PerfActivity", R.string.link_perf),
             Feature("org.lunaris.dolby", "org.lunaris.dolby.ui.DolbyActivity", R.string.link_dolby),
+            // ROM tanpa Dolby (Lunaris A16): ikon JamesDSP di layar aplikasi dibuang saat build.
+            Feature(JamesDspPreset.PKG, "me.timschneeberger.rootlessjamesdsp.activity.MainActivity", R.string.link_jamesdsp),
         )
 
     private val DUPLICATES =

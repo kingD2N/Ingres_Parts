@@ -51,7 +51,7 @@ kelompok halaman sendiri; tombol kembali menuju daftar kelompok.
 | Pembersih speaker | speaker bawaan | nada 165 Hz 30 detik, volume dikembalikan sesudahnya |
 | Pembersih cache aplikasi | `StorageStatsManager` (izin `PACKAGE_USAGE_STATS`), `PackageManager.deleteApplicationCacheFiles` (izin `INTERNAL_DELETE_CACHE_FILES`, signature: tanpa izin ini Android 16/17 diam-diam mengabaikan hapus cache) | Alat → Pembersih cache aplikasi: total cache, daftar aplikasi terbesar dulu (ketuk = bersihkan aplikasi itu saja), Bersihkan semua (aplikasi yang sedang dipakai dilewati: terlihat, musik, panggilan, layanan latar depan). Jadwal otomatis Mati (bawaan) / Harian / Mingguan lewat JobScheduler: hanya saat HP diam, dicas, dan baterai tidak lemah, thread prioritas latar, berhenti begitu HP dipakai lagi; cache < 1 MB dilewati; hasil terakhir tampil di Alat. Data, login, dan unduhan aplikasi tidak tersentuh; `CacheClean` |
 | CPU/GPU per Aplikasi | `cpufreq/policy0,4,7`, `kgsl-3d0/devfreq` | profil frekuensi CPU/GPU dan governor per aplikasi (lihat di bawah) |
-| Fitur lain | LED, Dolby | pintasan, hanya yang terpasang |
+| Fitur lain | LED, Dolby, JamesDSP, preset suara ingres | pintasan, hanya yang terpasang |
 
 Bahasa: Indonesia dan Inggris (mengikuti bahasa HP).
 
@@ -161,6 +161,13 @@ Menu **Fitur lain** membuka aplikasi ini bila terpasang:
 - LED: `org.lineageos.leds/.MainActivity`
 - CPU/GPU per Aplikasi: `org.ingres.perf/.ui.PerfActivity` (repo ini)
 - Dolby: `org.lunaris.dolby/.ui.DolbyActivity`
+- JamesDSP: `james.dsp/me.timschneeberger.rootlessjamesdsp.activity.MainActivity` (ROM tanpa Dolby,
+  mis. Lunaris A16; ikon peluncurnya dibuang saat build ROM)
+
+**Pasang preset suara ingres** tampil bila JamesDSP terpasang dan ROM memasang
+`/product/etc/jamesdsp/ingres-preset.tar`. Preset dibuka di JamesDSP lewat `JamesDspPresetProvider`
+(tidak diekspor, izin baca diberikan lewat intent); pilih "Import and activate". JamesDSP tidak punya
+cara mengatur nilai bawaan dari luar, jadi preset dipasang sekali dengan satu ketukan ini.
 
 Bila aplikasi itu memindahkan ikon peluncur / entri Setelannya ke activity-alias bernama
 `LauncherEntry` / `SettingsEntry` (lihat `parts/app/kotlin/org/ingres/parts/EntryPoints.kt`), Ingres Parts

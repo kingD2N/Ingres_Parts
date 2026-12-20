@@ -115,6 +115,13 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- Preset suara ingres untuk JamesDSP (Fitur lain > Pasang preset suara ingres). -->
+        <provider
+            android:name=".JamesDspPresetProvider"
+            android:authorities="org.ingres.parts.jamesdsp"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <receiver
             android:name=".BootCompletedReceiver"
             android:exported="false">

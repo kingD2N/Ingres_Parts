@@ -8,6 +8,7 @@ package org.ingres.parts.ui
 import android.os.BatteryManager
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.key
 import androidx.compose.ui.res.painterResource
@@ -83,6 +84,7 @@ import kotlinx.coroutines.withContext
 import org.ingres.parts.Notifier
 import org.ingres.parts.BatteryReader
 import org.ingres.parts.EntryPoints
+import org.ingres.parts.JamesDspPreset
 import org.ingres.parts.PartsApplication
 import org.ingres.parts.PartsController
 import org.ingres.parts.MaterialColor
@@ -767,6 +769,13 @@ private fun MainScreen(
                                 } catch (e: Exception) {
                                     Log.w(TAG, "Gagal membuka ${feature.pkg}", e)
                                 }
+                            }
+                        }
+                    }
+                    if (remember { JamesDspPreset.available(context) }) {
+                        ClickRow(stringResource(R.string.jdsp_preset), stringResource(R.string.jdsp_preset_desc)) {
+                            if (!JamesDspPreset.open(context)) {
+                                Toast.makeText(context, R.string.jdsp_preset_fail, Toast.LENGTH_SHORT).show()
                             }
                         }
                     }

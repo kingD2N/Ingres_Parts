@@ -32,6 +32,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.ingres.parts.logic.BypassGuard
 import org.ingres.parts.logic.Readings
 import org.ingres.parts.logic.ThermalProfile
 import org.ingres.parts.logic.ToolboxPosition
@@ -356,6 +357,15 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             controller.toggleGameTouch()
             refresh()
         }
+        // Bypass cas: sakelar utama Bypass charging (sama dengan halaman Baterai dan tombol cepat dasbor).
+        tiles += tile(R.drawable.ic_qt_bypass, R.string.toolbox_tile_bypass, prefs.bypassEnabled, bypassLabel()) {
+            prefs.bypassEnabled = !prefs.bypassEnabled
+            val msg = if (prefs.bypassEnabled) R.string.toolbox_bypass_toast_on else R.string.toolbox_bypass_toast_off
+            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+            changed()
+            // Penjaga bypass mengukur arus beberapa detik dulu (dicek -> aktif): perbarui statusnya.
+            main.postDelayed({ if (panel != null) refresh() }, BYPASS_REFRESH_MS)
+        }
         val tuning = controller.gameTuning
         val supported = controller.gameTuningSupported
         tiles += tile(R.drawable.ic_tb_resolution, R.string.toolbox_tile_res, tuning.res != 100, "${tuning.res}%", enabled = supported) {
@@ -371,6 +381,21 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         tiles += tile(R.drawable.ic_tb_clean, R.string.toolbox_tile_clean, false, null) { cleanRam() }
         tiles += tile(R.drawable.ic_tb_screenshot, R.string.toolbox_screenshot, false, null) { screenshot() }
         return tiles
+    }
+
+    /** Status bypass di bawah ubinnya; null bila bypass (juga bypass karena panas) tidak dipakai. */
+    private fun bypassLabel(): String? {
+        if (!controller.prefs.bypassEnabled && !controller.hotBypassActive) return null
+        if (!controller.plugged) return ctx.getString(R.string.toolbox_bypass_no_charger)
+        return ctx.getString(
+            when (controller.bypassGuard.state()) {
+                BypassGuard.ACTIVE -> if (controller.hotBypassActive) R.string.toolbox_bypass_hot else R.string.toolbox_bypass_on
+                BypassGuard.CHECKING -> R.string.toolbox_bypass_checking
+                BypassGuard.NO_EFFECT, BypassGuard.WEAK_CHARGER -> R.string.toolbox_bypass_no_effect
+                BypassGuard.LOW_BATTERY -> R.string.toolbox_bypass_low
+                else -> R.string.toolbox_bypass_wait
+            },
+        )
     }
 
     private fun changed() {
@@ -657,6 +682,8 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private companion object {
         const val TAG = "IngresParts"
         const val STATS_MS = 1000L
+        /** Jeda sebelum status bypass diperbarui setelah ubinnya diketuk. */
+        const val BYPASS_REFRESH_MS = 6000L
         /** Lebar satu ubin (dp) dan jumlah kolom ubin alat. */
         const val TILE_W = 72
         const val TOOL_COLS = 4

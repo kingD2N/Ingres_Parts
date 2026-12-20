@@ -407,4 +407,14 @@
     <string name="charge_done_resume">Charging resumes at %1$d%%.</string>
     <string name="charge_notif_setting_title">Charging notification</string>
     <string name="charge_notif_setting_desc">While charging: percentage, time to full, power and temperature. A Charging complete alert when full or at the charge limit</string>
+    <string name="toolbox_tile_bypass">Bypass charging</string>
+    <string name="toolbox_bypass_on">active</string>
+    <string name="toolbox_bypass_hot">hot, active</string>
+    <string name="toolbox_bypass_checking">checking</string>
+    <string name="toolbox_bypass_no_charger">no charger</string>
+    <string name="toolbox_bypass_no_effect">no effect</string>
+    <string name="toolbox_bypass_low">battery low</string>
+    <string name="toolbox_bypass_wait">waiting</string>
+    <string name="toolbox_bypass_toast_on">Bypass on: while plugged in, the phone runs on charger power and the battery is not charged</string>
+    <string name="toolbox_bypass_toast_off">Bypass off: the battery charges as usual</string>
 </resources>

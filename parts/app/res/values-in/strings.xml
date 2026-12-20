@@ -406,4 +406,14 @@
     <string name="charge_done_resume">Cas lanjut lagi di %1$d%%.</string>
     <string name="charge_notif_setting_title">Notifikasi pengisian</string>
     <string name="charge_notif_setting_desc">Saat dicas: persen, perkiraan waktu penuh, daya dan suhu. Notifikasi Cas selesai saat penuh atau mencapai batas cas</string>
+    <string name="toolbox_tile_bypass">Bypass cas</string>
+    <string name="toolbox_bypass_on">aktif</string>
+    <string name="toolbox_bypass_hot">panas, aktif</string>
+    <string name="toolbox_bypass_checking">dicek</string>
+    <string name="toolbox_bypass_no_charger">tanpa charger</string>
+    <string name="toolbox_bypass_no_effect">tak berefek</string>
+    <string name="toolbox_bypass_low">baterai rendah</string>
+    <string name="toolbox_bypass_wait">menunggu</string>
+    <string name="toolbox_bypass_toast_on">Bypass menyala: saat dicolok, HP memakai daya charger dan baterai tidak dicas</string>
+    <string name="toolbox_bypass_toast_off">Bypass mati: baterai dicas seperti biasa</string>
 </resources>

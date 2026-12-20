@@ -53,6 +53,8 @@ class PartsController(private val ctx: Context) {
     private val banner = GameBanner(ctx)
     /** Animasi charger saat dicolok (gaya RROS). */
     private val chargingAnim = ChargingAnimation(ctx)
+    /** Notifikasi pengisian (gaya RROS): persen, perkiraan waktu penuh, lalu Cas selesai. */
+    private val chargeNotifier = ChargeNotifier(ctx, battery)
 
     /** Paket di layar depan terakhir (untuk Bersihkan RAM). */
     var topPackage: String? = null
@@ -102,6 +104,7 @@ class PartsController(private val ctx: Context) {
     /** Penjaga bypass: memastikan FCC 0 benar-benar membuat baterai diam (lihat BypassGuard). */
     val bypassGuard = BypassGuard()
     private val bypassTick = Runnable { onBypassTick() }
+    private val chargeNoticeTick = Runnable { updateChargeNotice() }
     private val hotBypass = HotBypass()
     private val tempWarning = TempWarning()
 
@@ -542,6 +545,47 @@ class PartsController(private val ctx: Context) {
         applyFcc(fcc)
         write(SysNodes.PROP_INPUT_SUSPEND, if (next.suspendInput) "1" else "0")
         scheduleBypassTick()
+        updateChargeNotice()
+    }
+
+    /** Teks keadaan cas sekarang (halaman Baterai, dasbor, dan notifikasi pengisian). */
+    fun chargeStatusRes(): Int {
+        val c = charge
+        return when {
+            c.bypass && hotBypassActive -> R.string.status_bypass_hot
+            c.bypass -> R.string.status_bypass
+            c.suspendInput -> R.string.status_held
+            plugged && coolLevel == CoolCharge.VERY_HOT -> R.string.status_cool_very_hot
+            plugged && coolLevel == CoolCharge.HOT -> R.string.status_cool
+            plugged && prefs.powerLimitEnabled -> R.string.status_power_limited
+            plugged -> R.string.status_charging
+            else -> R.string.status_unplugged
+        }
+    }
+
+    /**
+     * Notifikasi pengisian: dihitung ulang tiap status cas berubah (applyCharge) dan tiap
+     * CHARGE_NOTICE_TICK_MS selama dicolok, supaya perkiraan waktu tetap baru walau persen belum naik.
+     */
+    private fun updateChargeNotice() {
+        val now = SystemClock.elapsedRealtime()
+        val transientUnplug = suspendChangedAt != 0L && now - suspendChangedAt < SUSPEND_QUIET_MS
+        chargeNotifier.update(
+            prefs.chargeNotifEnabled,
+            plugged,
+            transientUnplug,
+            batteryLevel,
+            prefs.chargeMode,
+            prefs.chargeLimit,
+            charge.suspendInput,
+            charge.bypass,
+            chargeStatusRes(),
+        )
+        if (!chargeNotifier.active) {
+            handler.removeCallbacks(chargeNoticeTick)
+        } else if (!handler.hasCallbacks(chargeNoticeTick)) {
+            handler.postDelayed(chargeNoticeTick, CHARGE_NOTICE_TICK_MS)
+        }
     }
 
     /** Jadwal sampel tetap tiap TICK_MS: peristiwa baterai yang sering tidak boleh menundanya terus. */
@@ -700,5 +744,7 @@ class PartsController(private val ctx: Context) {
         const val GAMEKEYS_START_MS = 1500L
         /** Siaran colok dalam jeda ini setelah input_suspend diubah dianggap bukan dari pengguna. */
         const val SUSPEND_QUIET_MS = 15_000L
+        /** Notifikasi pengisian diperbarui paling lambat tiap ini selama dicolok. */
+        const val CHARGE_NOTICE_TICK_MS = 30_000L
     }
 }

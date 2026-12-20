@@ -77,6 +77,11 @@ class PartsPrefs(context: Context) {
         get() = TempWarning.clamp(prefs.getInt(K_TEMP_WARN_TEMP, TempWarning.DEFAULT_C))
         set(v) = prefs.edit().putInt(K_TEMP_WARN_TEMP, TempWarning.clamp(v)).apply()
 
+    /** Notifikasi pengisian: status selama dicas dan Cas selesai (ChargeNotifier). */
+    var chargeNotifEnabled: Boolean
+        get() = prefs.getBoolean(K_CHARGE_NOTIF, true)
+        set(v) = prefs.edit().putBoolean(K_CHARGE_NOTIF, v).apply()
+
     /** Notifikasi saat baterai boros selama layar mati (DrainReport). */
     var drainAlertEnabled: Boolean
         get() = prefs.getBoolean(K_DRAIN_ALERT, true)
@@ -434,6 +439,7 @@ class PartsPrefs(context: Context) {
                 "hot_bypass_temp" to 'i',
                 "temp_warn" to 'b',
                 "temp_warn_temp" to 'i',
+                "charge_notif" to 'b',
                 "drain_alert" to 'b',
                 "power_limit" to 'b',
                 "power_limit_watts" to 'i',
@@ -481,6 +487,7 @@ class PartsPrefs(context: Context) {
         const val K_HOT_BYPASS_TEMP = "hot_bypass_temp"
         const val K_TEMP_WARN = "temp_warn"
         const val K_TEMP_WARN_TEMP = "temp_warn_temp"
+        const val K_CHARGE_NOTIF = "charge_notif"
         const val K_DRAIN_ALERT = "drain_alert"
         const val K_DRAIN_SESSIONS = "drain_sessions"
         const val K_POWER_LIMIT = "power_limit"

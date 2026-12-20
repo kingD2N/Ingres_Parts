@@ -101,7 +101,7 @@ object BugReport {
             appendLine("charge: ${controller.charge}  cool level: ${controller.coolLevel}  game: ${controller.gameActive}")
             val g = controller.bypassGuard
             appendLine("bypass guard: ${BypassGuard.name(g.state())}  last ${g.lastMa()} mA  rewrites ${g.rewrites()}")
-            appendLine("hot bypass: ${controller.prefs.hotBypassEnabled}/${controller.prefs.hotBypassTemp} C active ${controller.hotBypassActive}  temp warn: ${controller.prefs.tempWarnEnabled}/${controller.prefs.tempWarnTemp} C")
+            appendLine("hot bypass: ${controller.prefs.hotBypassEnabled}/${controller.prefs.hotBypassTemp} C active ${controller.hotBypassActive}  temp warn: ${controller.prefs.tempWarnEnabled}/${controller.prefs.tempWarnTemp} C  charge notif: ${controller.prefs.chargeNotifEnabled}")
             appendLine("# layar mati (offAt,onAt,level,level;uid:mAh): ")
             controller.drain.sessions().take(10).forEach { appendLine(it.encode()) }
             appendLine()

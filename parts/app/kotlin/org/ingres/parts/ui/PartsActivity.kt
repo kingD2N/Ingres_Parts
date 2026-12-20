@@ -88,6 +88,7 @@ import org.ingres.parts.PartsController
 import org.ingres.parts.MaterialColor
 import org.ingres.parts.R
 import org.ingres.parts.SpeakerCleaner
+import org.ingres.parts.chargerKindRes
 import org.ingres.parts.logic.BatteryInfo
 import org.ingres.parts.logic.BreakReminder
 import org.ingres.parts.logic.ChargeCurrent
@@ -133,6 +134,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
         mutableStateOf<String?>(
             when (startScreen) {
                 Notifier.SCREEN_HISTORY -> GROUP_BATTERY
+                Notifier.SCREEN_BATTERY -> GROUP_BATTERY
                 Notifier.SCREEN_REPORTS -> GROUP_GAME
                 else -> null
             },
@@ -321,6 +323,7 @@ private fun MainScreen(
     var coolTemp by remember { mutableIntStateOf(prefs.coolTemp) }
     var powerLimit by remember { mutableStateOf(prefs.powerLimitEnabled) }
     var powerWatts by remember { mutableIntStateOf(prefs.powerLimitWatts) }
+    var chargeNotif by remember { mutableStateOf(prefs.chargeNotifEnabled) }
     var thermalBase by remember { mutableStateOf(prefs.thermalBase) }
     var thermalGame by remember { mutableStateOf(prefs.thermalGame) }
     var touch by remember { mutableStateOf(prefs.gameTouch) }
@@ -601,6 +604,13 @@ private fun MainScreen(
                         )
                     }
                     HeatRows(controller, statusTick, showBypassStatus = !bypass)
+                    SwitchRow(
+                        stringResource(R.string.charge_notif_setting_title),
+                        stringResource(R.string.charge_notif_setting_desc),
+                        chargeNotif,
+                    ) {
+                        chargeNotif = it; prefs.chargeNotifEnabled = it; applied()
+                    }
                     ClickRow(stringResource(R.string.history_title), stringResource(R.string.history_link_desc), onOpenHistory)
                     ClickRow(stringResource(R.string.charge_anim_title), chargeAnimSummary(prefs.chargeAnimSource, prefs.chargeAnimStyle), onOpenChargeAnim)
                 }
@@ -785,19 +795,7 @@ private fun BatteryStatus(controller: PartsController, @Suppress("UNUSED_PARAMET
 }
 
 /** Teks keadaan cas sekarang (dipakai BatteryStatus dan kartu ringkasan dasbor). */
-private fun batteryStateRes(controller: PartsController): Int {
-    val c = controller.charge
-    return when {
-        c.bypass && controller.hotBypassActive -> R.string.status_bypass_hot
-        c.bypass -> R.string.status_bypass
-        c.suspendInput -> R.string.status_held
-        controller.plugged && controller.coolLevel == CoolCharge.VERY_HOT -> R.string.status_cool_very_hot
-        controller.plugged && controller.coolLevel == CoolCharge.HOT -> R.string.status_cool
-        controller.plugged && controller.prefs.powerLimitEnabled -> R.string.status_power_limited
-        controller.plugged -> R.string.status_charging
-        else -> R.string.status_unplugged
-    }
-}
+private fun batteryStateRes(controller: PartsController): Int = controller.chargeStatusRes()
 
 @Composable
 private fun BatteryInfoRows(info: BatteryReader.Snapshot) {
@@ -836,16 +834,7 @@ private fun BatteryInfoRows(info: BatteryReader.Snapshot) {
         InfoRow(stringResource(R.string.info_current), "$sign${info.currentMa} mA · $dir")
         InfoRow(stringResource(R.string.info_power), BatteryInfo.formatWatts(info.watts))
     }
-    val kind =
-        when (info.chargerKind) {
-            BatteryInfo.KIND_NONE -> R.string.charger_none
-            BatteryInfo.KIND_USB -> R.string.charger_usb
-            BatteryInfo.KIND_STANDARD -> R.string.charger_standard
-            BatteryInfo.KIND_QC -> R.string.charger_qc
-            BatteryInfo.KIND_PD -> R.string.charger_pd
-            BatteryInfo.KIND_PPS -> R.string.charger_pps
-            else -> R.string.charger_unknown
-        }
+    val kind = chargerKindRes(info.chargerKind)
     val charger =
         if (info.chargerWatts != u) stringResource(R.string.charger_with_watts, stringResource(kind), info.chargerWatts)
         else stringResource(kind)

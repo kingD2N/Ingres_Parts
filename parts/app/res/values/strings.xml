@@ -394,4 +394,17 @@
     <string name="apps_today_empty">No data yet. Usage is counted from the first reading today.</string>
     <string name="apps_today_value">%1$s mAh · %2$d%%</string>
     <string name="apps_today_note">Android battery stats estimate, counted since midnight</string>
+    <!-- Notifikasi pengisian (ChargeNotifier) -->
+    <string name="notif_channel_charging">Charging status</string>
+    <string name="notif_channel_charging_desc">Battery percentage, time to full, power and temperature while charging</string>
+    <string name="charge_notif_full_in">Full in ~%1$s</string>
+    <string name="charge_notif_to_target">%1$d%% in ~%2$s</string>
+    <string name="charge_done_full">Charging complete · battery full</string>
+    <string name="charge_done_optimal">Charging held at %1$d%% (Optimal 80)</string>
+    <string name="charge_done_limit">Charging stopped at %1$d%% (charge limit)</string>
+    <string name="charge_done_text">Charged %1$d%% → %2$d%% in %3$s.</string>
+    <string name="charge_done_text_none">Battery already at %1$d%%, no charging needed.</string>
+    <string name="charge_done_resume">Charging resumes at %1$d%%.</string>
+    <string name="charge_notif_setting_title">Charging notification</string>
+    <string name="charge_notif_setting_desc">While charging: percentage, time to full, power and temperature. A Charging complete alert when full or at the charge limit</string>
 </resources>

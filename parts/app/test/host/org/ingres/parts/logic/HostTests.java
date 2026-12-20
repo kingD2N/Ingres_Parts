@@ -46,6 +46,7 @@ public class HostTests {
         hotBypass();
         tempWarning();
         drainReport();
+        chargeNotice();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -353,6 +354,47 @@ public class HostTests {
         check(w.update(true, 45.5f, 45), "tw: peringatan lagi");
         check(!w.update(true, Float.NaN, 45), "tw: tak terbaca");
         check(!w.update(false, 50f, 45) && w.update(true, 50f, 45), "tw: dimatikan lalu nyala");
+    }
+
+    private static void chargeNotice() {
+        final int N = ChargeNotice.NONE, C = ChargeNotice.CHARGING, DN = ChargeNotice.DONE_NEW, D = ChargeNotice.DONE;
+        ChargeNotice n = new ChargeNotice();
+        check(n.update(true, false, false, 40, 100, false, false, 0) == N && !n.active(), "cn: tidak dicolok");
+        check(n.update(true, true, false, 40, 100, false, false, 0) == C && n.active() && n.startLevel() == 40, "cn: dicolok");
+        check(n.update(true, true, false, 99, 100, false, false, 60_000) == C, "cn: 99% masih mengisi");
+        check(n.update(true, true, false, 100, 100, false, false, 3_600_000) == DN, "cn: penuh sekali");
+        check(n.charged() && n.doneLevel() == 100 && n.chargedMinutes() == 60, "cn: ringkasan 40->100 60 menit");
+        check(n.update(true, true, false, 100, 100, false, false, 3_700_000) == D, "cn: tidak mengulang");
+        check(n.update(true, true, false, 99, 100, false, false, 3_800_000) == D, "cn: turun 99 tetap selesai");
+        check(n.update(true, false, false, 99, 100, false, false, 3_900_000) == N && !n.active(), "cn: dicabut");
+        check(n.update(true, true, false, 100, 100, false, false, 4_000_000) == DN && !n.charged(), "cn: colok di 100%");
+        n.update(true, false, false, 100, 100, false, false, 0);
+
+        // Batas kustom 80: ditahan input_suspend, cabutan sesaat bukan cabutan pengguna.
+        check(n.update(true, true, false, 70, 80, false, false, 0) == C, "cn: batas mengisi");
+        check(n.update(true, true, false, 80, 80, true, false, 600_000) == DN && n.chargedMinutes() == 10, "cn: batas tercapai");
+        check(n.update(true, false, true, 80, 80, true, false, 610_000) == D && n.active(), "cn: cabutan sesaat");
+        check(n.update(true, true, false, 76, 80, true, false, 900_000) == D, "cn: turun dalam jeda");
+        check(n.update(true, true, false, 75, 80, false, false, 1_000_000) == D, "cn: cas lanjut tanpa notifikasi lagi");
+        check(n.update(true, true, false, 80, 80, true, false, 1_200_000) == D, "cn: batas lagi tidak mengulang");
+        check(n.update(true, true, false, 80, 100, false, false, 1_300_000) == C, "cn: tujuan dinaikkan, mengisi lagi");
+        check(n.update(true, true, false, 100, 100, false, false, 2_000_000) == DN, "cn: tujuan baru tercapai");
+        n.update(true, false, false, 100, 100, false, false, 0);
+
+        // Cabutan sesaat sebelum selesai tetap mengisi; cabutan lain mengakhiri.
+        check(n.update(true, true, false, 50, 80, false, false, 0) == C, "cn: mulai");
+        check(n.update(true, false, true, 50, 80, false, false, 1000) == C, "cn: sesaat tetap mengisi");
+        check(n.update(true, false, false, 50, 80, false, false, 20_000) == N, "cn: cabut sungguhan");
+        check(n.update(true, false, true, 50, 80, false, false, 21_000) == N, "cn: sesaat tanpa colokan");
+
+        // Bypass tidak pernah selesai; Optimal 80; level belum diketahui; sakelar mati.
+        check(n.update(true, true, false, 90, 80, false, true, 0) == C, "cn: bypass di atas tujuan");
+        check(n.update(true, true, false, 90, 80, false, false, 1000) == DN, "cn: bypass berhenti, sudah lewat tujuan");
+        n.update(true, false, false, 0, 80, false, false, 0);
+        check(n.update(true, true, false, -1, 100, false, false, 0) == C && n.startLevel() == -1, "cn: level belum ada");
+        check(n.update(true, true, false, 30, 100, false, false, 1000) == C && n.startLevel() == 30, "cn: level datang");
+        check(n.update(false, true, false, 30, 100, false, false, 2000) == N && !n.active(), "cn: dimatikan");
+        check(n.update(true, true, false, 31, 100, false, false, 3000) == C && n.startLevel() == 31, "cn: dinyalakan lagi");
     }
 
     private static void drainReport() {

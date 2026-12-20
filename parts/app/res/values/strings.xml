@@ -263,7 +263,7 @@
     <string name="group_display">Display &amp; touch</string>
     <string name="group_display_desc">Color mode, Flat, 480 Hz touch</string>
     <string name="group_tools">Tools</string>
-    <string name="group_tools_desc">Cache, Dolby, speaker, backup, bug report</string>
+    <string name="group_tools_desc">Cache, speaker, backup, bug report</string>
     <string name="group_more">More features</string>
     <!-- Halaman utama gaya dasbor -->
     <string name="dash_subtitle">Android %1$s · %2$s</string>
@@ -418,7 +418,7 @@
     <string name="toolbox_bypass_toast_on">Bypass on: while plugged in, the phone runs on charger power and the battery is not charged</string>
     <string name="toolbox_bypass_toast_off">Bypass off: the battery charges as usual</string>
 
-    <!-- Alat: pembersih cache dan Reset Dolby -->
+    <!-- Alat: pembersih cache -->
     <string name="section_cleaner">Cleaner</string>
     <string name="cache_title">App cache cleaner</string>
     <string name="cache_summary_off">Clear app cache. Automatic: off</string>
@@ -441,13 +441,4 @@
     <string name="cache_show_all">Show all (%1$d)</string>
     <string name="cache_app_cleared">%1$s: cache cleared</string>
     <string name="cache_app_failed">%1$s: could not clear cache</string>
-    <string name="dolby_reset_title">Reset Dolby (spatial audio)</string>
-    <string name="dolby_reset_desc">Fixes no sound, lag or broken spatial audio caused by Dolby. Dolby settings return to default.</string>
-    <string name="dolby_reset_confirm_title">Reset Dolby?</string>
-    <string name="dolby_reset_confirm_text">The Dolby app settings and the Dolby service database are deleted, then audio restarts. Sound stops for a few seconds and Dolby settings return to default.</string>
-    <string name="dolby_reset_action">Reset</string>
-    <string name="dolby_reset_busy">Resetting Dolby…</string>
-    <string name="dolby_reset_done">Done. Audio restarted, try playing music.</string>
-    <string name="dolby_reset_failed">Partly failed. If there is still no sound, create a bug report.</string>
-    <string name="cancel">Cancel</string>
 </resources>

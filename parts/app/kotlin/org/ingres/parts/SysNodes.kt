@@ -29,8 +29,6 @@ object SysNodes {
     const val PROP_GAMEKEYS = "sys.ingres.parts.gamekeys"
     /** Pemicu tulis ulang mode Flat (init hanya terpicu bila nilai properti berubah). */
     const val PROP_FLAT_APPLY = "sys.ingres.parts.flat_apply"
-    /** Reset Dolby: hentikan DMS, buang databasenya, nyalakan lagi, mulai ulang audioserver (nonce). */
-    const val PROP_DOLBY_RESET = "sys.ingres.parts.dolby_reset"
 
     const val NODE_FPS = "/sys/class/drm/sde-crtc-0/measured_fps"
 

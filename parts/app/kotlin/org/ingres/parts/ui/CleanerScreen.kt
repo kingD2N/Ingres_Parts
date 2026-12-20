@@ -21,12 +21,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +41,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ingres.parts.CacheCleaner
-import org.ingres.parts.DolbyReset
 import org.ingres.parts.PartsController
 import org.ingres.parts.R
 import org.ingres.parts.logic.CacheClean
@@ -51,17 +48,12 @@ import org.ingres.parts.logic.CacheClean
 /** Daftar aplikasi yang tampil sebelum "Tampilkan semua". */
 private const val CACHE_LIST_SHORT = 40
 
-/**
- * Kelompok Pembersih di Alat: pembersih cache (membuka [CleanerScreen]) dan Reset Dolby
- * (hanya bila aplikasi Dolby ada).
- */
+/** Kelompok Pembersih di Alat: pembersih cache (membuka [CleanerScreen]). */
 @Composable
 internal fun CleanerSection(controller: PartsController, onOpenCleaner: () -> Unit) {
     val context = LocalContext.current
-    val dolby = remember { DolbyReset.available(context) }
     Section(stringResource(R.string.section_cleaner)) {
         ClickRow(stringResource(R.string.cache_title), cacheSummary(context, controller)) { onOpenCleaner() }
-        if (dolby) DolbyResetRow()
     }
 }
 
@@ -99,45 +91,6 @@ private fun scheduleTitle(schedule: String): Int =
         CacheClean.WEEKLY -> R.string.cache_auto_weekly
         else -> R.string.cache_auto_off
     }
-
-/** Reset Dolby dengan konfirmasi; status tampil di keterangan baris. */
-@Composable
-private fun DolbyResetRow() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var confirm by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<String?>(null) }
-
-    ClickRow(
-        stringResource(R.string.dolby_reset_title),
-        if (busy) stringResource(R.string.dolby_reset_busy) else status ?: stringResource(R.string.dolby_reset_desc),
-    ) {
-        if (!busy) confirm = true
-    }
-
-    if (confirm) {
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.dolby_reset_confirm_title)) },
-            text = { Text(stringResource(R.string.dolby_reset_confirm_text)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirm = false
-                        busy = true
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) { DolbyReset.run(context) }
-                            busy = false
-                            status = context.getString(if (ok) R.string.dolby_reset_done else R.string.dolby_reset_failed)
-                        }
-                    },
-                ) { Text(stringResource(R.string.dolby_reset_action)) }
-            },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
-}
 
 /**
  * Halaman Pembersih cache: total cache, Bersihkan semua, jadwal otomatis, dan daftar aplikasi

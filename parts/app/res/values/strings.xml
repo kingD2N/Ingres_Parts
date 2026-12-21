@@ -119,7 +119,7 @@
     <string name="link_dolby">Dolby Atmos</string>
     <string name="link_jamesdsp">JamesDSP</string>
     <string name="jdsp_preset">Install ingres sound preset</string>
-    <string name="jdsp_preset_desc">Opens in JamesDSP: choose \"Import and activate\". Open JamesDSP once first.</string>
+    <string name="jdsp_preset_desc">Once: open JamesDSP → ⋮ → Presets first, then tap this and choose \"Import and activate\".</string>
     <string name="jdsp_preset_fail">JamesDSP could not be opened</string>
 
     <string name="picker_title">Choose games</string>

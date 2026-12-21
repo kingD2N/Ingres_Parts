@@ -166,7 +166,8 @@ Menu **Fitur lain** membuka aplikasi ini bila terpasang:
 
 **Pasang preset suara ingres** tampil bila JamesDSP terpasang dan ROM memasang
 `/product/etc/jamesdsp/ingres-preset.tar`. Preset dibuka di JamesDSP lewat `JamesDspPresetProvider`
-(tidak diekspor, izin baca diberikan lewat intent); pilih "Import and activate". JamesDSP tidak punya
+(tidak diekspor, izin baca diberikan lewat intent); pilih "Impor dan aktifkan". Sebelumnya buka menu
+⋮ → Preset di JamesDSP sekali: folder Presets baru dibuat di situ, tanpa itu impor gagal. JamesDSP tidak punya
 cara mengatur nilai bawaan dari luar, jadi preset dipasang sekali dengan satu ketukan ini.
 
 Bila aplikasi itu memindahkan ikon peluncur / entri Setelannya ke activity-alias bernama

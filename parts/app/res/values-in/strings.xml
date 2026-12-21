@@ -118,7 +118,7 @@
     <string name="link_dolby">Dolby Atmos</string>
     <string name="link_jamesdsp">JamesDSP</string>
     <string name="jdsp_preset">Pasang preset suara ingres</string>
-    <string name="jdsp_preset_desc">Dibuka di JamesDSP: pilih \"Import and activate\". Buka JamesDSP sekali dulu.</string>
+    <string name="jdsp_preset_desc">Sekali saja: buka JamesDSP → ⋮ → Preset dulu, lalu ketuk ini dan pilih \"Impor dan aktifkan\".</string>
     <string name="jdsp_preset_fail">JamesDSP tidak bisa dibuka</string>
 
     <string name="picker_title">Pilih game</string>

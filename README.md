@@ -161,6 +161,8 @@ Menu **Fitur lain** membuka aplikasi ini bila terpasang:
 - LED: `org.lineageos.leds/.MainActivity`
 - CPU/GPU per Aplikasi: `org.ingres.perf/.ui.PerfActivity` (repo ini)
 - Dolby: `org.lunaris.dolby/.ui.DolbyActivity`
+  (akses notifikasi Dolby diberikan otomatis tiap boot bila mati; ROM bisa mematikannya dengan
+  `sys.ingres.parts.dolby_listener=0` di system.prop, mis. Infinity X)
 - JamesDSP: `james.dsp/me.timschneeberger.rootlessjamesdsp.activity.MainActivity` (ROM tanpa Dolby,
   mis. Lunaris A16; ikon peluncurnya dibuang saat build ROM)
 

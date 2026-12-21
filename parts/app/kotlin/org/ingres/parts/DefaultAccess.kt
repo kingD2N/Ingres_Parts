@@ -9,6 +9,7 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemProperties
 import android.service.notification.NotificationListenerService
 import android.util.Log
 
@@ -23,9 +24,16 @@ object DefaultAccess {
      * layanan notifikasi untuk profil per aplikasi. Semua layanan notifikasi milik paket itu diberi
      * akses. Butuh MANAGE_NOTIFICATION_LISTENERS (signature, Ingres Parts bertanda tangan platform).
      * Layanan yang sudah punya akses dilewati supaya tidak diputus lalu disambung ulang.
+     * ROM bisa mematikannya dengan sys.ingres.parts.dolby_listener=0 (system.prop): akses tidak
+     * diberikan otomatis, pilihan pengguna diikuti (Infinity X A17, 21/12/2026: profil per aplikasi
+     * Dolby membuat suara hilang dan aplikasi lag).
      * @return true bila aplikasi Dolby ada dan aksesnya sudah menyala
      */
     fun grantDolbyListener(ctx: Context): Boolean {
+        if (SystemProperties.get(PROP_DOLBY_LISTENER, "1") == "0") {
+            Log.i(TAG, "Akses notifikasi Dolby otomatis dimatikan ROM ($PROP_DOLBY_LISTENER=0)")
+            return false
+        }
         val listeners = listeners(ctx, DOLBY_PKG)
         if (listeners.isEmpty()) return false
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return false
@@ -66,4 +74,5 @@ object DefaultAccess {
         }
 
     const val DOLBY_PKG = "org.lunaris.dolby"
+    const val PROP_DOLBY_LISTENER = "sys.ingres.parts.dolby_listener"
 }

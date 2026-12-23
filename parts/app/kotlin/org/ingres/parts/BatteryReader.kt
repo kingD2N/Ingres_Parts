@@ -11,6 +11,8 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.SystemClock
 import org.ingres.parts.logic.BatteryInfo
+import org.ingres.parts.logic.Calibration
+import org.ingres.parts.logic.ChargePolicy
 
 /**
  * Pembaca info baterai untuk halaman Ingres Parts. Sumber: siaran baterai Android, BatteryManager,
@@ -91,7 +93,9 @@ class BatteryReader(private val ctx: Context, private val prefs: PartsPrefs) {
             else BatteryInfo.UNKNOWN
         val percent = if (level >= 0 && scale > 0) level * 100 / scale else -1
         // Perkiraan Android selalu menuju 100%: saat batas cas aktif dihitung sendiri sampai batasnya.
-        val target = BatteryInfo.chargeTarget(prefs.chargeMode, prefs.chargeLimit)
+        // Kalibrasi: batas cas ditunda, jadi tujuannya 100%.
+        val mode = if (Calibration.active(prefs.calibration.stage)) ChargePolicy.MODE_NORMAL else prefs.chargeMode
+        val target = BatteryInfo.chargeTarget(mode, prefs.chargeLimit)
         val minutes =
             when {
                 !plugged -> BatteryInfo.UNKNOWN

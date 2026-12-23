@@ -57,6 +57,12 @@
          hapus cache dari pemegang DELETE_CACHE_FILES saja. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <uses-permission android:name="android.permission.INTERNAL_DELETE_CACHE_FILES" />
+    <!-- Hemat daya layar mati: matikan/nyalakan Bluetooth (BLUETOOTH_CONNECT runtime, diberikan ke
+         diri sendiri; BLUETOOTH_PRIVILEGED signature, app platform) dan lokasi (WRITE_SECURE_SETTINGS). -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" />
+    <!-- Rapikan RAM: IActivityManager.performIdleMaintenance (signature, app platform). -->
+    <uses-permission android:name="android.permission.SET_ACTIVITY_WATCHER" />
 
     <application
         android:name=".PartsApplication"

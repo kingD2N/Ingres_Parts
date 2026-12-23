@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Kalibrasi baterai -->
+    <string name="calib_title">Kalibrasi baterai</string>
+    <string name="calib_summary_off">Persen baterai tidak akurat? Kalibrasi ulang pengukur baterai</string>
+    <string name="calib_summary_running">Berjalan: tahap %1$d dari %2$d · %3$s</string>
+    <string name="calib_intro">Kalibrasi membantu pengukur baterai mempelajari ulang batas penuh dan kosong, supaya persen baterai akurat lagi, misalnya setelah ganti ROM atau bila HP mati padahal masih ada sisa persen. Cukup dilakukan sesekali, paling sering sebulan sekali. Selama kalibrasi, batas cas dan bypass charging ditunda; cas dingin, batas daya, dan bypass saat baterai panas tetap aktif.</string>
+    <string name="calib_steps">Langkah</string>
+    <string name="calib_step_n">Tahap %1$d</string>
+    <string name="calib_s1_title">Cas sampai penuh</string>
+    <string name="calib_s1_desc">Colok charger sampai 100%%, lalu biarkan tetap dicolok 30 menit.</string>
+    <string name="calib_s2_title">Pakai sampai rendah</string>
+    <string name="calib_s2_desc">Cabut charger dan pakai HP seperti biasa sampai baterai %1$d%% atau kurang.</string>
+    <string name="calib_s3_title">Cas penuh tanpa dicabut</string>
+    <string name="calib_s3_desc">Colok lagi sampai 100%% tanpa dicabut, lalu biarkan tetap dicolok 30 menit.</string>
+    <string name="calib_status">Status</string>
+    <string name="calib_battery">Baterai %1$d%% · %2$s</string>
+    <string name="calib_plugged">dicas</string>
+    <string name="calib_unplugged">tidak dicas</string>
+    <string name="calib_idle">Belum berjalan. Ketuk Mulai, lalu ikuti notifikasi di tiap tahap.</string>
+    <string name="calib_do_plug">Colok charger sekarang.</string>
+    <string name="calib_do_charge">Biarkan dicas sampai 100%%.</string>
+    <string name="calib_do_hold">Sudah 100%%. Tetap dicolok sekitar %1$d menit lagi.</string>
+    <string name="calib_do_unplug">Cabut charger, lalu pakai HP sampai %1$d%%.</string>
+    <string name="calib_do_drain">Pakai HP seperti biasa sampai %1$d%%.</string>
+    <string name="calib_start">Mulai kalibrasi</string>
+    <string name="calib_cancel">Batalkan kalibrasi</string>
+    <string name="calib_cancel_confirm">Batalkan? Batas cas dan bypass kembali seperti semula.</string>
+    <string name="calib_cancel_yes">Ya, batalkan</string>
+    <string name="calib_cancel_no">Lanjutkan kalibrasi</string>
+    <string name="calib_note">Kalibrasi berhenti sendiri bila belum selesai dalam %1$d hari. Jangan biarkan baterai sampai kosong total: berhenti di batas yang ditunjukkan sudah cukup.</string>
+    <string name="calib_n1_title">Kalibrasi baterai: tahap 1 dari 3</string>
+    <string name="calib_n1_text">Colok charger sampai 100%%, lalu biarkan tetap dicolok 30 menit.</string>
+    <string name="calib_n2_title">Kalibrasi baterai: tahap 2 dari 3</string>
+    <string name="calib_n2_text">Penuh. Cabut charger dan pakai HP seperti biasa sampai baterai %1$d%%.</string>
+    <string name="calib_n3_title">Kalibrasi baterai: tahap 3 dari 3</string>
+    <string name="calib_n3_text">Baterai sudah rendah. Colok charger sampai 100%% tanpa dicabut, lalu biarkan 30 menit.</string>
+    <string name="calib_done_title">Kalibrasi baterai selesai</string>
+    <string name="calib_done_text">Persen baterai sudah dikalibrasi ulang. Batas cas dan bypass kembali seperti semula.</string>
+    <string name="calib_expired_title">Kalibrasi baterai dihentikan</string>
+    <string name="calib_expired_text">Belum selesai dalam waktu yang ditentukan. Batas cas dan bypass kembali seperti semula; mulai lagi kapan saja.</string>
+
+    <!-- Hemat daya layar mati -->
+    <string name="section_idle">Hemat daya layar mati</string>
+    <string name="idle_radios_title">Lokasi &amp; Bluetooth mati otomatis</string>
+    <string name="idle_radios_desc">Dimatikan setelah layar mati lama dan dinyalakan lagi saat layar menyala. Bluetooth tidak dimatikan selama ada perangkat tersambung (earphone, jam tangan). Selama mati, Temukan Perangkat tidak bisa melacak lokasi HP.</string>
+    <string name="idle_radios_after">Matikan setelah layar mati</string>
+    <string name="idle_minutes">%1$d menit</string>
+    <string name="ram_tidy_title">Rapikan RAM saat layar mati</string>
+    <string name="ram_tidy_desc">Bila RAM hampir penuh setelah layar mati 10 menit, Android diminta merapikan memori aplikasi latar (dipadatkan). Aplikasi tetap terbuka; hanya aplikasi latar yang memorinya membengkak bisa ditutup Android. Paling sering sekali tiap 2 jam.</string>
+    <string name="ram_tidy_last">Terakhir dirapikan: %1$s</string>
+
+    <!-- Cari fitur -->
+    <string name="search_hint">Cari fitur</string>
+    <string name="search_clear">Hapus pencarian</string>
+    <string name="search_results">Hasil pencarian</string>
+    <string name="search_none">Fitur tidak ditemukan</string>
+</resources>

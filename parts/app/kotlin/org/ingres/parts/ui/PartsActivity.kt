@@ -128,6 +128,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             when (startScreen) {
                 Notifier.SCREEN_HISTORY -> SCREEN_HISTORY
                 Notifier.SCREEN_REPORTS -> SCREEN_REPORTS
+                Notifier.SCREEN_CALIB -> SCREEN_CALIB
                 else -> SCREEN_MAIN
             },
         )
@@ -139,6 +140,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             when (startScreen) {
                 Notifier.SCREEN_HISTORY -> GROUP_BATTERY
                 Notifier.SCREEN_BATTERY -> GROUP_BATTERY
+                Notifier.SCREEN_CALIB -> GROUP_BATTERY
                 Notifier.SCREEN_REPORTS -> GROUP_GAME
                 else -> null
             },
@@ -251,6 +253,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             CleanerScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_CALIB -> {
+            BackHandler { screen = SCREEN_MAIN }
+            CalibrationScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -267,6 +273,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenMaterialColor = { screen = SCREEN_MATERIAL },
                 onOpenScreenOff = { screen = SCREEN_SCREEN_OFF },
                 onOpenCleaner = { screen = SCREEN_CLEANER },
+                onOpenCalibration = { screen = SCREEN_CALIB },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -293,6 +300,61 @@ private const val SCREEN_CHARGE_ANIM = "charge_anim"
 private const val SCREEN_MATERIAL = "material_color"
 private const val SCREEN_SCREEN_OFF = "screen_off_anim"
 private const val SCREEN_CLEANER = "cleaner"
+private const val SCREEN_CALIB = "calibration"
+
+/** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
+private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
+
+private fun searchEntries(): List<SearchEntry> {
+    val b = GROUP_BATTERY
+    val g = GROUP_GAME
+    val d = GROUP_DISPLAY
+    val t = GROUP_TOOLS
+    val list =
+        mutableListOf(
+            SearchEntry(R.string.section_battery_info, b, desc = R.string.info_health),
+            SearchEntry(R.string.charge_optimal, b, desc = R.string.charge_optimal_desc),
+            SearchEntry(R.string.charge_limit, b),
+            SearchEntry(R.string.bypass_title, b, desc = R.string.bypass_desc),
+            SearchEntry(R.string.power_limit_title, b, desc = R.string.power_limit_desc),
+            SearchEntry(R.string.cool_title, b),
+            SearchEntry(R.string.hot_bypass_title, b),
+            SearchEntry(R.string.temp_warn_setting_title, b),
+            SearchEntry(R.string.charge_notif_setting_title, b, desc = R.string.charge_notif_setting_desc),
+            SearchEntry(R.string.history_title, b, SCREEN_HISTORY, R.string.history_link_desc),
+            SearchEntry(R.string.calib_title, b, SCREEN_CALIB, R.string.calib_intro),
+            SearchEntry(R.string.section_thermal, GROUP_THERMAL),
+            SearchEntry(R.string.game_list, g, SCREEN_GAMES),
+            SearchEntry(R.string.game_touch, g, desc = R.string.game_touch_desc),
+            SearchEntry(R.string.game_overlay, g, desc = R.string.game_overlay_desc),
+            SearchEntry(R.string.overlay_ping, g, desc = R.string.overlay_ping_desc),
+            SearchEntry(R.string.game_crosshair, g, desc = R.string.game_crosshair_desc),
+            SearchEntry(R.string.crosshair_settings, g, SCREEN_CROSSHAIR),
+            SearchEntry(R.string.break_setting, g),
+            SearchEntry(R.string.toolbox_title, g, desc = R.string.toolbox_desc),
+            SearchEntry(R.string.game_headsup, g, desc = R.string.game_headsup_desc),
+            SearchEntry(R.string.game_brightness, g, desc = R.string.game_brightness_desc),
+            SearchEntry(R.string.game_report, g, desc = R.string.game_report_desc),
+            SearchEntry(R.string.reports_title, g, SCREEN_REPORTS),
+            SearchEntry(R.string.section_triggers, GROUP_TRIGGERS),
+            SearchEntry(R.string.trigger_outside_title, GROUP_TRIGGERS),
+            SearchEntry(R.string.mc_title, d, SCREEN_MATERIAL),
+            SearchEntry(R.string.so_title, d, SCREEN_SCREEN_OFF),
+            SearchEntry(R.string.color_mode, d),
+            SearchEntry(R.string.flat_title, d, desc = R.string.flat_desc),
+            SearchEntry(R.string.touch_always_title, d, desc = R.string.touch_always_desc),
+            SearchEntry(R.string.net_combo_title, t, desc = R.string.net_combo_desc),
+            SearchEntry(R.string.idle_radios_title, t, desc = R.string.idle_radios_desc),
+            SearchEntry(R.string.ram_tidy_title, t, desc = R.string.ram_tidy_desc),
+            SearchEntry(R.string.cache_title, t, SCREEN_CLEANER),
+            SearchEntry(R.string.clean_title, t, desc = R.string.clean_desc),
+            SearchEntry(R.string.backup_title, t, desc = R.string.backup_desc),
+            SearchEntry(R.string.restore_title, t),
+            SearchEntry(R.string.report_title, t, desc = R.string.report_desc),
+        )
+    if (!RomAnimations.romHasChargeAnim) list += SearchEntry(R.string.charge_anim_title, b, SCREEN_CHARGE_ANIM)
+    return list
+}
 
 // Kelompok halaman utama.
 private const val GROUP_BATTERY = "battery"
@@ -322,9 +384,19 @@ private fun MainScreen(
     onOpenMaterialColor: () -> Unit = {},
     onOpenScreenOff: () -> Unit = {},
     onOpenCleaner: () -> Unit = {},
+    onOpenCalibration: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    // Pencarian fitur: indeks dibuat sekali (judul + keterangan + nama kelompok).
+    val searchIndex =
+        remember {
+            searchEntries().map { e ->
+                val text = listOfNotNull(context.getString(e.title), e.desc?.let { context.getString(it) }, context.getString(groupTitle(e.group)))
+                e to text.joinToString(" ")
+            }
+        }
 
     var chargeMode by remember { mutableStateOf(prefs.chargeMode) }
     var chargeLimit by remember { mutableIntStateOf(prefs.chargeLimit) }
@@ -425,6 +497,30 @@ private fun MainScreen(
                 // Halaman utama gaya dasbor (seperti Setelan RROS). statusTick dibaca supaya
                 // baterai dan suhu ikut diperbarui tiap 2 detik.
                 item { DashboardHeader(stringResource(R.string.app_name)) }
+                item { FeatureSearchField(searchQuery) { searchQuery = it } }
+                if (searchQuery.isNotBlank()) {
+                    item {
+                        val hits =
+                            searchIndex.filter { searchMatches(searchQuery, it.second) }.map { (e, _) ->
+                                SearchHit(context.getString(e.title), context.getString(groupTitle(e.group))) {
+                                    searchQuery = ""
+                                    when (e.screen) {
+                                        SCREEN_HISTORY -> onOpenHistory()
+                                        SCREEN_REPORTS -> onOpenReports()
+                                        SCREEN_CHARGE_ANIM -> onOpenChargeAnim()
+                                        SCREEN_MATERIAL -> onOpenMaterialColor()
+                                        SCREEN_SCREEN_OFF -> onOpenScreenOff()
+                                        SCREEN_CLEANER -> onOpenCleaner()
+                                        SCREEN_CALIB -> onOpenCalibration()
+                                        SCREEN_CROSSHAIR -> onOpenCrosshair()
+                                        SCREEN_GAMES -> onOpenPicker()
+                                        else -> onOpenGroup(e.group)
+                                    }
+                                }
+                            }
+                        FeatureSearchResults(hits)
+                    }
+                } else {
                 item {
                     val level = statusTick.let { controller.batteryLevel }
                     val thermalProfile = ThermalProfile.fromKeyOrNull(thermalBase) ?: ThermalProfile.HARIAN
@@ -525,6 +621,7 @@ private fun MainScreen(
                         }
                     }
                 }
+                }
             }
 
             if (group == GROUP_BATTERY) battInfo?.let { info ->
@@ -623,6 +720,7 @@ private fun MainScreen(
                         chargeNotif = it; prefs.chargeNotifEnabled = it; applied()
                     }
                     ClickRow(stringResource(R.string.history_title), stringResource(R.string.history_link_desc), onOpenHistory)
+                    ClickRow(stringResource(R.string.calib_title), calibrationSummary(context, controller), onOpenCalibration)
                     if (!RomAnimations.romHasChargeAnim) {
                         ClickRow(stringResource(R.string.charge_anim_title), chargeAnimSummary(prefs.chargeAnimSource, prefs.chargeAnimStyle), onOpenChargeAnim)
                     }
@@ -749,6 +847,8 @@ private fun MainScreen(
                     }
                 }
             }
+
+            if (group == GROUP_TOOLS) item { IdlePowerSection(controller) }
 
             if (group == GROUP_TOOLS) item { CleanerSection(controller, onOpenCleaner) }
 

@@ -8,6 +8,8 @@ package org.ingres.parts
 import android.content.Context
 import android.content.SharedPreferences
 import org.ingres.parts.logic.TempWarning
+import org.ingres.parts.logic.Calibration
+import org.ingres.parts.logic.IdleRules
 import org.ingres.parts.logic.CacheClean
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.ChargeCurrent
@@ -165,6 +167,53 @@ class PartsPrefs(context: Context) {
     var flatMode: Boolean
         get() = prefs.getBoolean(K_FLAT, false)
         set(v) = prefs.edit().putBoolean(K_FLAT, v).apply()
+
+    /** Lokasi & Bluetooth dimatikan setelah layar mati lama (Alat > Hemat daya layar mati). */
+    var idleRadios: Boolean
+        get() = prefs.getBoolean(K_IDLE_RADIOS, false)
+        set(v) = prefs.edit().putBoolean(K_IDLE_RADIOS, v).apply()
+
+    var idleRadiosMinutes: Int
+        get() = IdleRules.normalizeRadioDelay(prefs.getInt(K_IDLE_RADIOS_MIN, IdleRules.DEFAULT_RADIO_DELAY))
+        set(v) = prefs.edit().putInt(K_IDLE_RADIOS_MIN, IdleRules.normalizeRadioDelay(v)).apply()
+
+    /** Lokasi / Bluetooth sedang dimatikan oleh Ingres Parts (dinyalakan lagi saat layar menyala). */
+    var idleLocationOff: Boolean
+        get() = prefs.getBoolean(K_IDLE_LOC_OFF, false)
+        set(v) {
+            prefs.edit().putBoolean(K_IDLE_LOC_OFF, v).commit()
+        }
+    var idleBluetoothOff: Boolean
+        get() = prefs.getBoolean(K_IDLE_BT_OFF, false)
+        set(v) {
+            prefs.edit().putBoolean(K_IDLE_BT_OFF, v).commit()
+        }
+
+    /** Rapikan RAM saat layar mati. */
+    var ramTidy: Boolean
+        get() = prefs.getBoolean(K_RAM_TIDY, false)
+        set(v) = prefs.edit().putBoolean(K_RAM_TIDY, v).apply()
+
+    /** Waktu dinding (ms) RAM terakhir dirapikan, 0 = belum pernah. */
+    var ramTidyLast: Long
+        get() = prefs.getLong(K_RAM_TIDY_LAST, 0L)
+        set(v) = prefs.edit().putLong(K_RAM_TIDY_LAST, v).apply()
+
+    /** Kalibrasi baterai (Calibration): tahap, mulai, dan sejak kapan 100% di tahap cas. */
+    var calibration: Calibration.State
+        get() =
+            Calibration.State(
+                prefs.getInt(K_CALIB_STAGE, Calibration.OFF),
+                prefs.getLong(K_CALIB_STARTED, 0L),
+                prefs.getLong(K_CALIB_FULL_SINCE, 0L),
+            )
+        set(v) {
+            prefs.edit()
+                .putInt(K_CALIB_STAGE, v.stage)
+                .putLong(K_CALIB_STARTED, v.startedAt)
+                .putLong(K_CALIB_FULL_SINCE, v.fullSince)
+                .commit()
+        }
 
     /** Wi-Fi + Data seluler (Alat > Jaringan). null = belum pernah disimpan (lihat NetCombo.isOn). */
     var netCombo: Boolean?
@@ -473,6 +522,9 @@ class PartsPrefs(context: Context) {
                 "temp_warn_temp" to 'i',
                 "charge_notif" to 'b',
                 "cache_schedule" to 's',
+                "idle_radios" to 'b',
+                "idle_radios_min" to 'i',
+                "ram_tidy" to 'b',
                 "drain_alert" to 'b',
                 "power_limit" to 'b',
                 "power_limit_watts" to 'i',
@@ -537,6 +589,15 @@ class PartsPrefs(context: Context) {
         const val K_TOUCH_ALWAYS = "touch_always"
         const val K_FLAT = "flat_mode"
         const val K_NET_COMBO = "net_combo"
+        const val K_IDLE_RADIOS = "idle_radios"
+        const val K_IDLE_RADIOS_MIN = "idle_radios_min"
+        const val K_IDLE_LOC_OFF = "idle_loc_off"
+        const val K_IDLE_BT_OFF = "idle_bt_off"
+        const val K_RAM_TIDY = "ram_tidy"
+        const val K_RAM_TIDY_LAST = "ram_tidy_last"
+        const val K_CALIB_STAGE = "calib_stage"
+        const val K_CALIB_STARTED = "calib_started"
+        const val K_CALIB_FULL_SINCE = "calib_full_since"
         const val K_GAMEKEYS = "gamekeys_enabled"
         const val K_FCC_RESTORE = "fcc_restore"
         const val K_DISCHARGE_SIGN = "discharge_sign"

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Battery calibration -->
+    <string name="calib_title">Battery calibration</string>
+    <string name="calib_summary_off">Battery percentage inaccurate? Recalibrate the battery gauge</string>
+    <string name="calib_summary_running">Running: step %1$d of %2$d · %3$s</string>
+    <string name="calib_intro">Calibration lets the battery gauge relearn its full and empty points so the battery percentage is accurate again, for example after changing ROM or when the phone shuts down with charge left. Do it only occasionally, at most once a month. During calibration the charge limit and bypass charging are paused; cool charging, the power limit and bypass when the battery is hot stay active.</string>
+    <string name="calib_steps">Steps</string>
+    <string name="calib_step_n">Step %1$d</string>
+    <string name="calib_s1_title">Charge to full</string>
+    <string name="calib_s1_desc">Plug in until 100%%, then keep it plugged in for 30 minutes.</string>
+    <string name="calib_s2_title">Use until low</string>
+    <string name="calib_s2_desc">Unplug and use the phone normally until the battery is %1$d%% or lower.</string>
+    <string name="calib_s3_title">Full charge without unplugging</string>
+    <string name="calib_s3_desc">Plug in again until 100%% without unplugging, then keep it plugged in for 30 minutes.</string>
+    <string name="calib_status">Status</string>
+    <string name="calib_battery">Battery %1$d%% · %2$s</string>
+    <string name="calib_plugged">charging</string>
+    <string name="calib_unplugged">not charging</string>
+    <string name="calib_idle">Not running. Tap Start, then follow the notification at each step.</string>
+    <string name="calib_do_plug">Plug in the charger now.</string>
+    <string name="calib_do_charge">Keep charging until 100%%.</string>
+    <string name="calib_do_hold">Reached 100%%. Keep it plugged in for about %1$d more minutes.</string>
+    <string name="calib_do_unplug">Unplug the charger, then use the phone until %1$d%%.</string>
+    <string name="calib_do_drain">Use the phone normally until %1$d%%.</string>
+    <string name="calib_start">Start calibration</string>
+    <string name="calib_cancel">Cancel calibration</string>
+    <string name="calib_cancel_confirm">Cancel? The charge limit and bypass go back to normal.</string>
+    <string name="calib_cancel_yes">Yes, cancel</string>
+    <string name="calib_cancel_no">Keep calibrating</string>
+    <string name="calib_note">Calibration stops by itself if it is not finished within %1$d days. Don\'t run the battery completely flat: stopping at the level shown is enough.</string>
+    <string name="calib_n1_title">Battery calibration: step 1 of 3</string>
+    <string name="calib_n1_text">Plug in until 100%%, then keep it plugged in for 30 minutes.</string>
+    <string name="calib_n2_title">Battery calibration: step 2 of 3</string>
+    <string name="calib_n2_text">Full. Unplug and use the phone normally until the battery is %1$d%%.</string>
+    <string name="calib_n3_title">Battery calibration: step 3 of 3</string>
+    <string name="calib_n3_text">Battery is low. Plug in until 100%% without unplugging, then leave it for 30 minutes.</string>
+    <string name="calib_done_title">Battery calibration finished</string>
+    <string name="calib_done_text">The battery percentage has been recalibrated. The charge limit and bypass are back to normal.</string>
+    <string name="calib_expired_title">Battery calibration stopped</string>
+    <string name="calib_expired_text">It did not finish in time. The charge limit and bypass are back to normal; start again any time.</string>
+
+    <!-- Screen-off power saving -->
+    <string name="section_idle">Screen-off power saving</string>
+    <string name="idle_radios_title">Auto-off location &amp; Bluetooth</string>
+    <string name="idle_radios_desc">Turned off after the screen has been off for a while and turned back on when the screen comes on. Bluetooth stays on while a device is connected (earbuds, watch). While off, Find My Device cannot locate the phone.</string>
+    <string name="idle_radios_after">Turn off after screen off</string>
+    <string name="idle_minutes">%1$d minutes</string>
+    <string name="ram_tidy_title">Tidy RAM while screen is off</string>
+    <string name="ram_tidy_desc">If RAM is nearly full after the screen has been off for 10 minutes, Android is asked to tidy background app memory (compaction). Apps stay open; only background apps with bloated memory may be closed by Android. At most once every 2 hours.</string>
+    <string name="ram_tidy_last">Last tidied: %1$s</string>
+
+    <!-- Feature search -->
+    <string name="search_hint">Search features</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_results">Search results</string>
+    <string name="search_none">No matching feature</string>
+</resources>

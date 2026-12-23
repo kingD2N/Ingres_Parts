@@ -12,6 +12,7 @@ import android.os.BatteryManager
 import android.os.PowerManager
 import org.ingres.parts.logic.BatteryInfo
 import org.ingres.parts.logic.BypassGuard
+import org.ingres.parts.logic.Calibration
 import org.ingres.parts.logic.DrainReport
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.TempWarning
@@ -111,6 +112,10 @@ class PartsController(private val ctx: Context) {
     /** Boros saat layar mati (halaman Riwayat baterai dan notifikasinya). */
     val drain = ScreenOffDrain(ctx, prefs)
 
+    /** Lokasi & Bluetooth dan rapikan RAM saat layar mati lama. */
+    val idle = IdleActions(ctx, prefs)
+    private val calibTick = Runnable { stepCalibration() }
+
     /** Pemakaian baterai per aplikasi hari ini (halaman Riwayat baterai). */
     val usage = AppUsageToday(prefs) { drain.usageByUid() }
 
@@ -152,6 +157,7 @@ class PartsController(private val ctx: Context) {
         applyRomAnimations()
         applyCacheSchedule()
         NetCombo.applySaved(ctx, prefs)
+        idle.onStart(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
     }
 
     /** Job pembersih cache otomatis mengikuti jadwal (Alat > Pembersih cache). Idempoten. */
@@ -228,6 +234,7 @@ class PartsController(private val ctx: Context) {
         plugged = isPlugged
         batteryTemp = tempC
         if (gameActive) report.onBattery(level, isPlugged)
+        stepCalibration(apply = false)
         applyCharge()
         if (tempWarning.update(prefs.tempWarnEnabled, tempC, prefs.tempWarnTemp)) postTempWarning(tempC)
     }
@@ -314,10 +321,12 @@ class PartsController(private val ctx: Context) {
         usage.sample()
         setGame(null)
         NetCombo.onScreen(ctx, prefs, false)
+        idle.onScreenOff()
     }
 
     fun onScreenOn() {
         NetCombo.onScreen(ctx, prefs, true)
+        idle.onScreenOn()
         history.onScreen(true)
         usage.sample()
         drain.onScreenOn { postDrainAlert(it) }
@@ -526,14 +535,68 @@ class PartsController(private val ctx: Context) {
         IngresAccessibilityService.instance?.setKeyFilter(triggersOutsideGame)
     }
 
+    /** Kalibrasi baterai sedang berjalan: batas cas dan bypass biasa ditunda. */
+    val calibrating: Boolean
+        get() = Calibration.active(prefs.calibration.stage)
+
+    fun startCalibration() {
+        prefs.calibration = Calibration.start(System.currentTimeMillis())
+        postCalibration(Calibration.CHARGE_FULL)
+        stepCalibration(apply = false)
+        applyCharge()
+    }
+
+    fun cancelCalibration() {
+        handler.removeCallbacks(calibTick)
+        prefs.calibration = Calibration.State(Calibration.OFF, 0, 0)
+        Notifier.cancel(ctx, Notifier.ID_CALIB)
+        applyCharge()
+    }
+
+    /**
+     * Maju ke tahap kalibrasi berikutnya bila syaratnya terpenuhi (dari siaran baterai dan pewaktu
+     * selama menahan di 100%).
+     */
+    private fun stepCalibration(apply: Boolean = true) {
+        handler.removeCallbacks(calibTick)
+        val before = prefs.calibration
+        if (!Calibration.active(before.stage)) return
+        val now = System.currentTimeMillis()
+        val step = Calibration.step(before, batteryLevel, plugged, now)
+        if (step.state.stage != before.stage || step.state.fullSince != before.fullSince) prefs.calibration = step.state
+        when (step.event) {
+            Calibration.EV_NEXT -> postCalibration(step.state.stage)
+            Calibration.EV_DONE -> postCalibration(STAGE_DONE)
+            Calibration.EV_EXPIRED -> postCalibration(STAGE_EXPIRED)
+        }
+        val left = Calibration.holdLeftMs(step.state, now)
+        if (left >= 0) handler.postDelayed(calibTick, left + 1_000L)
+        if (apply && step.event != Calibration.EV_NONE) applyCharge()
+    }
+
+    private fun postCalibration(stage: Int) {
+        val (title, text) =
+            when (stage) {
+                Calibration.CHARGE_FULL -> R.string.calib_n1_title to R.string.calib_n1_text
+                Calibration.DRAIN -> R.string.calib_n2_title to R.string.calib_n2_text
+                Calibration.RECHARGE -> R.string.calib_n3_title to R.string.calib_n3_text
+                STAGE_DONE -> R.string.calib_done_title to R.string.calib_done_text
+                else -> R.string.calib_expired_title to R.string.calib_expired_text
+            }
+        Notifier.post(ctx, Notifier.ID_CALIB, ctx.getString(title), ctx.getString(text, Calibration.LOW_LEVEL), Notifier.SCREEN_CALIB)
+    }
+
     private fun applyCharge() {
         val now = SystemClock.elapsedRealtime()
         val hot = hotBypass.update(prefs.hotBypassEnabled, plugged, batteryTemp, prefs.hotBypassTemp, now)
-        val wanted = hot || (prefs.bypassEnabled && (!prefs.bypassGameOnly || gameActive))
+        // Kalibrasi: baterai harus bisa 100% (batas cas & bypass biasa ditunda; bypass panas tetap).
+        val calib = calibrating
+        val mode = if (calib) ChargePolicy.MODE_NORMAL else prefs.chargeMode
+        val wanted = hot || (!calib && prefs.bypassEnabled && (!prefs.bypassGameOnly || gameActive))
         val bypassWanted = bypassGuard.update(wanted, plugged, batteryLevel, now)
         val next =
             ChargePolicy.decide(
-                prefs.chargeMode,
+                mode,
                 prefs.chargeLimit,
                 batteryLevel,
                 plugged,
@@ -584,7 +647,7 @@ class PartsController(private val ctx: Context) {
             plugged,
             transientUnplug,
             batteryLevel,
-            prefs.chargeMode,
+            if (calibrating) ChargePolicy.MODE_NORMAL else prefs.chargeMode,
             prefs.chargeLimit,
             charge.suspendInput,
             charge.bypass,
@@ -749,6 +812,9 @@ class PartsController(private val ctx: Context) {
 
     private companion object {
         const val TAG = "IngresParts"
+        /** Notifikasi kalibrasi selain tahap: selesai / dihentikan. */
+        const val STAGE_DONE = 100
+        const val STAGE_EXPIRED = 101
         /** Jeda sebelum layanan aksesibilitas GameKeys dinyalakan lagi (gamekeyd mendaftarkan diri). */
         const val GAMEKEYS_START_MS = 1500L
         /** Siaran colok dalam jeda ini setelah input_suspend diubah dianggap bukan dari pengguna. */

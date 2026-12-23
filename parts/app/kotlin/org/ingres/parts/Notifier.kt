@@ -32,6 +32,8 @@ object Notifier {
     const val ID_CHARGING = 1004
     /** Cas selesai: penuh atau mencapai batas cas. */
     const val ID_CHARGE_DONE = 1005
+    /** Kalibrasi baterai: tahap berikutnya / selesai. */
+    const val ID_CALIB = 1006
     /** Laporan sesi game: tanpa suara (muncul saat keluar game). */
     const val CHANNEL_GAME = "game_reports"
     /** Status pengisian: tanpa suara, diperbarui selama dicas. */
@@ -42,6 +44,7 @@ object Notifier {
     const val SCREEN_HISTORY = "history"
     const val SCREEN_REPORTS = "game_reports"
     const val SCREEN_BATTERY = "battery"
+    const val SCREEN_CALIB = "calibration"
 
     fun ensure(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return

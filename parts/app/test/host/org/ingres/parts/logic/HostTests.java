@@ -48,6 +48,8 @@ public class HostTests {
         drainReport();
         chargeNotice();
         cacheClean();
+        calibration();
+        idleRules();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -863,6 +865,51 @@ public class HostTests {
         check(g.tick(10000 + TriggerGesture.COMBO_MS).isEmpty(), "gerak: volume tidak tap setelah jendela kombinasi");
         check(g.tick(10000 + TriggerGesture.HOLD_MS).equals(java.util.List.of(holdU)), "gerak: volume tahan dengan kombinasi aktif");
         check(g.onDown(U, 10500).isEmpty(), "gerak: ulangan tombol diabaikan");
+    }
+
+
+    private static void calibration() {
+        long t = 1_000_000_000L;
+        Calibration.State s = Calibration.start(t);
+        check(s.stage == Calibration.CHARGE_FULL && Calibration.active(s.stage), "kalibrasi: mulai di tahap cas");
+        Calibration.Step st = Calibration.step(s, 90, true, t + 1000);
+        check(st.event == Calibration.EV_NONE && st.state.fullSince == 0, "kalibrasi: belum 100");
+        st = Calibration.step(st.state, 100, true, t + 2000);
+        check(st.state.fullSince == t + 2000, "kalibrasi: 100 sambil dicas mulai tahan");
+        check(Calibration.holdLeftMs(st.state, t + 2000) == Calibration.HOLD_MS, "kalibrasi: sisa tahan penuh");
+        Calibration.Step mid = Calibration.step(st.state, 100, false, t + 3000);
+        check(mid.state.fullSince == 0 && mid.state.stage == Calibration.CHARGE_FULL, "kalibrasi: dicabut saat tahan -> ulang tahan");
+        st = Calibration.step(st.state, 100, true, t + 2000 + Calibration.HOLD_MS - 1);
+        check(st.event == Calibration.EV_NONE, "kalibrasi: tahan belum cukup");
+        st = Calibration.step(st.state, 100, true, t + 2000 + Calibration.HOLD_MS);
+        check(st.event == Calibration.EV_NEXT && st.state.stage == Calibration.DRAIN, "kalibrasi: lanjut ke pakai sampai rendah");
+        check(Calibration.holdLeftMs(st.state, t) == -1, "kalibrasi: tahap pakai tanpa tahan");
+        long t2 = t + 2000 + Calibration.HOLD_MS;
+        check(Calibration.step(st.state, 30, false, t2 + 1).event == Calibration.EV_NONE, "kalibrasi: 30% belum rendah");
+        check(Calibration.step(st.state, -1, false, t2 + 1).event == Calibration.EV_NONE, "kalibrasi: level tak diketahui diam");
+        st = Calibration.step(st.state, Calibration.LOW_LEVEL, false, t2 + 2);
+        check(st.event == Calibration.EV_NEXT && st.state.stage == Calibration.RECHARGE, "kalibrasi: rendah -> cas lagi");
+        st = Calibration.step(st.state, 100, true, t2 + 10);
+        st = Calibration.step(st.state, 100, true, t2 + 10 + Calibration.HOLD_MS);
+        check(st.event == Calibration.EV_DONE && st.state.stage == Calibration.OFF, "kalibrasi: selesai");
+        Calibration.Step ex = Calibration.step(Calibration.start(t), 50, true, t + Calibration.MAX_MS + 1);
+        check(ex.event == Calibration.EV_EXPIRED && !Calibration.active(ex.state.stage), "kalibrasi: berhenti bila terlalu lama");
+        Calibration.State back = new Calibration.State(Calibration.CHARGE_FULL, t, t + 5000);
+        check(Calibration.step(back, 100, true, t + 4000).state.fullSince == t + 4000, "kalibrasi: jam mundur hitung ulang");
+        check(Calibration.normalizeStage(9) == Calibration.OFF && new Calibration.State(0, 1, 5).fullSince == 0, "kalibrasi: tahap tak dikenal -> mati");
+    }
+
+    private static void idleRules() {
+        long gb = 1L << 30;
+        check(IdleRules.normalizeRadioDelay(15) == 15 && IdleRules.normalizeRadioDelay(7) == IdleRules.DEFAULT_RADIO_DELAY, "idle: jeda dinormalkan");
+        check(IdleRules.shouldTidyRam(gb, 12 * gb, false, 0, 100), "idle: RAM < 20% dirapikan");
+        check(!IdleRules.shouldTidyRam(4 * gb, 12 * gb, false, 0, 100), "idle: RAM cukup tidak dirapikan");
+        check(IdleRules.shouldTidyRam(6 * gb, 12 * gb, true, 0, 100), "idle: lowMemory dirapikan");
+        long now = 10 * IdleRules.RAM_COOLDOWN_MS;
+        check(!IdleRules.shouldTidyRam(gb, 12 * gb, true, now - 1000, now), "idle: jeda antar rapikan");
+        check(IdleRules.shouldTidyRam(gb, 12 * gb, false, now - IdleRules.RAM_COOLDOWN_MS, now), "idle: jeda habis");
+        check(IdleRules.shouldTidyRam(gb, 12 * gb, false, now + 5000, now), "idle: jam mundur tidak mengunci");
+        check(!IdleRules.shouldTidyRam(-1, 12 * gb, false, 0, now), "idle: memori tak diketahui");
     }
 
     private static TriggerGesture.Event ev(int type, int key) {

@@ -117,6 +117,9 @@
     <string name="link_perf">CPU/GPU per Aplikasi</string>
     <string name="link_dolby">Dolby Atmos</string>
     <string name="link_jamesdsp">JamesDSP</string>
+    <string name="section_network">Jaringan</string>
+    <string name="net_combo_title">Wi-Fi + Data seluler</string>
+    <string name="net_combo_desc">Data seluler tetap aktif saat Wi-Fi tersambung dan langsung mengambil alih bila Wi-Fi tanpa internet atau buruk. Baterai sedikit lebih boros.</string>
     <string name="jdsp_preset">Pasang preset suara ingres</string>
     <string name="jdsp_preset_desc">Sekali saja: buka JamesDSP → ⋮ → Preset dulu, lalu ketuk ini dan pilih \"Impor dan aktifkan\".</string>
     <string name="jdsp_preset_fail">JamesDSP tidak bisa dibuka</string>
@@ -266,7 +269,7 @@
     <string name="group_display">Layar &amp; sentuhan</string>
     <string name="group_display_desc">Mode warna, Flat, sentuhan 480 Hz</string>
     <string name="group_tools">Alat</string>
-    <string name="group_tools_desc">Cache, speaker, cadangan, laporan bug</string>
+    <string name="group_tools_desc">Wi-Fi + Data, cache, speaker, cadangan, laporan bug</string>
     <string name="group_more">Fitur lain</string>
     <!-- Halaman utama gaya dasbor -->
     <string name="dash_subtitle">Android %1$s · %2$s</string>

@@ -13,7 +13,7 @@ Dibuat oleh [kingD2N](https://github.com/kingD2N). Diuji di Evolution X (Android
 
 Halaman utama berisi ringkasan (status baterai, suhu, arus, profil thermal) dan tujuh kelompok:
 **Baterai**, **Performa & thermal**, **Mode game**, **Tombol bahu**, **Layar & sentuhan**, **Alat**
-(Wi-Fi + Data seluler, pembersih cache, speaker, cadangan, laporan bug), dan **Fitur lain** (hanya tampil bila ada aplikasinya). Tiap
+(pembersih cache, speaker, cadangan, laporan bug), dan **Fitur lain** (hanya tampil bila ada aplikasinya). Tiap
 kelompok halaman sendiri; tombol kembali menuju daftar kelompok.
 
 | Fitur | Node | Keterangan |
@@ -49,7 +49,6 @@ kelompok halaman sendiri; tombol kembali menuju daftar kelompok.
 | Laporkan bug | `Download/IngresParts/*.zip` | info ROM, setelan, baterai, getprop, logcat (izin READ_LOGS) |
 | Mode warna Flat | `disp-DSI-0/disp_param` = `6 1` | ditulis ulang saat layar menyala (panel ingres tidak mendukung DC dimming) |
 | Pembersih speaker | speaker bawaan | nada 165 Hz 30 detik, volume dikembalikan sesudahnya |
-| Wi-Fi + Data seluler | `Settings.Global` `mobile_data_always_on=1` + `network_avoid_bad_wifi=1` (izin `WRITE_SECURE_SETTINGS`) | Alat → Jaringan: data seluler tetap tersambung saat Wi-Fi aktif dan langsung mengambil alih bila Wi-Fi tanpa internet/buruk. Bukan penggabungan kecepatan (satu koneksi tetap lewat satu jaringan). Disimpan Android, tetap setelah reboot; mati = bawaan Android; `NetCombo` |
 | Pembersih cache aplikasi | `StorageStatsManager` (izin `PACKAGE_USAGE_STATS`), `PackageManager.deleteApplicationCacheFiles` (izin `INTERNAL_DELETE_CACHE_FILES`, signature: tanpa izin ini Android 16/17 diam-diam mengabaikan hapus cache) | Alat → Pembersih cache aplikasi: total cache, daftar aplikasi terbesar dulu (ketuk = bersihkan aplikasi itu saja), Bersihkan semua (aplikasi yang sedang dipakai dilewati: terlihat, musik, panggilan, layanan latar depan). Jadwal otomatis Mati (bawaan) / Harian / Mingguan lewat JobScheduler: hanya saat HP diam, dicas, dan baterai tidak lemah, thread prioritas latar, berhenti begitu HP dipakai lagi; cache < 1 MB dilewati; hasil terakhir tampil di Alat. Data, login, dan unduhan aplikasi tidak tersentuh; `CacheClean` |
 | CPU/GPU per Aplikasi | `cpufreq/policy0,4,7`, `kgsl-3d0/devfreq` | profil frekuensi CPU/GPU dan governor per aplikasi (lihat di bawah) |
 | Fitur lain | LED, Dolby, JamesDSP, preset suara ingres | pintasan, hanya yang terpasang |

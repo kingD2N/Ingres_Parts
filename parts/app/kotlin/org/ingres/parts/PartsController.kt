@@ -158,6 +158,7 @@ class PartsController(private val ctx: Context) {
         applyCacheSchedule()
         NetCombo.applySaved(ctx, prefs)
         idle.onStart(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
+        JamesDspNotification.hideOnce(ctx, prefs)
     }
 
     /** Job pembersih cache otomatis mengikuti jadwal (Alat > Pembersih cache). Idempoten. */
@@ -327,6 +328,7 @@ class PartsController(private val ctx: Context) {
     fun onScreenOn() {
         NetCombo.onScreen(ctx, prefs, true)
         idle.onScreenOn()
+        JamesDspNotification.hideOnce(ctx, prefs)
         history.onScreen(true)
         usage.sample()
         drain.onScreenOn { postDrainAlert(it) }

@@ -63,6 +63,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" />
     <!-- Rapikan RAM: IActivityManager.performIdleMaintenance (signature, app platform). -->
     <uses-permission android:name="android.permission.SET_ACTIVITY_WATCHER" />
+    <!-- Sembunyikan notifikasi tetap JamesDSP sekali (INotificationManager, signature, app platform). -->
+    <uses-permission android:name="android.permission.STATUS_BAR_SERVICE" />
 
     <application
         android:name=".PartsApplication"

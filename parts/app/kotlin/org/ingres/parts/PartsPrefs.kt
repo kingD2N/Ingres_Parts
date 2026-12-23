@@ -189,6 +189,11 @@ class PartsPrefs(context: Context) {
             prefs.edit().putBoolean(K_IDLE_BT_OFF, v).commit()
         }
 
+    /** Notifikasi tetap JamesDSP sudah disembunyikan sekali (lihat JamesDspNotification). */
+    var jamesDspNotifHidden: Boolean
+        get() = prefs.getBoolean(K_JDSP_NOTIF_HIDDEN, false)
+        set(v) = prefs.edit().putBoolean(K_JDSP_NOTIF_HIDDEN, v).apply()
+
     /** Rapikan RAM saat layar mati. */
     var ramTidy: Boolean
         get() = prefs.getBoolean(K_RAM_TIDY, false)
@@ -594,6 +599,7 @@ class PartsPrefs(context: Context) {
         const val K_IDLE_LOC_OFF = "idle_loc_off"
         const val K_IDLE_BT_OFF = "idle_bt_off"
         const val K_RAM_TIDY = "ram_tidy"
+        const val K_JDSP_NOTIF_HIDDEN = "jdsp_notif_hidden"
         const val K_RAM_TIDY_LAST = "ram_tidy_last"
         const val K_CALIB_STAGE = "calib_stage"
         const val K_CALIB_STARTED = "calib_started"

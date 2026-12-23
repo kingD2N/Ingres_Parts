@@ -743,9 +743,9 @@ private fun MainScreen(
 
             if (group == GROUP_TOOLS) item {
                 Section(stringResource(R.string.section_network)) {
-                    var netCombo by remember { mutableStateOf(NetCombo.isOn(context)) }
+                    var netCombo by remember { mutableStateOf(NetCombo.isOn(context, prefs)) }
                     SwitchRow(stringResource(R.string.net_combo_title), stringResource(R.string.net_combo_desc), netCombo) {
-                        if (NetCombo.set(context, it)) netCombo = it
+                        if (NetCombo.set(context, prefs, it)) netCombo = it
                     }
                 }
             }

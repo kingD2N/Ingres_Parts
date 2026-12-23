@@ -119,7 +119,7 @@
     <string name="link_jamesdsp">JamesDSP</string>
     <string name="section_network">Jaringan</string>
     <string name="net_combo_title">Wi-Fi + Data seluler</string>
-    <string name="net_combo_desc">Data seluler tetap aktif saat Wi-Fi tersambung dan langsung mengambil alih bila Wi-Fi tanpa internet atau buruk. Baterai sedikit lebih boros.</string>
+    <string name="net_combo_desc">Data seluler tetap siaga saat Wi-Fi tersambung dan langsung mengambil alih bila Wi-Fi tanpa internet atau buruk. Saat layar mati, data siaga dilepas supaya hemat baterai.</string>
     <string name="jdsp_preset">Pasang preset suara ingres</string>
     <string name="jdsp_preset_desc">Sekali saja: buka JamesDSP → ⋮ → Preset dulu, lalu ketuk ini dan pilih \"Impor dan aktifkan\".</string>
     <string name="jdsp_preset_fail">JamesDSP tidak bisa dibuka</string>

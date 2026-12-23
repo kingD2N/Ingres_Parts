@@ -151,6 +151,7 @@ class PartsController(private val ctx: Context) {
         applyAll()
         applyRomAnimations()
         applyCacheSchedule()
+        NetCombo.applySaved(ctx, prefs)
     }
 
     /** Job pembersih cache otomatis mengikuti jadwal (Alat > Pembersih cache). Idempoten. */
@@ -312,9 +313,11 @@ class PartsController(private val ctx: Context) {
         drain.onScreenOff()
         usage.sample()
         setGame(null)
+        NetCombo.onScreen(ctx, prefs, false)
     }
 
     fun onScreenOn() {
+        NetCombo.onScreen(ctx, prefs, true)
         history.onScreen(true)
         usage.sample()
         drain.onScreenOn { postDrainAlert(it) }

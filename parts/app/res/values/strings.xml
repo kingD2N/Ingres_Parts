@@ -120,7 +120,7 @@
     <string name="link_jamesdsp">JamesDSP</string>
     <string name="section_network">Network</string>
     <string name="net_combo_title">Wi-Fi + mobile data</string>
-    <string name="net_combo_desc">Mobile data stays connected while on Wi-Fi and takes over instantly when Wi-Fi has no internet or is poor. Uses a little more battery.</string>
+    <string name="net_combo_desc">Mobile data stays on standby while on Wi-Fi and takes over instantly when Wi-Fi has no internet or is poor. Standby is released while the screen is off to save battery.</string>
     <string name="jdsp_preset">Install ingres sound preset</string>
     <string name="jdsp_preset_desc">Once: open JamesDSP → ⋮ → Presets first, then tap this and choose \"Import and activate\".</string>
     <string name="jdsp_preset_fail">JamesDSP could not be opened</string>

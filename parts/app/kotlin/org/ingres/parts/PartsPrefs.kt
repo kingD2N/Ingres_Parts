@@ -166,6 +166,15 @@ class PartsPrefs(context: Context) {
         get() = prefs.getBoolean(K_FLAT, false)
         set(v) = prefs.edit().putBoolean(K_FLAT, v).apply()
 
+    /** Wi-Fi + Data seluler (Alat > Jaringan). null = belum pernah disimpan (lihat NetCombo.isOn). */
+    var netCombo: Boolean?
+        get() = if (prefs.contains(K_NET_COMBO)) prefs.getBoolean(K_NET_COMBO, false) else null
+        set(v) {
+            val e = prefs.edit()
+            if (v == null) e.remove(K_NET_COMBO) else e.putBoolean(K_NET_COMBO, v)
+            e.apply()
+        }
+
     /**
      * >0 selama arus cas (FCC) dibatasi (bypass atau cas dingin) dan belum dilepas: dipakai untuk
      * melepas batas arus setelah app atau HP mulai ulang. (Versi lama menyimpan angka arus di sini.)
@@ -527,6 +536,7 @@ class PartsPrefs(context: Context) {
         const val K_GAME_OVERLAY = "game_overlay"
         const val K_TOUCH_ALWAYS = "touch_always"
         const val K_FLAT = "flat_mode"
+        const val K_NET_COMBO = "net_combo"
         const val K_GAMEKEYS = "gamekeys_enabled"
         const val K_FCC_RESTORE = "fcc_restore"
         const val K_DISCHARGE_SIGN = "discharge_sign"

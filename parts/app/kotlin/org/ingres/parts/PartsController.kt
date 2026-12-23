@@ -599,7 +599,7 @@ class PartsController(private val ctx: Context) {
         if (!bypassGuard.bypassing()) {
             handler.removeCallbacks(bypassTick)
         } else if (!handler.hasCallbacks(bypassTick)) {
-            handler.postDelayed(bypassTick, BypassGuard.TICK_MS)
+            handler.postDelayed(bypassTick, bypassGuard.tickMs())
         }
     }
 
@@ -623,7 +623,7 @@ class PartsController(private val ctx: Context) {
         } else if (hotEnded) {
             applyCharge()
         } else {
-            handler.postDelayed(bypassTick, BypassGuard.TICK_MS)
+            handler.postDelayed(bypassTick, bypassGuard.tickMs())
         }
     }
 

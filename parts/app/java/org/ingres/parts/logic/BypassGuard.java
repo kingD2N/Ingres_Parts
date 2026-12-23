@@ -10,12 +10,14 @@ package org.ingres.parts.logic;
  *
  * <p>Di ingres bypass = arus cas baterai (FCC) 0 lewat battery/constant_charge_current: input
  * charger tetap menyala, HP memakai daya charger, baterai diam. Setelah FCC 0 ditulis, arus baterai
- * diukur tiap {@link #TICK_MS}:
+ * diukur tiap {@link #CHECK_TICK_MS} selama memeriksa, lalu tiap {@link #TICK_MS}:
  *
  * <ul>
  *   <li>MEMERIKSA: dua sampel berturut-turut dengan arus baterai di dalam ±{@link #IDLE_MA} = AKTIF.
- *       Kalau setelah {@link #CHECK_MS} baterai masih terisi, FCC 0 ditulis ulang sekali; masih
- *       terisi juga = TIDAK_BERPENGARUH (cas biasa dipakai lagi).
+ *       Baterai masih terisi = FCC 0 langsung ditulis ulang, sampai {@link #CHECK_REWRITES} kali
+ *       (uji Lunaris 23/12/2026: saat charge pump PD PPS 17 V sedang mengisi, tulisan FCC 0 pertama
+ *       diabaikan, tulisan kedua sedetik kemudian membuat baterai diam). Masih terisi
+ *       {@link #CHECK_MS} setelah tulisan terakhir = TIDAK_BERPENGARUH (cas biasa dipakai lagi).
  *   <li>AKTIF: baterai terisi lagi dua sampel berturut-turut (firmware/thermal ROM mengembalikan
  *       arusnya) = FCC 0 ditulis ulang.
  *   <li>Baterai terpakai lebih dari {@link #DRAIN_MA} selama {@link #WEAK_CONFIRM} sampel = charger
@@ -43,6 +45,10 @@ public final class BypassGuard {
     public static final int LOW_LEVEL = 15;
     public static final int RESUME_LEVEL = 20;
     public static final long TICK_MS = 5_000L;
+    /** Jarak sampel selama memeriksa: tulis ulang FCC 0 cepat bila diabaikan. */
+    public static final long CHECK_TICK_MS = 2_000L;
+    /** Batas tulis ulang FCC 0 selama memeriksa. */
+    public static final int CHECK_REWRITES = 3;
     /** Batas waktu pemeriksaan sebelum FCC 0 ditulis ulang / dinyatakan tidak berpengaruh. */
     public static final long CHECK_MS = 15_000L;
     /** Sampel berturut-turut untuk memastikan diam / terisi lagi. */
@@ -53,7 +59,6 @@ public final class BypassGuard {
     private int state = OFF;
     private boolean low;
     private long since;
-    private boolean retried;
     private int idleHits;
     private int chargeHits;
     private int drainHits;
@@ -86,7 +91,6 @@ public final class BypassGuard {
         if (state == OFF || state == LOW_BATTERY) {
             state = CHECKING;
             since = now;
-            retried = false;
             idleHits = 0;
             chargeHits = 0;
             drainHits = 0;
@@ -129,14 +133,14 @@ public final class BypassGuard {
         if (state == CHECKING) {
             if (idleHits >= CONFIRM) {
                 state = ACTIVE;
+            } else if (chargeHits > 0 && rewrites < CHECK_REWRITES) {
+                // FCC 0 diabaikan (charge pump masih mengisi): tulis ulang sekarang.
+                chargeHits = 0;
+                since = now;
+                rewrites++;
+                return true;
             } else if (now - since >= CHECK_MS) {
                 if (chargeHits > 0) {
-                    if (!retried) {
-                        retried = true;
-                        since = now;
-                        rewrites++;
-                        return true;
-                    }
                     state = NO_EFFECT;
                 } else {
                     // Diam bergantian dengan sedikit terpakai (beban game naik turun): berjalan.
@@ -152,6 +156,11 @@ public final class BypassGuard {
             return true;
         }
         return false;
+    }
+
+    /** Jarak ke sampel berikutnya. */
+    public long tickMs() {
+        return state == CHECKING ? CHECK_TICK_MS : TICK_MS;
     }
 
     /** FCC 0 sedang dipakai (diperiksa atau sudah berjalan). */

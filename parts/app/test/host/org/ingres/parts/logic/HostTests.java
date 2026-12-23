@@ -476,18 +476,31 @@ public class HostTests {
         check(!g.update(true, false, 60, 13 * T) && g.state() == BypassGuard.OFF, "bg: dicabut reset");
         check(g.update(true, true, 60, 14 * T) && g.state() == BypassGuard.CHECKING, "bg: colok lagi periksa lagi");
 
-        // Tidak berpengaruh: tetap terisi, sekali ditulis ulang, lalu menyerah.
+        // Tidak berpengaruh: tetap terisi, ditulis ulang langsung sampai CHECK_REWRITES kali, lalu
+        // menyerah CHECK_MS setelah tulisan terakhir.
+        long C = BypassGuard.CHECK_TICK_MS;
         BypassGuard n = new BypassGuard();
         n.update(true, true, 50, 0);
-        n.sample(2000, T);
-        n.sample(2000, 2 * T);
-        check(n.state() == BypassGuard.CHECKING, "bg: masih memeriksa");
-        check(n.sample(2000, 3 * T), "bg: batas waktu tulis ulang sekali");
-        n.sample(2000, 4 * T);
-        n.sample(2000, 5 * T);
-        check(!n.sample(2000, 6 * T) && n.state() == BypassGuard.NO_EFFECT, "bg: tidak berpengaruh");
-        check(!n.update(true, true, 50, 7 * T), "bg: tidak berpengaruh bertahan");
-        check(!n.update(false, true, 50, 8 * T) && n.update(true, true, 50, 9 * T), "bg: dimatikan lalu dicoba lagi");
+        check(n.tickMs() == C, "bg: memeriksa sampel cepat");
+        int w = 0;
+        long t = 0;
+        for (int i = 0; i < BypassGuard.CHECK_REWRITES + 1; i++) {
+            t += C;
+            if (n.sample(2000, t)) w++;
+        }
+        check(w == BypassGuard.CHECK_REWRITES && n.state() == BypassGuard.CHECKING, "bg: tulis ulang langsung, terbatas");
+        t += BypassGuard.CHECK_MS;
+        check(!n.sample(2000, t) && n.state() == BypassGuard.NO_EFFECT, "bg: tidak berpengaruh");
+        check(!n.update(true, true, 50, t + T), "bg: tidak berpengaruh bertahan");
+        check(!n.update(false, true, 50, t + 2 * T) && n.update(true, true, 50, t + 3 * T), "bg: dimatikan lalu dicoba lagi");
+
+        // Uji Lunaris 23/12/2026: tulisan FCC 0 pertama diabaikan charge pump, tulisan ulang berhasil.
+        BypassGuard p = new BypassGuard();
+        p.update(true, true, 70, 0);
+        check(p.sample(4300, C), "bg: masih terisi langsung tulis ulang");
+        p.sample(9, 2 * C);
+        p.sample(9, 3 * C);
+        check(p.state() == BypassGuard.ACTIVE && p.rewrites() == 1 && p.tickMs() == T, "bg: aktif setelah tulis ulang");
 
         // Baterai rendah: cas dulu sampai 20%.
         BypassGuard l = new BypassGuard();

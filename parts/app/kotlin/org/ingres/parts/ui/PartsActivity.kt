@@ -86,6 +86,7 @@ import org.ingres.parts.BatteryReader
 import org.ingres.parts.EntryPoints
 import org.ingres.parts.JamesDspPreset
 import org.ingres.parts.NetCombo
+import org.ingres.parts.RomAnimations
 import org.ingres.parts.PartsApplication
 import org.ingres.parts.PartsController
 import org.ingres.parts.MaterialColor
@@ -622,7 +623,9 @@ private fun MainScreen(
                         chargeNotif = it; prefs.chargeNotifEnabled = it; applied()
                     }
                     ClickRow(stringResource(R.string.history_title), stringResource(R.string.history_link_desc), onOpenHistory)
-                    ClickRow(stringResource(R.string.charge_anim_title), chargeAnimSummary(prefs.chargeAnimSource, prefs.chargeAnimStyle), onOpenChargeAnim)
+                    if (!RomAnimations.romHasChargeAnim) {
+                        ClickRow(stringResource(R.string.charge_anim_title), chargeAnimSummary(prefs.chargeAnimSource, prefs.chargeAnimStyle), onOpenChargeAnim)
+                    }
                 }
             }
 

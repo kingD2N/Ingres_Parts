@@ -225,6 +225,7 @@ class PartsPrefs(context: Context) {
      */
     var chargeAnimSource: String
         get() {
+            if (RomAnimations.romHasChargeAnim) return RomAnimations.SOURCE_ROM
             val v = prefs.getString(K_CHARGE_ANIM_SOURCE, null)
             if (v != null) return RomAnimations.normalizeChargeSource(v)
             return if (chargeAnimStyle != ChargingStyles.NONE) RomAnimations.SOURCE_PARTS else RomAnimations.SOURCE_ROM

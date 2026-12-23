@@ -85,6 +85,7 @@ import org.ingres.parts.Notifier
 import org.ingres.parts.BatteryReader
 import org.ingres.parts.EntryPoints
 import org.ingres.parts.JamesDspPreset
+import org.ingres.parts.NetCombo
 import org.ingres.parts.PartsApplication
 import org.ingres.parts.PartsController
 import org.ingres.parts.MaterialColor
@@ -733,6 +734,15 @@ private fun MainScreen(
                     }
                     SwitchRow(stringResource(R.string.touch_always_title), stringResource(R.string.touch_always_desc), touchAlways) {
                         touchAlways = it; prefs.touchAlways = it; applied()
+                    }
+                }
+            }
+
+            if (group == GROUP_TOOLS) item {
+                Section(stringResource(R.string.section_network)) {
+                    var netCombo by remember { mutableStateOf(NetCombo.isOn(context)) }
+                    SwitchRow(stringResource(R.string.net_combo_title), stringResource(R.string.net_combo_desc), netCombo) {
+                        if (NetCombo.set(context, it)) netCombo = it
                     }
                 }
             }

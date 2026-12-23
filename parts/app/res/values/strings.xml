@@ -118,6 +118,9 @@
     <string name="link_perf">CPU/GPU per app</string>
     <string name="link_dolby">Dolby Atmos</string>
     <string name="link_jamesdsp">JamesDSP</string>
+    <string name="section_network">Network</string>
+    <string name="net_combo_title">Wi-Fi + mobile data</string>
+    <string name="net_combo_desc">Mobile data stays connected while on Wi-Fi and takes over instantly when Wi-Fi has no internet or is poor. Uses a little more battery.</string>
     <string name="jdsp_preset">Install ingres sound preset</string>
     <string name="jdsp_preset_desc">Once: open JamesDSP → ⋮ → Presets first, then tap this and choose \"Import and activate\".</string>
     <string name="jdsp_preset_fail">JamesDSP could not be opened</string>
@@ -267,7 +270,7 @@
     <string name="group_display">Display &amp; touch</string>
     <string name="group_display_desc">Color mode, Flat, 480 Hz touch</string>
     <string name="group_tools">Tools</string>
-    <string name="group_tools_desc">Cache, speaker, backup, bug report</string>
+    <string name="group_tools_desc">Wi-Fi + data, cache, speaker, backup, bug report</string>
     <string name="group_more">More features</string>
     <!-- Halaman utama gaya dasbor -->
     <string name="dash_subtitle">Android %1$s · %2$s</string>

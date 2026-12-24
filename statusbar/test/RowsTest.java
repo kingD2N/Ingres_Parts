@@ -35,7 +35,8 @@ public class RowsTest {
     Activity a;
     FrameLayout root; LinearLayout start, end, icons;
     TextView clock, operator, notif, status, battery, chip, clockRight;
-    boolean boom;
+    boolean boom, a17, kolom;
+    FrameLayout wadah; TextView trafik;
 
     static void setStatic(String f, Object v) throws Exception { Field x = RowsState.class.getDeclaredField(f); x.setAccessible(true); x.set(null, v); }
     @Before public void setUp() throws Exception {
@@ -65,11 +66,20 @@ public class RowsTest {
         end = custom ? new RowsEndLayout(a, null) : new AlphaOptimizedLinearLayout(a, null); end.setId(R.id.end); end.setClipChildren(false); end.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         icons = custom ? new RowsSystemIcons(a, null) : new LinearLayout(a); icons.setId(R.id.system_icons); icons.setGravity(Gravity.CENTER_VERTICAL);
         operator = text(R.id.operator, "D2N ", 12, G); start.addView(operator, new LinearLayout.LayoutParams(WC, MP));
-        clock = text(R.id.clock, "23.07.15 24/12/26", 14, G); clock.setMinHeight(sp(22)); start.addView(clock, ll(WC, WC));
+        clock = text(R.id.clock, "23.07.15 24/12/26", 14, G); clock.setMinHeight(sp(22));
+        // PenguinOS membungkus jam dalam kolom tanpa id.
+        if (kolom) { LinearLayout k = new LinearLayout(a); k.setOrientation(LinearLayout.VERTICAL); k.setGravity(Gravity.CENTER_VERTICAL); k.addView(clock, new LinearLayout.LayoutParams(WC, WC)); start.addView(k, new LinearLayout.LayoutParams(WC, MP)); }
+        else start.addView(clock, ll(WC, WC));
         FrameLayout nsl = new FrameLayout(a); nsl.setId(R.id.network_speed_left_container); start.addView(nsl, new LinearLayout.LayoutParams(WC, MP));
         View c2 = new View(a); c2.setId(R.id.ongoing_activity_chip_secondary); c2.setVisibility(View.GONE); start.addView(c2, new LinearLayout.LayoutParams(WC, WC));
-        chip = text(View.NO_ID, withChip ? " 02:15 " : "", 13, 0xFFFFFFFF); chip.setBackgroundColor(0xFF1E6F3A); chip.setHeight(withChip ? sp(24) : 0); start.addView(chip, ll(WC, WC));
-        notif = text(R.id.notification_icon_area, "\u25CF \u25A0 \u25B2", 12, G); start.addView(notif, new LinearLayout.LayoutParams(WC, MP));
+        chip = text(View.NO_ID, withChip ? " 02:15 " : "", 13, 0xFFFFFFFF); chip.setBackgroundColor(0xFF1E6F3A); chip.setHeight(withChip ? sp(24) : 0);
+        notif = text(R.id.notification_icon_area, "\u25CF \u25A0 \u25B2", 12, G);
+        wadah = null; trafik = null;
+        if (a17) { // Android 17: chip dan ikon notifikasi satu wadah, trafik LineageOS setelahnya.
+            wadah = new FrameLayout(a); wadah.setId(R.id.start_side_notif_and_chip_container); if (withChip) notif.setVisibility(View.GONE);
+            wadah.addView(chip, new FrameLayout.LayoutParams(WC, WC, Gravity.CENTER_VERTICAL)); wadah.addView(notif, new FrameLayout.LayoutParams(WC, MP)); start.addView(wadah, new LinearLayout.LayoutParams(WC, MP));
+            trafik = text(R.id.network_traffic_holder_start, "12\nKB/s", 7, G); trafik.setSingleLine(false); start.addView(trafik, new LinearLayout.LayoutParams(WC, WC));
+        } else { start.addView(chip, ll(WC, WC)); start.addView(notif, new LinearLayout.LayoutParams(WC, MP)); }
         FrameLayout.LayoutParams sp1 = new FrameLayout.LayoutParams(WC, MP); sp1.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
         sct.addView(start, new FrameLayout.LayoutParams(sp1)); sc.addView(sct, new FrameLayout.LayoutParams(sp1));
         contents.addView(sc, new LinearLayout.LayoutParams(0, MP, 1));
@@ -175,5 +185,22 @@ public class RowsTest {
             a.addContentView(p, new ViewGroup.LayoutParams(WC, 60)); shadowOf(Looper.getMainLooper()).idle(); p.measure(View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(60, View.MeasureSpec.EXACTLY)); p.layout(0, 0, p.getMeasuredWidth(), 60);
             r[k++] = new int[]{p.getWidth(), x.getLeft(), x.getTop(), x.getRight(), y.getLeft(), y.getTop(), y.getRight()}; }
         assertArrayEquals(r[0], r[1]);
+    }
+    @Test public void android17MatiSamaPersisBawaan() {
+        a17 = true; for (boolean k : new boolean[]{false, true}) for (boolean c : new boolean[]{false, true}) { kolom = k; build(false, c); List<String> x = all(); x.add(at(trafik).toString()); build(true, c); List<String> y = all(); y.add(at(trafik).toString()); assertEquals(x, y); }
+    }
+    @Test public void android17DuaBaris() throws Exception {
+        a17 = true; for (boolean k : new boolean[]{false, true}) { kolom = k; build(true, false); List<String> off = all(); set(on.withEnd(StatusBarRows.TWO)); shot(k ? "9-a17-kolom" : "8-a17");
+            near(24, at(clock).centerY(), "jam"); near(71, at(notif).centerY(), "notif"); near(71, at(operator).centerY(), "operator"); near(24, at(status).centerY(), "ikon"); near(71, at(battery).centerY(), "baterai");
+            assertEquals(40, at(clock).left); assertEquals(at(operator).right, at(notif).left); near(47, at(trafik).centerY(), "trafik dua baris"); assertTrue(at(trafik).left >= at(clock).right && at(trafik).left >= at(notif).right);
+            set(on.withStartSwap(true)); near(71, at(clock).centerY(), "tukar"); near(24, at(notif).centerY(), "tukar"); set(null); assertEquals(off, all()); }
+    }
+    @Test public void android17ChipMunculHilang() throws Exception {
+        a17 = true; build(true, false); for (TextView t : new TextView[]{operator, clock, notif, trafik}) t.setTextColor(0xFFFFFFFF); set(on.withTint(0x00CC00).withClockTint(0x00E5FF)); near(71, at(notif).centerY(), "notif"); assertEquals(0xFF00CC00, terang(notif, 50)); assertEquals(0xFF00CC00, terang(trafik)); assertEquals(0xFF00E5FF, terang(clock));
+        // Chip tersembunyi menyisakan 4 dp: tetap dianggap tidak ada.
+        chip.setWidth(11); flush(); near(71, at(notif).centerY(), "chip tersembunyi"); chip.setWidth(0);
+        chip.setText(" 02:15 "); chip.setHeight(sp(24)); chip.setMaxWidth(9999); chip.setMinWidth(0); notif.setVisibility(View.GONE); flush(); shot("10-a17-chip");
+        near(47, at(chip).centerY(), "chip setinggi dua baris"); assertTrue(at(chip).left >= at(clock).right); near(24, at(clock).centerY(), "jam"); assertEquals("chip tidak diwarnai", 0xFFFFFFFF, terang(chip));
+        chip.setText(""); chip.setHeight(0); notif.setVisibility(View.VISIBLE); flush(); near(71, at(notif).centerY(), "notif kembali"); assertEquals(0xFF00CC00, terang(notif, 50));
     }
 }

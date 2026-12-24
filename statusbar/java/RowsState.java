@@ -34,9 +34,9 @@ final class RowsState {
     private static final String TAG = "IngresStatusBarRows";
 
     private static final Set<View> sViews = Collections.newSetFromMap(new WeakHashMap<>());
-    private static StatusBarRows.Style sStyle = StatusBarRows.Style.DEFAULT;
+    private static volatile StatusBarRows.Style sStyle = StatusBarRows.Style.DEFAULT;
     private static boolean sLoaded;
-    private static boolean sFailed;
+    private static volatile boolean sFailed;
 
     private RowsState() {}
 
@@ -77,8 +77,11 @@ final class RowsState {
         sStyle = style;
         for (View v : new ArrayList<>(sViews)) {
             if (v == null) continue;
-            v.requestLayout();
-            v.invalidate();
+            // Lewat antrean view-nya sendiri: status bar Android 17 bisa memakai thread UI terpisah.
+            v.post(() -> {
+                v.requestLayout();
+                v.invalidate();
+            });
         }
     }
 

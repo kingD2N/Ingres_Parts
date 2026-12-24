@@ -13,7 +13,6 @@ import android.view.View;
 import android.view.ViewParent;
 import android.widget.LinearLayout;
 
-import com.android.systemui.res.R;
 
 /**
  * system_icons: ikon status di atas, baterai (dan jam kanan) di bawah. Layout ini juga dipakai
@@ -24,7 +23,7 @@ public class RowsSystemIcons extends LinearLayout {
     private final RowsEngine.Groups mGroups = this::groupOf;
     private StatusBarRows.Style mStyle;
     private boolean mInStatusBar;
-    private final RowsClock mClock = new RowsClock(R.id.clock_right);
+    private final RowsClock mClock = new RowsClock(RowsIds.CLOCK_RIGHT);
 
     public RowsSystemIcons(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -57,14 +56,14 @@ public class RowsSystemIcons extends LinearLayout {
 
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-        int save = mInStatusBar ? RowsTint.begin(canvas, child, child.getId() == R.id.right_clock_layout) : -1;
+        int save = mInStatusBar ? RowsTint.begin(canvas, child, child.getId() == RowsIds.RIGHT_CLOCK) : -1;
         boolean more = super.drawChild(canvas, child, drawingTime);
         RowsTint.end(canvas, save);
         return more;
     }
 
     private int groupOf(View child) {
-        boolean top = child.getId() == R.id.statusIcons;
+        boolean top = child.getId() == RowsIds.STATUS_ICONS;
         boolean swap = mStyle != null && mStyle.endSwap;
         return top != swap ? RowsEngine.ROW_1 : RowsEngine.ROW_2;
     }

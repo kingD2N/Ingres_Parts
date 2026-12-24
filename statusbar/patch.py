@@ -8,8 +8,9 @@ Pakai: patch.py pasang|lepas|status <folder SystemUI>
 
 Tidak ada view yang dipindah: hanya kelas tiga LinearLayout di status_bar.xml dan system_icons.xml
 diganti kelas Rows* (paket com.android.systemui.statusbar.ingres). Selama setelan mati, kelas itu
-sama dengan LinearLayout biasa. Semua diperiksa dulu; bila layout ROM tidak dikenali tidak ada
-berkas yang diubah (keluar 1).
+sama dengan LinearLayout biasa. View yang hanya ada di sebagian ROM (jam kanan, kecepatan internet,
+chip) ditulis ke RowsIds.java sesuai layout ROM ini, jadi berlaku untuk Android 16 dan 17. Semua
+diperiksa dulu; bila layout ROM tidak dikenali tidak ada berkas yang diubah (keluar 1).
 """
 import os
 import re
@@ -32,12 +33,43 @@ SWAPS = [
     (BAR, "status_bar_end_side_content", KEYGUARD_LL, PKG + ".RowsEndLayout"),
     (ICONS, "system_icons", "LinearLayout", PKG + ".RowsSystemIcons"),
 ]
-# View yang dibagi per baris; bila salah satu tidak ada, susunan ROM ini berbeda.
+# View wajib; bila salah satu tidak ada, susunan ROM ini berbeda.
 NEEDED = {
-    BAR: ["clock", "notification_icon_area", "network_speed_left_container",
-          "ongoing_activity_chip_primary", "ongoing_activity_chip_secondary", "user_switcher_container"],
-    ICONS: ["statusIcons", "right_clock_layout", "clock_right"],
+    BAR: ["clock", "notification_icon_area"],
+    ICONS: ["system_icons", "statusIcons"],
 }
+# Tempat chip aktivitas: view sendiri (Android 16) atau wadah bersama ikon notifikasi (Android 17).
+CHIPS = ["ongoing_activity_chip_primary", "start_side_notif_and_chip_container"]
+# Isi RowsIds.java: (nama, id). Yang tidak ada di layout ROM ini bernilai 0 (tidak pernah cocok).
+IDS = [
+    ("CLOCK", "clock"),
+    ("NET_SPEED", "network_speed_left_container"),
+    ("CHIP_1", "ongoing_activity_chip_primary"),
+    ("CHIP_2", "ongoing_activity_chip_secondary"),
+    ("CHIP_AREA", "start_side_notif_and_chip_container"),
+    ("TRAFFIC_START", "network_traffic_holder_start"),
+    ("USER_SWITCHER", "user_switcher_container"),
+    ("SYSTEM_ICONS", "system_icons"),
+    ("STATUS_ICONS", "statusIcons"),
+    ("RIGHT_CLOCK", "right_clock_layout"),
+    ("CLOCK_RIGHT", "clock_right"),
+]
+IDS_JAVA = """/*
+ * SPDX-FileCopyrightText: 2026 kingD2N
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Dibuat statusbar/patch.py dari layout ROM ini. 0 = view itu tidak ada.
+ */
+
+package %s;
+
+import com.android.systemui.res.R;
+
+final class RowsIds {
+%s
+    private RowsIds() {}
+}
+"""
 VALUES_XML = """<?xml version="1.0" encoding="utf-8"?>
 <!-- Status bar 2 baris (Ingres Parts). Ingres Parts menampilkan pengaturannya bila bool ini ada. -->
 <resources>
@@ -71,6 +103,16 @@ def swap(text, view_id, old, new):
     return text[:a] + new + text[b:c] + new + text[d:]
 
 
+def has_id(text, view_id):
+    return re.search(r'android:id\s*=\s*"@\+?id/%s"' % re.escape(view_id), text) is not None
+
+
+def ids_java(layouts):
+    """RowsIds.java untuk [layouts] (isi status_bar.xml dan system_icons.xml, sudah tanpa komentar)."""
+    rows = ["    static final int %s = %s;\n" % (name, "R.id." + i if has_id(layouts, i) else "0") for name, i in IDS]
+    return IDS_JAVA % (PKG, "".join(rows))
+
+
 def revert_text(text):
     for _, _, old, new in SWAPS:
         text = text.replace(new, old)
@@ -95,7 +137,7 @@ def revert(root):
         p = os.path.join(root, rel)
         if os.path.isfile(p):
             write(p, revert_text(read(p)))
-    for name in JAVA + ["StatusBarRows"]:
+    for name in JAVA + ["StatusBarRows", "RowsIds"]:
         p = os.path.join(root, JAVA_DIR, name + ".java")
         if os.path.isfile(p):
             os.remove(p)
@@ -107,12 +149,16 @@ def revert(root):
 
 
 def apply(root):
-    out = {}
+    out, layouts = {}, ""
     for rel in (BAR, ICONS):
         text = revert_text(read(os.path.join(root, rel)))
+        plain = re.sub(r"<!--.*?-->", "", text, flags=re.S)
         for view_id in NEEDED[rel]:
-            if not re.search(r'"@\+?id/%s"' % view_id, text):
+            if not has_id(plain, view_id):
                 raise ValueError("%s: tidak ada %s" % (rel, view_id))
+        if rel == BAR and not any(has_id(plain, c) for c in CHIPS):
+            raise ValueError("%s: tempat chip aktivitas tidak dikenali" % rel)
+        layouts += plain
         for f, view_id, old, new in SWAPS:
             if f == rel:
                 text = swap(text, view_id, old, new)
@@ -127,6 +173,7 @@ def apply(root):
     out[JAVA_DIR + "/StatusBarRows.java"] = logic.replace("package org.ingres.parts.logic;", "package %s;" % PKG)
     for name in JAVA:
         out[JAVA_DIR + "/%s.java" % name] = read(os.path.join(HERE, "java", name + ".java"))
+    out[JAVA_DIR + "/RowsIds.java"] = ids_java(layouts)
     out[VALUES] = VALUES_XML
     for rel, text in out.items():
         write(os.path.join(root, rel), text)

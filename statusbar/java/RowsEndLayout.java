@@ -13,7 +13,6 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import com.android.keyguard.AlphaOptimizedLinearLayout;
-import com.android.systemui.res.R;
 
 /**
  * Sisi kanan status bar (status_bar_end_side_content). Satu baris di atas / di bawah = seluruh
@@ -46,11 +45,22 @@ public class RowsEndLayout extends AlphaOptimizedLinearLayout {
         requestLayout();
     }
 
-    /** system_icons mewarnai anaknya sendiri; foto pengguna di pengalih pengguna tidak diwarnai. */
+    /** Ikon status versi Compose dipakai ROM ini: system_icons disembunyikan. */
+    private boolean composeIcons() {
+        View icons = findViewById(RowsIds.SYSTEM_ICONS);
+        return icons == null || icons.getVisibility() == GONE;
+    }
+
+    /**
+     * system_icons mewarnai anaknya sendiri; foto pengguna di pengalih pengguna dan chip (ComposeView
+     * tanpa id di samping system_icons) tidak diwarnai.
+     */
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         int id = child.getId();
-        int save = id == R.id.system_icons || id == R.id.user_switcher_container ? -1 : RowsTint.begin(canvas, child, false);
+        boolean skip = id == RowsIds.SYSTEM_ICONS || id == RowsIds.USER_SWITCHER
+                || id == View.NO_ID && !composeIcons();
+        int save = skip ? -1 : RowsTint.begin(canvas, child, false);
         boolean more = super.drawChild(canvas, child, drawingTime);
         RowsTint.end(canvas, save);
         return more;
@@ -62,8 +72,7 @@ public class RowsEndLayout extends AlphaOptimizedLinearLayout {
         mMode = mStyle == null ? StatusBarRows.CENTER : mStyle.end;
         if (mMode == StatusBarRows.TWO) {
             // Ikon status versi Compose (system_icons disembunyikan) tidak bisa dibagi dua baris.
-            View icons = findViewById(R.id.system_icons);
-            if (icons == null || icons.getVisibility() == GONE) mMode = StatusBarRows.BOTTOM;
+            if (composeIcons()) mMode = StatusBarRows.BOTTOM;
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
@@ -72,7 +81,7 @@ public class RowsEndLayout extends AlphaOptimizedLinearLayout {
     protected void measureChildWithMargins(View child, int parentWidthMeasureSpec, int widthUsed,
             int parentHeightMeasureSpec, int heightUsed) {
         int height = RowsEngine.sizeOf(parentHeightMeasureSpec) - getPaddingTop() - getPaddingBottom();
-        if (mMode != StatusBarRows.TWO || child.getId() != R.id.system_icons || height <= 0) {
+        if (mMode != StatusBarRows.TWO || child.getId() != RowsIds.SYSTEM_ICONS || height <= 0) {
             super.measureChildWithMargins(child, parentWidthMeasureSpec, widthUsed, parentHeightMeasureSpec, heightUsed);
             return;
         }

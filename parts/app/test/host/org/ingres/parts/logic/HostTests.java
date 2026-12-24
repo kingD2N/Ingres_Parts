@@ -952,6 +952,17 @@ public class HostTests {
         check(InfoOverlayStyle.Style.decode(null) == null && InfoOverlayStyle.Style.decode("") == null
                 && InfoOverlayStyle.Style.decodeOrDefault("rusak").equals(d), "io: string kosong/rusak");
         check(InfoOverlayStyle.Style.decode("rows=cpu:1,zzz:2,fps:7").rowOf("fps") == 2 && d.rowOf("zzz") == 0, "io: baris dijepit, isi asing");
+        InfoOverlayStyle.Style tegak = d.withAnchor(InfoOverlayStyle.LEFT).withOffset(15, 30);
+        check(d.land.mode == InfoOverlayStyle.LAND_OWN && tegak.anchorFor(false) == InfoOverlayStyle.LEFT && tegak.xFor(false) == 15 && tegak.yFor(false) == 30
+                && tegak.anchorFor(true) == InfoOverlayStyle.CENTER && tegak.xFor(true) == 0 && tegak.yFor(true) == 0, "io: posisi tegak dan miring terpisah");
+        InfoOverlayStyle.Style miring = tegak.withLand(tegak.land.withAnchor(InfoOverlayStyle.RIGHT).withOffset(999, 40));
+        check(miring.xFor(true) == InfoOverlayStyle.LAND_X_MAX && miring.yFor(true) == 40 && miring.xFor(false) == 15 && !miring.equals(tegak)
+                && InfoOverlayStyle.Style.decode(miring.encode()).equals(miring), "io: posisi miring tersimpan " + miring.encode());
+        InfoOverlayStyle.Style sama = miring.withLand(miring.land.withMode(InfoOverlayStyle.LAND_SAME));
+        check(sama.anchorFor(true) == InfoOverlayStyle.LEFT && sama.xFor(true) == 15 && sama.yFor(true) == 30 && !sama.hiddenIn(true), "io: miring sama dengan tegak");
+        InfoOverlayStyle.Style umpet = miring.withLand(miring.land.withMode(InfoOverlayStyle.LAND_HIDE));
+        check(umpet.hiddenIn(true) && !umpet.hiddenIn(false) && umpet.withSize(1, 14).withBg(50).hiddenIn(true), "io: sembunyi saat miring, tidak hilang saat setelan lain diubah");
+        check(InfoOverlayStyle.Style.decode("rows=cpu:1;a=2;x=20;y=0;s1=11").land.anchor == InfoOverlayStyle.CENTER, "io: setelan lama mendapat posisi miring bawaan");
         check(InfoOverlayStyle.parseZoneTemp("37400") == 37.4f && InfoOverlayStyle.parseZoneTemp(" 374\n") == 37.4f
                 && InfoOverlayStyle.parseZoneTemp("37") == 37f, "io: suhu mili/desi/derajat");
         check(Float.isNaN(InfoOverlayStyle.parseZoneTemp("-273000")) && Float.isNaN(InfoOverlayStyle.parseZoneTemp("x"))

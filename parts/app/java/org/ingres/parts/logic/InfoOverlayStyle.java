@@ -46,6 +46,14 @@ public final class InfoOverlayStyle {
     /** Jarak dari tepi kiri/kanan (atau geser dari tengah) dan dari atas layar (dp). */
     public static final int X_MAX = 300;
     public static final int Y_MAX = 400;
+    /** Jarak kiri/kanan saat HP miring: layar lebih lebar, dari satu tepi harus bisa sampai tengah. */
+    public static final int LAND_X_MAX = 450;
+
+    /** Saat HP miring: posisi sendiri, sama dengan posisi tegak, atau disembunyikan. */
+    public static final int LAND_OWN = 0;
+    public static final int LAND_SAME = 1;
+    public static final int LAND_HIDE = 2;
+
     /** Gelap latar (persen, kelipatan 10); 0 = transparan. */
     public static final int BG_MAX = 100;
     /** Interval pembaruan yang bisa dipilih (ms). */
@@ -85,10 +93,40 @@ public final class InfoOverlayStyle {
         return INTERVALS[0];
     }
 
+    /** Posisi saat HP miring (lanskap), terpisah dari posisi tegak. */
+    public static final class Land {
+        /** Tengah atas: status bar miring kosong di tengah, jadi tidak menimpa jam dan ikon. */
+        public static final Land DEFAULT = new Land(LAND_OWN, CENTER, 0, 0);
+
+        public final int mode;
+        public final int anchor;
+        public final int x;
+        public final int y;
+
+        public Land(int mode, int anchor, int x, int y) {
+            this.mode = clamp(mode, LAND_OWN, LAND_HIDE);
+            this.anchor = clamp(anchor, LEFT, RIGHT);
+            this.x = clamp(x, this.anchor == CENTER ? -LAND_X_MAX : 0, LAND_X_MAX);
+            this.y = clamp(y, 0, Y_MAX);
+        }
+
+        public Land withMode(int v) {
+            return new Land(v, anchor, x, y);
+        }
+
+        public Land withAnchor(int v) {
+            return new Land(mode, v, x, y);
+        }
+
+        public Land withOffset(int nx, int ny) {
+            return new Land(mode, anchor, nx, ny);
+        }
+    }
+
     public static final class Style {
         public static final Style DEFAULT =
                 new Style(new int[] {ROW_1, ROW_1, ROW_1, ROW_OFF, ROW_OFF, ROW_OFF, ROW_OFF}, RIGHT, 20, 0,
-                        11, COLORS[0], 10, COLORS[0], 0, 500, true, false, DEFAULT_ZONE);
+                        11, COLORS[0], 10, COLORS[0], 0, 500, true, false, DEFAULT_ZONE, Land.DEFAULT);
 
         /** Baris tiap isi, sejajar dengan {@link #ITEMS}. */
         private final int[] rows;
@@ -107,9 +145,11 @@ public final class InfoOverlayStyle {
         /** Disembunyikan saat status bar disembunyikan aplikasi (layar penuh) dan saat game. */
         public final boolean hideFullscreen;
         public final int zone;
+        /** Posisi saat HP miring. {@link #anchor}, {@link #x}, {@link #y} = posisi tegak. */
+        public final Land land;
 
         public Style(int[] rows, int anchor, int x, int y, int size1, int color1, int size2, int color2, int bg,
-                int intervalMs, boolean autoColor, boolean hideFullscreen, int zone) {
+                int intervalMs, boolean autoColor, boolean hideFullscreen, int zone, Land land) {
             int[] r = new int[ITEMS.length];
             for (int i = 0; i < r.length; i++) r[i] = rows != null && i < rows.length ? clamp(rows[i], ROW_OFF, ROW_2) : ROW_OFF;
             this.rows = r;
@@ -125,10 +165,36 @@ public final class InfoOverlayStyle {
             this.autoColor = autoColor;
             this.hideFullscreen = hideFullscreen;
             this.zone = zone < 0 ? ZONE_HAL : Math.min(zone, ZONE_MAX);
+            this.land = land;
         }
 
         private Style copy(int[] r, int a, int nx, int ny, int s1, int c1, int s2, int c2, int b, int iv, boolean ac, boolean fs, int z) {
-            return new Style(r, a, nx, ny, s1, c1, s2, c2, b, iv, ac, fs, z);
+            return new Style(r, a, nx, ny, s1, c1, s2, c2, b, iv, ac, fs, z, land);
+        }
+
+        public Style withLand(Land v) {
+            return new Style(rows, anchor, x, y, size1, color1, size2, color2, bg, intervalMs, autoColor, hideFullscreen, zone, v);
+        }
+
+        private boolean own(boolean landscape) {
+            return landscape && land.mode == LAND_OWN;
+        }
+
+        /** Jangkar dan jarak yang berlaku untuk arah layar sekarang. */
+        public int anchorFor(boolean landscape) {
+            return own(landscape) ? land.anchor : anchor;
+        }
+
+        public int xFor(boolean landscape) {
+            return own(landscape) ? land.x : x;
+        }
+
+        public int yFor(boolean landscape) {
+            return own(landscape) ? land.y : y;
+        }
+
+        public boolean hiddenIn(boolean landscape) {
+            return landscape && land.mode == LAND_HIDE;
         }
 
         public int rowOf(String item) {
@@ -217,7 +283,7 @@ public final class InfoOverlayStyle {
             }
             return "rows=" + r + ";a=" + anchor + ";x=" + x + ";y=" + y + ";s1=" + size1 + ";c1=" + hex(color1) + ";s2=" + size2
                     + ";c2=" + hex(color2) + ";bg=" + bg + ";iv=" + intervalMs + ";auto=" + (autoColor ? 1 : 0) + ";fs="
-                    + (hideFullscreen ? 1 : 0) + ";z=" + zone;
+                    + (hideFullscreen ? 1 : 0) + ";z=" + zone + ";lm=" + land.mode + ";la=" + land.anchor + ";lx=" + land.x + ";ly=" + land.y;
         }
 
         private static String hex(int rgb) {
@@ -232,6 +298,7 @@ public final class InfoOverlayStyle {
             int a = d.anchor, nx = d.x, ny = d.y, s1 = d.size1, c1 = d.color1, s2 = d.size2, c2 = d.color2, b = d.bg;
             int iv = d.intervalMs, z = d.zone;
             boolean ac = d.autoColor, fs = d.hideFullscreen;
+            int lm = d.land.mode, la = d.land.anchor, lx = d.land.x, ly = d.land.y;
             for (String part : raw.trim().split(";")) {
                 int eq = part.indexOf('=');
                 if (eq <= 0) continue;
@@ -259,13 +326,17 @@ public final class InfoOverlayStyle {
                         case "auto": ac = "1".equals(v); break;
                         case "fs": fs = "1".equals(v); break;
                         case "z": z = Integer.parseInt(v); break;
+                        case "lm": lm = Integer.parseInt(v); break;
+                        case "la": la = Integer.parseInt(v); break;
+                        case "lx": lx = Integer.parseInt(v); break;
+                        case "ly": ly = Integer.parseInt(v); break;
                         default: break;
                     }
                 } catch (NumberFormatException e) {
                     // Nilai rusak: tetap bawaan.
                 }
             }
-            return new Style(r, a, nx, ny, s1, c1, s2, c2, b, iv, ac, fs, z);
+            return new Style(r, a, nx, ny, s1, c1, s2, c2, b, iv, ac, fs, z, new Land(lm, la, lx, ly));
         }
 
         public static Style decodeOrDefault(String raw) {

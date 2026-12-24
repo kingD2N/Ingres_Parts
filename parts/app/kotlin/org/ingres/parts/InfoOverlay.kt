@@ -7,6 +7,7 @@ package org.ingres.parts
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -66,6 +67,9 @@ class InfoOverlay(
     private var statusBarHidden = false
     private var gameActive = false
 
+    /** HP sedang miring (lanskap): posisinya diatur terpisah dari posisi tegak. */
+    private var landscape = false
+
     /** Hasil pembacaan terakhir (ditulis thread latar, dibaca thread utama). */
     private class Sample(
         val cpu: Float = Float.NaN,
@@ -107,12 +111,20 @@ class InfoOverlay(
             styleView(v, s)
             layout(lp, s)
             update(v, lp)
+            applyVisibility()
             render()
             if (old == null || old.intervalMs != s.intervalMs || old.zone != s.zone) restartSampling()
             return
         }
+        landscape = isLandscape(ctx.resources.configuration)
         val nv =
-            TextView(ctx).apply {
+            object : TextView(ctx) {
+                override fun onConfigurationChanged(newConfig: Configuration?) {
+                    super.onConfigurationChanged(newConfig)
+                    // Setelah pengukuran ulang akibat rotasi selesai.
+                    post { onRotated(isLandscape(newConfig ?: resources.configuration)) }
+                }
+            }.apply {
                 includeFontPadding = false
                 typeface = Typeface.DEFAULT
                 // Angka selebar sama supaya teks tidak bergoyang tiap diperbarui.
@@ -183,9 +195,25 @@ class InfoOverlay(
         applyVisibility()
     }
 
+    private fun isLandscape(c: Configuration): Boolean = c.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    /** HP diputar: pindah ke posisi arah layar yang baru. */
+    private fun onRotated(land: Boolean) {
+        if (landscape == land) return
+        landscape = land
+        val v = view ?: return
+        val lp = params ?: return
+        val s = style ?: return
+        styleView(v, s)
+        layout(lp, s)
+        update(v, lp)
+        applyVisibility()
+    }
+
     private fun applyVisibility() {
         val v = view ?: return
-        val hidden = style?.hideFullscreen == true && (statusBarHidden || gameActive)
+        val s = style ?: return
+        val hidden = s.hiddenIn(landscape) || (s.hideFullscreen && (statusBarHidden || gameActive))
         // Jendela tetap ada supaya tetap menerima perubahan inset (status bar tampil lagi).
         v.visibility = if (hidden) View.INVISIBLE else View.VISIBLE
     }
@@ -265,7 +293,7 @@ class InfoOverlay(
 
     private fun styleView(v: TextView, s: InfoOverlayStyle.Style) {
         v.gravity =
-            when (s.anchor) {
+            when (s.anchorFor(landscape)) {
                 InfoOverlayStyle.LEFT -> Gravity.START
                 InfoOverlayStyle.CENTER -> Gravity.CENTER_HORIZONTAL
                 else -> Gravity.END
@@ -289,13 +317,13 @@ class InfoOverlay(
     private fun layout(lp: WindowManager.LayoutParams, s: InfoOverlayStyle.Style) {
         lp.gravity =
             Gravity.TOP or
-                when (s.anchor) {
+                when (s.anchorFor(landscape)) {
                     InfoOverlayStyle.LEFT -> Gravity.START
                     InfoOverlayStyle.CENTER -> Gravity.CENTER_HORIZONTAL
                     else -> Gravity.END
                 }
-        lp.x = dp(s.x)
-        lp.y = dp(s.y)
+        lp.x = dp(s.xFor(landscape))
+        lp.y = dp(s.yFor(landscape))
     }
 
     private fun update(v: View, lp: WindowManager.LayoutParams) {

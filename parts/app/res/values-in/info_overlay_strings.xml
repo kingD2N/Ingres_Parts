@@ -30,7 +30,7 @@
     <string name="io_row_empty">Belum ada isi di baris ini. Pilih di Isi overlay.</string>
     <string name="io_auto_color">Warna suhu otomatis</string>
     <string name="io_auto_color_desc">Warna baris saat dingin, lalu kuning, oranye, merah makin panas</string>
-    <string name="io_section_position">Posisi (terkunci)</string>
+    <string name="io_section_position">Posisi tegak (terkunci)</string>
     <string name="io_anchor_left">Kiri atas</string>
     <string name="io_anchor_center">Tengah atas</string>
     <string name="io_anchor_right">Kanan atas</string>
@@ -39,6 +39,12 @@
     <string name="io_offset_y">Jarak dari atas: %1$d dp</string>
     <string name="io_position_reset">Posisi bawaan</string>
     <string name="io_position_reset_desc">Kanan atas, di samping ikon status bar</string>
+    <string name="io_section_position_land">Posisi miring (terkunci)</string>
+    <string name="io_land_hint">Miringkan HP di halaman ini supaya posisinya langsung terlihat.</string>
+    <string name="io_land_own">Posisi sendiri</string>
+    <string name="io_land_same">Sama dengan posisi tegak</string>
+    <string name="io_land_hide">Sembunyikan saat miring</string>
+    <string name="io_land_reset_desc">Tengah atas, tidak menimpa jam dan ikon status bar</string>
     <string name="io_section_look">Tampilan</string>
     <string name="io_bg">Latar gelap: %1$d%%</string>
     <string name="io_bg_clear">Latar: transparan</string>

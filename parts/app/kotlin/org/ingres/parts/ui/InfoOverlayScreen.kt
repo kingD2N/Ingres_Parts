@@ -139,23 +139,40 @@ internal fun InfoOverlayScreen(controller: PartsController, onBack: () -> Unit) 
             }
             item {
                 Section(stringResource(R.string.io_section_position)) {
-                    for ((anchor, label) in listOf(
-                        InfoOverlayStyle.LEFT to R.string.io_anchor_left,
-                        InfoOverlayStyle.CENTER to R.string.io_anchor_center,
-                        InfoOverlayStyle.RIGHT to R.string.io_anchor_right,
-                    )) {
-                        RadioRow(stringResource(label), null, style.anchor == anchor) { update(style.withAnchor(anchor)) }
-                    }
-                    val xText =
-                        if (style.anchor == InfoOverlayStyle.CENTER) stringResource(R.string.io_offset_x_center, style.x)
-                        else stringResource(R.string.io_offset_x_edge, style.x)
-                    SliderRow(xText, style.x, InfoOverlayStyle.xMin(style.anchor), InfoOverlayStyle.X_MAX,
-                        { update(style.withOffset(it, style.y), persist = false) }, { update(style) })
-                    SliderRow(stringResource(R.string.io_offset_y, style.y), style.y, 0, InfoOverlayStyle.Y_MAX,
-                        { update(style.withOffset(style.x, it), persist = false) }, { update(style) })
+                    PositionRows(style.anchor, style.x, style.y, InfoOverlayStyle.X_MAX,
+                        { update(style.withAnchor(it)) },
+                        { x, y -> update(style.withOffset(x, y), persist = false) },
+                        { update(style) })
                     val d = InfoOverlayStyle.Style.DEFAULT
                     ClickRow(stringResource(R.string.io_position_reset), stringResource(R.string.io_position_reset_desc)) {
                         update(style.withAnchor(d.anchor).withOffset(d.x, d.y))
+                    }
+                }
+            }
+            item {
+                Section(stringResource(R.string.io_section_position_land)) {
+                    val land = style.land
+                    Text(
+                        stringResource(R.string.io_land_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.segmentStart().padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    for ((mode, label) in listOf(
+                        InfoOverlayStyle.LAND_OWN to R.string.io_land_own,
+                        InfoOverlayStyle.LAND_SAME to R.string.io_land_same,
+                        InfoOverlayStyle.LAND_HIDE to R.string.io_land_hide,
+                    )) {
+                        RadioRow(stringResource(label), null, land.mode == mode) { update(style.withLand(land.withMode(mode))) }
+                    }
+                    if (land.mode == InfoOverlayStyle.LAND_OWN) {
+                        PositionRows(land.anchor, land.x, land.y, InfoOverlayStyle.LAND_X_MAX,
+                            { update(style.withLand(style.land.withAnchor(it))) },
+                            { x, y -> update(style.withLand(style.land.withOffset(x, y)), persist = false) },
+                            { update(style) })
+                        ClickRow(stringResource(R.string.io_position_reset), stringResource(R.string.io_land_reset_desc)) {
+                            update(style.withLand(InfoOverlayStyle.Land.DEFAULT))
+                        }
                     }
                 }
             }
@@ -231,6 +248,22 @@ internal fun InfoOverlayScreen(controller: PartsController, onBack: () -> Unit) 
     }
     // Simpan juga bila halaman ditutup tanpa melepas slider (mis. tombol kembali saat menggeser).
     DisposableEffect(Unit) { onDispose { prefs.infoOverlayStyle = style } }
+}
+
+/** Jangkar (kiri/tengah/kanan) dan jarak X/Y; dipakai posisi tegak dan posisi miring. */
+@Composable
+private fun PositionRows(anchor: Int, x: Int, y: Int, xMax: Int, onAnchor: (Int) -> Unit, onOffset: (Int, Int) -> Unit, onDone: () -> Unit) {
+    for ((a, label) in listOf(
+        InfoOverlayStyle.LEFT to R.string.io_anchor_left,
+        InfoOverlayStyle.CENTER to R.string.io_anchor_center,
+        InfoOverlayStyle.RIGHT to R.string.io_anchor_right,
+    )) {
+        RadioRow(stringResource(label), null, anchor == a) { onAnchor(a) }
+    }
+    val center = anchor == InfoOverlayStyle.CENTER
+    val xText = stringResource(if (center) R.string.io_offset_x_center else R.string.io_offset_x_edge, x)
+    SliderRow(xText, x, if (center) -xMax else 0, xMax, { onOffset(it, y) }, onDone)
+    SliderRow(stringResource(R.string.io_offset_y, y), y, 0, InfoOverlayStyle.Y_MAX, { onOffset(x, it) }, onDone)
 }
 
 /** Semua thermal_zone yang terbaca: nomor -> "thermal_zoneN · nama · 37°C" (thread latar). */

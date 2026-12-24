@@ -30,7 +30,7 @@
     <string name="io_row_empty">Nothing is shown in this row yet. Pick it under Content.</string>
     <string name="io_auto_color">Automatic temperature color</string>
     <string name="io_auto_color_desc">Row color while cool, then yellow, orange and red as it gets hotter</string>
-    <string name="io_section_position">Position (locked)</string>
+    <string name="io_section_position">Portrait position (locked)</string>
     <string name="io_anchor_left">Top left</string>
     <string name="io_anchor_center">Top center</string>
     <string name="io_anchor_right">Top right</string>
@@ -39,6 +39,12 @@
     <string name="io_offset_y">Distance from top: %1$d dp</string>
     <string name="io_position_reset">Default position</string>
     <string name="io_position_reset_desc">Top right, next to the status bar icons</string>
+    <string name="io_section_position_land">Landscape position (locked)</string>
+    <string name="io_land_hint">Rotate the phone on this page to see the position right away.</string>
+    <string name="io_land_own">Its own position</string>
+    <string name="io_land_same">Same as portrait</string>
+    <string name="io_land_hide">Hide in landscape</string>
+    <string name="io_land_reset_desc">Top center, clear of the clock and status bar icons</string>
     <string name="io_section_look">Display</string>
     <string name="io_bg">Dark background: %1$d%%</string>
     <string name="io_bg_clear">Background: transparent</string>

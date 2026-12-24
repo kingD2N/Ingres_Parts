@@ -22,8 +22,10 @@ import android.util.Log
  *
  * Kanal yang dimatikan lewat INotificationManager.updateNotificationChannelForPackage ditandai
  * "dikunci pengguna", jadi Android tidak menaikkan lagi tingkat kanal layanan latar itu.
- * Izin: STATUS_BAR_SERVICE (signature, app platform). Lewat refleksi supaya build tidak gagal bila
- * bentuk method berubah; gagal = dicoba lagi nanti.
+ * Izin: STATUS_BAR_SERVICE (signature, app platform). Kanal dibaca lewat
+ * getNotificationChannelsForPackage (boleh dengan STATUS_BAR_SERVICE); getNotificationChannelForPackage
+ * di Android 16 hanya untuk uid system ("Disallowed call for uid ..."). Lewat refleksi supaya build
+ * tidak gagal bila bentuk method berubah; gagal = dicoba lagi nanti.
  */
 object JamesDspNotification {
     private const val TAG = "IngresParts"
@@ -39,10 +41,12 @@ object JamesDspNotification {
             }
         try {
             val svc = NotificationManager::class.java.getMethod("getService").invoke(null) ?: return
-            val get =
-                svc.javaClass.methods.firstOrNull { it.name == "getNotificationChannelForPackage" && it.parameterCount == 5 }
-                    ?: return
-            val ch = get.invoke(svc, JamesDspPreset.PKG, uid, CHANNEL, null, false) as? NotificationChannel
+            val slice =
+                svc.javaClass
+                    .getMethod("getNotificationChannelsForPackage", String::class.java, Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
+                    .invoke(svc, JamesDspPreset.PKG, uid, false) ?: return
+            val channels = slice.javaClass.getMethod("getList").invoke(slice) as? List<*> ?: return
+            val ch = channels.filterIsInstance<NotificationChannel>().firstOrNull { it.id == CHANNEL }
                 ?: return // JamesDSP belum pernah berjalan
             if (ch.importance != NotificationManager.IMPORTANCE_NONE) {
                 ch.importance = NotificationManager.IMPORTANCE_NONE

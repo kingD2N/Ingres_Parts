@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.om.FabricatedOverlay
+import android.content.om.IOverlayManager
 import android.content.om.OverlayIdentifier
 import android.content.om.OverlayInfo
 import android.content.om.OverlayManager
@@ -19,6 +20,7 @@ import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.os.PatternMatcher
 import android.os.Process
+import android.os.ServiceManager
 import android.os.SystemClock
 import android.util.Log
 import android.util.TypedValue
@@ -47,7 +49,7 @@ object MonetColors {
     private const val PERMISSION = "android.permission.CHANGE_OVERLAY_PACKAGES"
 
     /** Naikkan bila pemetaan warna di MonetPalette berubah: palet dipasang ulang saat app mulai. */
-    private const val MAP_VERSION = 1
+    private const val MAP_VERSION = 2
     private const val SETTLE_MS = 700L
 
     // Pengaman bila ada pihak lain yang terus menimpa: berhenti dulu, jangan saling rebut.
@@ -176,6 +178,17 @@ object MonetColors {
                 overlay.setResourceValue("$TARGET:color/$name", TypedValue.TYPE_INT_COLOR_ARGB8, color, null)
                 n++
             }
+            // Nama tanpa akhiran (system_neutral1_600) biasanya menunjuk ke pasangan di atas, tetapi
+            // overlay lain bisa menimpanya langsung (tema hitam LineageOS/Lunaris): tulis juga, dengan
+            // nilai sendiri untuk tema terang dan gelap.
+            for (i in 0 until MonetPalette.SIZE) {
+                val name = MonetPalette.shadeName(i)
+                if (colorId(name) == 0) continue
+                overlay.setResourceValue("$TARGET:color/$name", TypedValue.TYPE_INT_COLOR_ARGB8, light[i], null)
+                overlay.setResourceValue("$TARGET:color/$name", TypedValue.TYPE_INT_COLOR_ARGB8, dark[i], "night")
+                n++
+            }
+            disableLeftovers(ctx)
             // setEnabled juga menaikkan overlay ini ke prioritas tertinggi.
             commit(
                 ctx,
@@ -187,6 +200,35 @@ object MonetColors {
             Log.i(TAG, "Palet kustom dipasang ($n warna)")
         } catch (e: Exception) {
             Log.e(TAG, "Gagal memasang palet kustom", e)
+        }
+    }
+
+    /**
+     * ColorBlendr yang dicopot tanpa mematikan temanya meninggalkan overlay yang terus menyala dan
+     * menimpa warna di sistem dan aplikasi. Matikan sisanya; selama aplikasinya masih terpasang
+     * tidak disentuh (halaman palet memberi peringatan).
+     */
+    private fun disableLeftovers(ctx: Context) {
+        if (colorBlendrInstalled(ctx)) return
+        val user = Process.myUserHandle().identifier
+        val all =
+            try {
+                IOverlayManager.Stub.asInterface(ServiceManager.getService(Context.OVERLAY_SERVICE)).getAllOverlays(user)
+            } catch (e: Exception) {
+                Log.w(TAG, "Daftar overlay tidak terbaca", e)
+                return
+            }
+        for (list in all.values) {
+            for (o in (list as? List<*>).orEmpty()) {
+                val info = o as? OverlayInfo ?: continue
+                if (!info.isEnabled || info.overlayName?.startsWith(COLORBLENDR) != true) continue
+                try {
+                    commit(ctx, OverlayManagerTransaction.Builder().setEnabled(info.overlayIdentifier, false, user))
+                    Log.i(TAG, "Sisa ColorBlendr dimatikan: ${info.overlayName}")
+                } catch (e: Exception) {
+                    Log.w(TAG, "Sisa ColorBlendr tidak bisa dimatikan: ${info.overlayName}", e)
+                }
+            }
         }
     }
 

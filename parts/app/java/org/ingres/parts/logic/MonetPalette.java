@@ -333,9 +333,9 @@ public final class MonetPalette {
 
     /**
      * Semua warna sistem berpasangan: *_dark dari [dark] dan *_light dari [light] (templat neon
-     * hanya cocok di tema gelap, jadi tema terang memakai palet lain). Nama tanpa akhiran
-     * (system_accent1_200, materialColorPrimary) di Android 16+ menunjuk ke pasangan ini sesuai
-     * tema yang aktif, jadi tidak perlu ditulis.
+     * hanya cocok di tema gelap, jadi tema terang memakai palet lain). Di Android 16+ nama peran
+     * (materialColorPrimary) menunjuk ke pasangan ini sesuai tema yang aktif; tingkat palet tanpa
+     * akhiran (system_accent1_200) ditulis terpisah oleh MonetColors.
      */
     public static Map<String, Integer> roles(int[] dark, int[] light, boolean black) {
         Map<String, Integer> m = new LinkedHashMap<>();

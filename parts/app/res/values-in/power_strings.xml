@@ -55,7 +55,7 @@
     <string name="ram_tidy_last">Terakhir dirapikan: %1$s</string>
 
     <!-- Cari fitur -->
-    <string name="search_hint">Cari fitur</string>
+    <string name="feature_search_hint">Cari fitur</string>
     <string name="search_clear">Hapus pencarian</string>
     <string name="search_results">Hasil pencarian</string>
     <string name="search_none">Fitur tidak ditemukan</string>

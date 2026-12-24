@@ -91,6 +91,7 @@ import org.ingres.parts.RomAnimations
 import org.ingres.parts.PartsApplication
 import org.ingres.parts.PartsController
 import org.ingres.parts.MaterialColor
+import org.ingres.parts.MonetColors
 import org.ingres.parts.R
 import org.ingres.parts.SpeakerCleaner
 import org.ingres.parts.StatusBarTwoRows
@@ -245,7 +246,11 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
         }
         SCREEN_MATERIAL -> {
             BackHandler { screen = SCREEN_MAIN }
-            MaterialColorScreen(controller, onBack = { screen = SCREEN_MAIN })
+            MaterialColorScreen(controller, onOpenPalette = { screen = SCREEN_PALETTE }, onBack = { screen = SCREEN_MAIN })
+        }
+        SCREEN_PALETTE -> {
+            BackHandler { screen = SCREEN_MATERIAL }
+            MonetPaletteScreen(controller, onBack = { screen = SCREEN_MATERIAL })
         }
         SCREEN_SCREEN_OFF -> {
             BackHandler { screen = SCREEN_MAIN }
@@ -281,6 +286,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenReports = { screen = SCREEN_REPORTS },
                 onOpenChargeAnim = { screen = SCREEN_CHARGE_ANIM },
                 onOpenMaterialColor = { screen = SCREEN_MATERIAL },
+                onOpenPalette = { screen = SCREEN_PALETTE },
                 onOpenScreenOff = { screen = SCREEN_SCREEN_OFF },
                 onOpenCleaner = { screen = SCREEN_CLEANER },
                 onOpenCalibration = { screen = SCREEN_CALIB },
@@ -310,6 +316,7 @@ private const val SCREEN_REPORTS = "reports"
 private const val SCREEN_CROSSHAIR = "crosshair"
 private const val SCREEN_CHARGE_ANIM = "charge_anim"
 private const val SCREEN_MATERIAL = "material_color"
+private const val SCREEN_PALETTE = "monet_palette"
 private const val SCREEN_SCREEN_OFF = "screen_off_anim"
 private const val SCREEN_CLEANER = "cleaner"
 private const val SCREEN_CALIB = "calibration"
@@ -368,6 +375,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
             SearchEntry(R.string.report_title, t, desc = R.string.report_desc),
         )
     if (!RomAnimations.romHasChargeAnim) list += SearchEntry(R.string.charge_anim_title, b, SCREEN_CHARGE_ANIM)
+    if (MonetColors.isSupported(ctx)) list += SearchEntry(R.string.mp_title, d, SCREEN_PALETTE, R.string.mp_desc)
     if (StatusBarTwoRows.isSupported(ctx)) list += SearchEntry(R.string.sb_title, d, SCREEN_STATUS_BAR, R.string.sb_desc)
     return list
 }
@@ -398,6 +406,7 @@ private fun MainScreen(
     onOpenCrosshair: () -> Unit = {},
     onOpenChargeAnim: () -> Unit = {},
     onOpenMaterialColor: () -> Unit = {},
+    onOpenPalette: () -> Unit = {},
     onOpenScreenOff: () -> Unit = {},
     onOpenCleaner: () -> Unit = {},
     onOpenCalibration: () -> Unit = {},
@@ -527,6 +536,7 @@ private fun MainScreen(
                                         SCREEN_REPORTS -> onOpenReports()
                                         SCREEN_CHARGE_ANIM -> onOpenChargeAnim()
                                         SCREEN_MATERIAL -> onOpenMaterialColor()
+                                        SCREEN_PALETTE -> onOpenPalette()
                                         SCREEN_SCREEN_OFF -> onOpenScreenOff()
                                         SCREEN_CLEANER -> onOpenCleaner()
                                         SCREEN_CALIB -> onOpenCalibration()

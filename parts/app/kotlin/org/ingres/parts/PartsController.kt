@@ -163,6 +163,7 @@ class PartsController(private val ctx: Context) {
         applyCacheSchedule()
         NetCombo.applySaved(ctx, prefs)
         StatusBarTwoRows.applySaved(ctx, prefs)
+        MonetColors.start(ctx, prefs)
         idle.onStart(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
         infoOverlay.onScreen(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
         JamesDspNotification.hideOnce(ctx, prefs)
@@ -185,6 +186,8 @@ class PartsController(private val ctx: Context) {
         if (tunings.isNotEmpty()) Thread { GameModeControl.applyAll(ctx, tunings) }.start()
         // HAL layar bisa menyetel ulang mode warna saat boot; tulis ulang Flat sekali lagi.
         if (prefs.flatMode) pushFlat("1")
+        // SystemUI memasang ulang warna wallpaper saat boot; pastikan palet kustom di atasnya.
+        MonetColors.applySaved(ctx, prefs)
     }
 
     /** Charger dicolok (ACTION_POWER_CONNECTED). Tidak diputar selama game (menutupi layar). */

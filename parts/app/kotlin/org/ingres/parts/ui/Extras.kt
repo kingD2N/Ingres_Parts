@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ingres.parts.BugReport
 import org.ingres.parts.ColorModeControl
+import org.ingres.parts.MonetColors
 import org.ingres.parts.ScreenOffDrain
 import org.ingres.parts.StatusBarTwoRows
 import org.ingres.parts.logic.DailyUsage
@@ -373,6 +374,7 @@ private fun readBackup(ctx: Context, uri: Uri, prefs: PartsPrefs): Int =
         } else {
             prefs.import(map)
             StatusBarTwoRows.applySaved(ctx, prefs)
+            MonetColors.applySaved(ctx, prefs)
             map.size
         }
     } catch (e: Exception) {

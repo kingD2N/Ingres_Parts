@@ -34,6 +34,8 @@
     <uses-permission android:name="android.permission.STATUS_BAR_SERVICE" />
     <!-- Kunci gestur Game Toolbox: StatusBarManager.disable (beranda, terbaru, tarik notifikasi) -->
     <uses-permission android:name="android.permission.STATUS_BAR" />
+    <!-- Palet kustom (Monet): fabricated overlay di atas warna framework. -->
+    <uses-permission android:name="android.permission.CHANGE_OVERLAY_PACKAGES" />
     <uses-permission android:name="android.permission.FORCE_STOP_PACKAGES" />
     <!-- Mode game: notifikasi pop-up, kecerahan, mode warna; bersihkan RAM. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Palet kustom (Monet) -->
+    <string name="mp_title">Custom palette (Monet)</string>
+    <string name="mp_desc">Green on black and other colors, pitch black background, every color editable</string>
+    <string name="mp_on">Use custom palette</string>
+    <string name="mp_on_desc">Colors the whole system: status bar, Settings, notifications, and Material You apps. No ColorBlendr app needed.</string>
+    <string name="mp_conflict">ColorBlendr is still installed. Turn its theme off or uninstall it first, so the two do not overwrite each other.</string>
+    <string name="mp_palette">Palette</string>
+    <string name="mp_palette_hint">Tap a box to change one color. Boxes with a dot are ones you changed.</string>
+    <string name="mp_group_accent1">Accent 1: icons, switches, buttons</string>
+    <string name="mp_group_accent2">Accent 2: active selection</string>
+    <string name="mp_group_accent3">Accent 3: decoration</string>
+    <string name="mp_group_neutral1">Neutral 1: text and background</string>
+    <string name="mp_group_neutral2">Neutral 2: descriptions and outlines</string>
+    <string name="mp_source">Color source</string>
+    <string name="mp_neon">Neon on black</string>
+    <string name="mp_neon_desc">Glowing text on black, for the dark theme. The light theme uses a regular palette of the same hue.</string>
+    <string name="mp_material">Follow Material color</string>
+    <string name="mp_material_desc">From the wallpaper or chosen color and the palette style on the Material color page</string>
+    <string name="mp_tuning">Adjustments</string>
+    <string name="mp_sat_accent">Accent saturation: %1$d%%</string>
+    <string name="mp_sat_neutral">Text and background saturation: %1$d%%</string>
+    <string name="mp_black">Pitch black</string>
+    <string name="mp_black_desc">Pure black dark theme background, saves power on OLED</string>
+    <string name="mp_reset_custom">Restore %1$d changed colors</string>
+    <string name="mp_edit_code">Color code (RRGGBB)</string>
+    <string name="mp_edit_brightness">Brightness</string>
+    <string name="mp_edit_apply">Apply</string>
+    <string name="mp_edit_reset">Restore</string>
+    <string name="mp_summary_on">On</string>
+    <string name="mp_summary_off">Off</string>
+</resources>

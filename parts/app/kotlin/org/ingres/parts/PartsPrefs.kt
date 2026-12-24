@@ -16,8 +16,9 @@ import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.Crosshair
 import org.ingres.parts.logic.InfoOverlayStyle
-import org.ingres.parts.logic.StatusBarRows
+import org.ingres.parts.logic.MonetPalette
 import org.ingres.parts.logic.OverlayPosition
+import org.ingres.parts.logic.StatusBarRows
 import org.ingres.parts.logic.ToolboxPosition
 import org.ingres.parts.logic.TriggerAction
 import org.ingres.parts.logic.ChargePolicy
@@ -497,6 +498,27 @@ class PartsPrefs(context: Context) {
         get() = StatusBarRows.Style.decode(prefs.getString(K_STATUS_BAR_ROWS, null))
         set(v) = prefs.edit().putString(K_STATUS_BAR_ROWS, v.encode()).apply()
 
+    /** Palet kustom (Monet): dipakai atau tidak, dan isinya. */
+    var monetEnabled: Boolean
+        get() = prefs.getBoolean(K_MONET, false)
+        set(v) = prefs.edit().putBoolean(K_MONET, v).apply()
+
+    var monetConfig: MonetPalette.Config
+        get() = MonetPalette.Config.decode(prefs.getString(K_MONET_CONFIG, null))
+        set(v) = prefs.edit().putString(K_MONET_CONFIG, v.encode()).apply()
+
+    /** Palet yang terakhir dipasang ke sistem (internal, tidak dicadangkan); kosong = tidak ada. */
+    var monetApplied: String
+        get() = prefs.getString(K_MONET_APPLIED, null) ?: ""
+        set(v) = prefs.edit().putString(K_MONET_APPLIED, v).apply()
+
+    /** Warna utama wallpaper terakhir (internal, untuk palet kustom saat boot). */
+    var monetSeed: Int
+        get() = prefs.getInt(K_MONET_SEED, 0xFF2E7D32.toInt())
+        set(v) {
+            if (v != monetSeed) prefs.edit().putInt(K_MONET_SEED, v).apply()
+        }
+
     /** Setelan pengguna untuk file cadangan (tanpa status internal). */
     fun exportable(): Map<String, Any> {
         val out = LinkedHashMap<String, Any>()
@@ -580,6 +602,8 @@ class PartsPrefs(context: Context) {
                 "info_overlay" to 'b',
                 "info_overlay_style" to 's',
                 "status_bar_rows" to 's',
+                "monet" to 'b',
+                "monet_config" to 's',
                 "game_tuning" to 's',
                 "break_minutes" to 'i',
                 "history" to 'b',
@@ -658,6 +682,10 @@ class PartsPrefs(context: Context) {
         const val K_INFO_OVERLAY = "info_overlay"
         const val K_INFO_OVERLAY_STYLE = "info_overlay_style"
         const val K_STATUS_BAR_ROWS = "status_bar_rows"
+        const val K_MONET = "monet"
+        const val K_MONET_CONFIG = "monet_config"
+        const val K_MONET_APPLIED = "monet_applied"
+        const val K_MONET_SEED = "monet_seed"
         const val K_GAME_TUNING = "game_tuning"
         const val K_BREAK_MINUTES = "break_minutes"
         const val K_DAILY_USAGE = "daily_usage"

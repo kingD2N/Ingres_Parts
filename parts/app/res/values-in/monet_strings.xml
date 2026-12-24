@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Palet kustom (Monet) -->
+    <string name="mp_title">Palet kustom (Monet)</string>
+    <string name="mp_desc">Hijau hitam dan warna lain, latar hitam pekat, tiap warna bisa diubah</string>
+    <string name="mp_on">Pakai palet kustom</string>
+    <string name="mp_on_desc">Mewarnai seluruh sistem: status bar, Setelan, notifikasi, dan aplikasi Material You. Tidak perlu aplikasi ColorBlendr.</string>
+    <string name="mp_conflict">ColorBlendr masih terpasang. Matikan temanya atau copot dulu, supaya keduanya tidak saling menimpa warna.</string>
+    <string name="mp_palette">Palet</string>
+    <string name="mp_palette_hint">Ketuk kotak untuk mengubah satu warna. Kotak bertitik sudah kamu ubah.</string>
+    <string name="mp_group_accent1">Aksen 1: ikon, saklar, tombol</string>
+    <string name="mp_group_accent2">Aksen 2: pilihan aktif</string>
+    <string name="mp_group_accent3">Aksen 3: hiasan</string>
+    <string name="mp_group_neutral1">Netral 1: teks dan latar</string>
+    <string name="mp_group_neutral2">Netral 2: keterangan dan garis</string>
+    <string name="mp_source">Sumber warna</string>
+    <string name="mp_neon">Neon di atas hitam</string>
+    <string name="mp_neon_desc">Teks menyala di latar hitam, untuk tema gelap. Tema terang memakai palet biasa dengan rona yang sama.</string>
+    <string name="mp_material">Ikut Warna Material</string>
+    <string name="mp_material_desc">Dari wallpaper atau warna pilihan dan gaya palet di halaman Warna Material</string>
+    <string name="mp_tuning">Penyesuaian</string>
+    <string name="mp_sat_accent">Kepekatan aksen: %1$d%%</string>
+    <string name="mp_sat_neutral">Kepekatan teks dan latar: %1$d%%</string>
+    <string name="mp_black">Hitam pekat</string>
+    <string name="mp_black_desc">Latar tema gelap hitam murni, hemat daya di layar OLED</string>
+    <string name="mp_reset_custom">Kembalikan %1$d warna yang diubah</string>
+    <string name="mp_edit_code">Kode warna (RRGGBB)</string>
+    <string name="mp_edit_brightness">Terang</string>
+    <string name="mp_edit_apply">Terapkan</string>
+    <string name="mp_edit_reset">Kembalikan</string>
+    <string name="mp_summary_on">Menyala</string>
+    <string name="mp_summary_off">Mati</string>
+</resources>

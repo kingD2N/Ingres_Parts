@@ -52,6 +52,7 @@ public class HostTests {
         idleRules();
         infoOverlay();
         statusBarRows();
+        monetPalette();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -983,5 +984,67 @@ public class HostTests {
         check(d.singleShift(StatusBarRows.BOTTOM, 94, 2.75f, 0, 0) == 24 && d.singleShift(StatusBarRows.TOP, 94, 2.75f, 0, 0) == -23
                 && d.singleShift(StatusBarRows.CENTER, 94, 2.75f, 5, 5) == 0 && d.singleShift(StatusBarRows.BOTTOM, 94, 2.75f, 9, -4) == 13, "sb: geser 1 baris");
         check(!d.active(true) && d.withOn(true).active(true) && !d.withOn(true).active(false) && s.active(false), "sb: hanya potret");
+    }
+
+    private static void monetPalette() {
+        MonetPalette.Config d = MonetPalette.Config.DEFAULT;
+        check(MonetPalette.SIZE == 65 && MonetPalette.shadeName(0).equals("system_accent1_0") && MonetPalette.shadeName(64).equals("system_neutral2_1000")
+                && MonetPalette.shadeName(MonetPalette.index(3, 4)).equals("system_neutral1_200"), "mp: nama tingkat");
+        check(MonetPalette.Config.decode(null).equals(d) && MonetPalette.Config.decode("a=b;c999=FFFFFF;c3=zz;hue=x").equals(d), "mp: kosong/rusak = bawaan");
+        MonetPalette.Config c = d.withNeon(210).withAccentSat(154).withNeutralSat(999).withBlack(false).withCustom(5, 0x123456).withCustom(64, 0);
+        check(c.accentSat == 150 && c.neutralSat == 200 && c.customCount() == 2 && c.isCustom(5) && MonetPalette.Config.decode(c.encode()).equals(c), "mp: encode/decode " + c.encode());
+        check(c.withCustom(5, null).customCount() == 1 && c.withoutCustom().customCount() == 0 && c.withMaterial().source == MonetPalette.SOURCE_MATERIAL, "mp: kembalikan warna");
+        int[] g = MonetPalette.neon(MonetPalette.GREEN);
+        check(g[MonetPalette.index(3, 2)] == 0xFF00CC00 && g[MonetPalette.index(0, 4)] == 0xFFCDCDCD && g[MonetPalette.index(0, 12)] == 0xFF000000, "mp: templat hijau");
+        boolean same = true, terang = true;
+        for (int hue : MonetPalette.NEON_HUES) {
+            int[] n = MonetPalette.neon(hue);
+            for (int i = 0; i < 65; i++) {
+                if (Math.abs(MonetPalette.lstar(n[i]) - MonetPalette.lstar(g[i])) > 1.5) terang = false;
+                if (MonetPalette.toHsv(g[i])[1] < 0.1 && n[i] != g[i]) same = false;
+            }
+        }
+        check(terang, "mp: semua rona seterang templat hijau (teks tetap terbaca)");
+        check(same, "mp: abu-abu dan hitam tidak ikut berubah");
+        check(MonetPalette.toHsv(MonetPalette.neon(MonetPalette.WHITE)[MonetPalette.index(3, 2)])[1] < 0.02, "mp: putih tanpa warna");
+        check(Math.abs(MonetPalette.toHsv(MonetPalette.neon(210)[MonetPalette.index(1, 4)])[0] - 210) < 2, "mp: rona biru");
+        int[] b = MonetPalette.build(g, d.withAccentSat(0).withCustom(0, 0xABCDEF));
+        check(b[0] == 0xFFABCDEF && MonetPalette.toHsv(b[2])[1] == 0 && b[MonetPalette.index(3, 2)] == 0xFF00CC00, "mp: jenuh aksen saja + warna pengguna");
+        check(MonetPalette.parseHex("#00cc00") == 0xFF00CC00 && MonetPalette.parseHex("00CC0") == null && MonetPalette.parseHex(null) == null
+                && MonetPalette.hex(0xFF00CC00).equals("00CC00"), "mp: heksadesimal");
+        java.util.Map<String, Integer> r = MonetPalette.roles(g, g, true);
+        check(r.get("system_primary_dark") == 0xFFCDCDCD && r.get("system_on_surface_dark") == 0xFF00CC00 && r.get("system_on_surface_variant_dark") == 0xFF00B300
+                && r.get("system_primary_container_dark") == 0xFF005200 && r.get("system_outline_dark") == 0xFF007700, "mp: peran gelap seperti contoh");
+        check(r.get("system_surface_dark") == 0xFF000000 && r.get("system_surface_container_dark") == 0xFF000000 && r.get("system_surface_container_low_dark") == 0xFF080808
+                && r.get("system_surface_container_highest_dark") == 0xFF0E0E0E, "mp: hitam pekat");
+        boolean opaque = true;
+        for (Integer v : r.values()) if (v >>> 24 != 255) opaque = false;
+        check(opaque && r.size() > 250 && r.containsKey("system_accent1_200_dark") && !r.containsKey("system_accent1_200") && r.containsKey("system_primary_fixed"), "mp: semua buram, " + r.size() + " warna");
+        String[][] teks = {{"on_primary", "primary"}, {"on_primary_container", "primary_container"}, {"on_secondary_container", "secondary_container"}, {"on_tertiary", "tertiary"},
+            {"on_tertiary_container", "tertiary_container"}, {"on_surface", "surface"}, {"on_surface", "surface_container_highest"}, {"on_surface_variant", "surface_container_highest"},
+            {"on_shade_active", "shade_active"}, {"on_shade_inactive", "shade_inactive"}, {"on_shade_inactive_variant", "shade_inactive"}, {"inverse_on_surface", "inverse_surface"},
+            {"inverse_primary", "inverse_surface"}, {"on_theme_app", "theme_app"}, {"on_primary_fixed_variant", "primary_fixed"}};
+        double min = 99;
+        java.util.Random rnd = new java.util.Random(7);
+        for (int k = 0; k < 400; k++) {
+            int[] n = MonetPalette.neon(MonetPalette.NEON_HUES[k % MonetPalette.NEON_HUES.length]);
+            // Separuh percobaan: pengguna mengubah warna secara acak.
+            if (k >= 200) for (int z = 0; z < 20; z++) n[rnd.nextInt(65)] = 0xFF000000 | rnd.nextInt(0x1000000);
+            java.util.Map<String, Integer> t = MonetPalette.roles(n, n, k % 2 == 0);
+            for (String[] x : teks) for (String mode : new String[] {"_dark", "_light"}) {
+                // Latar paling dalam hanya dijamin untuk templat gelapnya sendiri, bukan warna acak.
+                if (x[1].equals("surface") && (k >= 200 || mode.equals("_light"))) continue;
+                min = Math.min(min, MonetPalette.contrast(t.get("system_" + x[0] + mode), t.get("system_" + x[1] + mode)));
+            }
+        }
+        check(min >= 3, "mp: teks selalu terbaca di atas latarnya, kontras terendah " + min);
+        check(MonetPalette.readable(0xFF008200, 0xFF0E7400) == 0xFFFFFFFF && MonetPalette.readable(0xFF00CC00, 0xFF000000) == 0xFF00CC00, "mp: warna asli dipakai selama terbaca");
+        int[] ramp = new int[65];
+        for (int i = 0; i < 65; i++) { int v = 255 - 255 * MonetPalette.TONES[i % 13] / 1000; ramp[i] = 0xFF000000 | v << 16 | v << 8 | v; }
+        java.util.Map<String, Integer> q = MonetPalette.roles(ramp, ramp, false);
+        String[] up = {"surface_container_lowest", "surface", "surface_container_low", "surface_container", "surface_container_high", "surface_container_highest", "surface_bright"};
+        boolean naik = true;
+        for (int i = 1; i < up.length; i++) if (MonetPalette.lstar(q.get("system_" + up[i] + "_dark")) <= MonetPalette.lstar(q.get("system_" + up[i - 1] + "_dark"))) naik = false;
+        check(naik && MonetPalette.lstar(q.get("system_surface_light")) > 90, "mp: permukaan gelap makin terang berurutan");
     }
 }

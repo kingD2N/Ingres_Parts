@@ -37,6 +37,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.ingres.parts.MaterialColor
+import org.ingres.parts.MonetColors
 import org.ingres.parts.PartsController
 import org.ingres.parts.R
 
@@ -46,7 +47,7 @@ import org.ingres.parts.R
  * palet; halaman ini lalu dibuat ulang dengan warna baru.
  */
 @Composable
-internal fun MaterialColorScreen(controller: PartsController, onBack: () -> Unit) {
+internal fun MaterialColorScreen(controller: PartsController, onOpenPalette: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val prefs = controller.prefs
     val start = remember { MaterialColor.read(context) }
@@ -70,6 +71,13 @@ internal fun MaterialColorScreen(controller: PartsController, onBack: () -> Unit
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { SystemPalettePreview() }
+            if (MonetColors.isSupported(context)) {
+                item {
+                    Section(stringResource(R.string.mp_palette)) {
+                        ClickRow(stringResource(R.string.mp_title), monetSummary(context, controller), onOpenPalette)
+                    }
+                }
+            }
             item {
                 Section(stringResource(R.string.mc_source)) {
                     RadioRow(stringResource(R.string.mc_wallpaper), stringResource(R.string.mc_wallpaper_desc), color == null) {

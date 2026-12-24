@@ -994,6 +994,16 @@ public class HostTests {
         check(StatusBarRows.rowCenter(94, 1) == 24 && StatusBarRows.rowCenter(94, 2) == 71, "sb: garis tengah baris");
         check(d.singleShift(StatusBarRows.BOTTOM, 94, 2.75f, 0, 0) == 24 && d.singleShift(StatusBarRows.TOP, 94, 2.75f, 0, 0) == -23
                 && d.singleShift(StatusBarRows.CENTER, 94, 2.75f, 5, 5) == 0 && d.singleShift(StatusBarRows.BOTTOM, 94, 2.75f, 9, -4) == 13, "sb: geser 1 baris");
+        check(d.clock == 100 && d.isStock() && !d.withClock(130).isStock() && !d.withOn(true).isStock() && d.withClock(133).clock == 135 && d.withClock(5).clock == 70
+                && d.withClock(999).clock == 180 && StatusBarRows.Style.decode(d.withClock(130).encode()).clock == 130 && !d.withClock(130).on
+                && d.withClock(130).withStart(1).withOn(true).clock == 130, "sb: ukuran jam");
+        StatusBarRows.Style lama = StatusBarRows.Style.decode("on=1;s=3;e=0");
+        check(lama.clock == 100 && lama.tint == StatusBarRows.TINT_OFF && lama.clockTint == StatusBarRows.TINT_OFF, "sb: setelan lama = jam 100%, warna bawaan");
+        StatusBarRows.Style w = d.withTint(0x00CC00);
+        check(!w.isStock() && w.tintOf(false) == 0x00CC00 && w.tintOf(true) == 0x00CC00 && w.withClockTint(0).tintOf(true) == 0 && w.withClockTint(0).tintOf(false) == 0x00CC00
+                && d.withClockTint(0xFFFFFF).tintOf(false) == StatusBarRows.TINT_OFF && !d.withClockTint(0xFFFFFF).isStock(), "sb: warna isi dan jam");
+        check(StatusBarRows.Style.decode(w.withClockTint(0x123456).withClock(120).withOn(true).encode()).equals(w.withClockTint(0x123456).withClock(120).withOn(true))
+                && w.withTint(StatusBarRows.TINT_OFF).equals(d) && w.withStart(1).withPortraitOnly(false).tint == 0x00CC00, "sb: warna tersimpan");
         check(!d.active(true) && d.withOn(true).active(true) && !d.withOn(true).active(false) && s.active(false), "sb: hanya potret");
     }
 

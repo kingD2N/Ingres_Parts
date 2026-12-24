@@ -241,7 +241,7 @@ private fun SaturationRow(label: Int, value: Int, onChange: (Int) -> Unit, onDon
 
 /** Ubah satu warna: kode RRGGBB atau tiga slider (rona, kepekatan, terang). */
 @Composable
-private fun ColorDialog(name: String, start: Int, onApply: (Int) -> Unit, onReset: (() -> Unit)?, onDismiss: () -> Unit) {
+internal fun ColorDialog(name: String, start: Int, onApply: (Int) -> Unit, onReset: (() -> Unit)?, onDismiss: () -> Unit) {
     val hsv = remember { MonetPalette.toHsv(start) }
     var hue by remember { mutableFloatStateOf(hsv[0].toFloat()) }
     var sat by remember { mutableFloatStateOf(hsv[1].toFloat()) }

@@ -43,8 +43,8 @@ object StatusBarTwoRows {
     }
 
     private fun write(ctx: Context, style: StatusBarRows.Style) {
-        // Mati = kunci dihapus, SystemUI memakai susunan bawaan Android.
-        val value = if (style.on) style.encode() else null
+        // Mati dan jam ukuran bawaan = kunci dihapus, SystemUI memakai status bar bawaan ROM.
+        val value = if (style.isStock) null else style.encode()
         try {
             val cr = ctx.contentResolver
             if (Settings.Secure.getString(cr, StatusBarRows.KEY) != value) Settings.Secure.putString(cr, StatusBarRows.KEY, value)

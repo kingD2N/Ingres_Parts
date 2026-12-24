@@ -11,6 +11,16 @@
     <string name="sb_on_desc">Perubahan langsung terlihat di status bar. Tinggi status bar tetap sama.</string>
     <string name="sb_portrait">Hanya potret</string>
     <string name="sb_portrait_desc">Lanskap tetap 1 baris biasa</string>
+    <string name="sb_section_clock">Jam</string>
+    <string name="sb_clock_size">Ukuran jam: %1$d%%</string>
+    <string name="sb_clock_desc">Berlaku juga saat status bar 2 baris mati. Kalau jam besar terlalu dekat baris bawah, geser baris atas sedikit ke atas.</string>
+    <string name="sb_section_color">Warna</string>
+    <string name="sb_tint">Warna ikon dan teks sendiri</string>
+    <string name="sb_tint_desc">Berlaku di latar gelap. Di latar terang isinya tetap hitam supaya terbaca. Layar kunci tidak ikut.</string>
+    <string name="sb_clock_tint">Warna jam berbeda</string>
+    <string name="sb_clock_tint_desc">Jam memakai warnanya sendiri</string>
+    <string name="sb_tint_pick">Pilih warna</string>
+    <string name="sb_tint_custom">Warna lain</string>
     <string name="sb_section_start">Sisi kiri</string>
     <string name="sb_section_end">Sisi kanan</string>
     <string name="sb_layout">Susunan</string>

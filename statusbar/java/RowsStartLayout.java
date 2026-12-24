@@ -7,6 +7,7 @@ package com.android.systemui.statusbar.ingres;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -25,6 +26,7 @@ public class RowsStartLayout extends LinearLayout {
     /** Gaya yang dipakai pengukuran terakhir (null = bawaan), supaya onLayout selalu cocok. */
     private StatusBarRows.Style mStyle;
     private boolean mTwoRows;
+    private final RowsClock mClock = new RowsClock(R.id.clock);
 
     public RowsStartLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -48,12 +50,24 @@ public class RowsStartLayout extends LinearLayout {
         requestLayout();
     }
 
+    private static boolean isChip(View child) {
+        int id = child.getId();
+        // ComposeView chip aktivitas tidak punya id.
+        return id == R.id.ongoing_activity_chip_primary || id == R.id.ongoing_activity_chip_secondary || id == View.NO_ID;
+    }
+
+    /** Chip aktivitas punya warna latarnya sendiri, jadi tidak ikut diwarnai. */
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        int save = isChip(child) ? -1 : RowsTint.begin(canvas, child, child.getId() == R.id.clock);
+        boolean more = super.drawChild(canvas, child, drawingTime);
+        RowsTint.end(canvas, save);
+        return more;
+    }
+
     private int groupOf(View child) {
         int id = child.getId();
-        if (id == R.id.ongoing_activity_chip_primary || id == R.id.ongoing_activity_chip_secondary
-                || id == View.NO_ID) { // ComposeView chip aktivitas tidak punya id
-            return RowsEngine.BOTH;
-        }
+        if (isChip(child)) return RowsEngine.BOTH;
         boolean top = id == R.id.clock || id == R.id.network_speed_left_container;
         boolean swap = mStyle != null && mStyle.startSwap;
         return top != swap ? RowsEngine.ROW_1 : RowsEngine.ROW_2;
@@ -61,6 +75,7 @@ public class RowsStartLayout extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        mClock.apply(this);
         mStyle = RowsState.active(this);
         mTwoRows = mStyle != null && mStyle.start == StatusBarRows.TWO;
         if (mTwoRows) {

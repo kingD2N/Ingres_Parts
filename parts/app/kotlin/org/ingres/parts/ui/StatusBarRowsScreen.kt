@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import org.ingres.parts.PartsController
 import org.ingres.parts.R
 import org.ingres.parts.StatusBarTwoRows
+import org.ingres.parts.logic.MonetPalette
 import org.ingres.parts.logic.StatusBarRows
 
 /** Keterangan baris Status bar 2 baris di kelompok Layar. */
@@ -50,6 +51,8 @@ internal fun StatusBarRowsScreen(controller: PartsController, onBack: () -> Unit
     var style by remember { mutableStateOf(prefs.statusBarRows) }
     // Sisi yang susunannya sedang dipilih: true = kiri, false = kanan, null = tidak ada dialog.
     var dialogStart by remember { mutableStateOf<Boolean?>(null) }
+    // Warna yang sedang diubah lewat kode/slider: true = jam, false = ikon dan teks.
+    var colorDialog by remember { mutableStateOf<Boolean?>(null) }
 
     /** [persist] false = slider masih digeser (disimpan saat dilepas). */
     fun update(s: StatusBarRows.Style, persist: Boolean = true) {
@@ -71,6 +74,17 @@ internal fun StatusBarRowsScreen(controller: PartsController, onBack: () -> Unit
                     SwitchRow(stringResource(R.string.sb_portrait), stringResource(R.string.sb_portrait_desc), style.portraitOnly) {
                         update(style.withPortraitOnly(it))
                     }
+                }
+            }
+            item {
+                Section(stringResource(R.string.sb_section_clock)) {
+                    ClockRow(style.clock, { update(style.withClock(it), persist = false) }, { update(style) })
+                }
+            }
+            item {
+                Section(stringResource(R.string.sb_section_color)) {
+                    TintRows(R.string.sb_tint, R.string.sb_tint_desc, style.tint, StatusBarRows.COLORS[0], { update(style.withTint(it)) }) { colorDialog = false }
+                    TintRows(R.string.sb_clock_tint, R.string.sb_clock_tint_desc, style.clockTint, StatusBarRows.COLORS[1], { update(style.withClockTint(it)) }) { colorDialog = true }
                 }
             }
             item {
@@ -108,6 +122,19 @@ internal fun StatusBarRowsScreen(controller: PartsController, onBack: () -> Unit
         }
     }
 
+    colorDialog?.let { clock ->
+        ColorDialog(
+            name = stringResource(if (clock) R.string.sb_clock_tint else R.string.sb_tint),
+            start = 0xFF000000.toInt() or (if (clock) style.clockTint else style.tint),
+            onApply = {
+                colorDialog = null
+                val rgb = it and 0xFFFFFF
+                update(if (clock) style.withClockTint(rgb) else style.withTint(rgb))
+            },
+            onReset = null,
+            onDismiss = { colorDialog = null },
+        )
+    }
     dialogStart?.let { start ->
         ChoiceDialog(
             title = stringResource(if (start) R.string.sb_section_start else R.string.sb_section_end),
@@ -143,6 +170,32 @@ private fun ShiftRow(text: String, value: Int, onChange: (Int) -> Unit, onDone: 
             onValueChange = { onChange(Math.round(it).coerceIn(-max, max)) },
             onValueChangeFinished = onDone,
             valueRange = -max.toFloat()..max.toFloat(),
+        )
+    }
+}
+
+/** Sakelar warna sendiri; saat menyala: bulatan warna siap pakai dan warna bebas (kode RRGGBB). */
+@Composable
+private fun TintRows(title: Int, desc: Int, value: Int, first: Int, onChange: (Int) -> Unit, onCustom: () -> Unit) {
+    val on = value != StatusBarRows.TINT_OFF
+    SwitchRow(stringResource(title), stringResource(desc), on) { onChange(if (it) first else StatusBarRows.TINT_OFF) }
+    if (on) {
+        ColorRow(stringResource(R.string.sb_tint_pick), value, StatusBarRows.COLORS) { onChange(it) }
+        ClickRow(stringResource(R.string.sb_tint_custom), "#" + MonetPalette.hex(value), onCustom)
+    }
+}
+
+/** Ukuran huruf jam, juga saat status bar 2 baris mati. */
+@Composable
+private fun ClockRow(value: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
+    Column(Modifier.segmentStart().fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(stringResource(R.string.sb_clock_size, value), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.sb_clock_desc), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onChange(Math.round(it / StatusBarRows.CLOCK_STEP) * StatusBarRows.CLOCK_STEP) },
+            onValueChangeFinished = onDone,
+            valueRange = StatusBarRows.CLOCK_MIN.toFloat()..StatusBarRows.CLOCK_MAX.toFloat(),
         )
     }
 }

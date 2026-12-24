@@ -315,13 +315,13 @@ private fun InfoPreview(style: InfoOverlayStyle.Style, values: InfoOverlay.Value
     }
 }
 
-/** Pilihan warna siap pakai (bulatan). */
+/** Pilihan warna siap pakai (bulatan, RGB). */
 @Composable
-private fun ColorRow(title: String, selected: Int, onPick: (Int) -> Unit) {
+internal fun ColorRow(title: String, selected: Int, colors: IntArray = InfoOverlayStyle.COLORS, onPick: (Int) -> Unit) {
     Column(Modifier.segmentStart().fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            for (c in InfoOverlayStyle.COLORS) {
+            for (c in colors) {
                 val sel = selected == c
                 Box(
                     Modifier.size(34.dp)

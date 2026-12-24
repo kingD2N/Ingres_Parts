@@ -7,6 +7,7 @@ package com.android.systemui.statusbar.ingres;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,6 +44,16 @@ public class RowsEndLayout extends AlphaOptimizedLinearLayout {
     protected void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         requestLayout();
+    }
+
+    /** system_icons mewarnai anaknya sendiri; foto pengguna di pengalih pengguna tidak diwarnai. */
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        int id = child.getId();
+        int save = id == R.id.system_icons || id == R.id.user_switcher_container ? -1 : RowsTint.begin(canvas, child, false);
+        boolean more = super.drawChild(canvas, child, drawingTime);
+        RowsTint.end(canvas, save);
+        return more;
     }
 
     @Override

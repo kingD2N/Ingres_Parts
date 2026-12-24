@@ -22,7 +22,7 @@ LOGIC = os.path.join(HERE, "../parts/app/java/org/ingres/parts/logic/StatusBarRo
 PKG = "com.android.systemui.statusbar.ingres"
 JAVA_DIR = "src/com/android/systemui/statusbar/ingres"
 VALUES = "res/values/ingres_status_bar_rows.xml"
-JAVA = ["RowsState", "RowsEngine", "RowsStartLayout", "RowsEndLayout", "RowsSystemIcons"]
+JAVA = ["RowsState", "RowsClock", "RowsTint", "RowsEngine", "RowsStartLayout", "RowsEndLayout", "RowsSystemIcons"]
 BAR = "res/layout/status_bar.xml"
 ICONS = "res/layout/system_icons.xml"
 KEYGUARD_LL = "com.android.keyguard.AlphaOptimizedLinearLayout"
@@ -35,8 +35,8 @@ SWAPS = [
 # View yang dibagi per baris; bila salah satu tidak ada, susunan ROM ini berbeda.
 NEEDED = {
     BAR: ["clock", "notification_icon_area", "network_speed_left_container",
-          "ongoing_activity_chip_primary", "ongoing_activity_chip_secondary"],
-    ICONS: ["statusIcons"],
+          "ongoing_activity_chip_primary", "ongoing_activity_chip_secondary", "user_switcher_container"],
+    ICONS: ["statusIcons", "right_clock_layout", "clock_right"],
 }
 VALUES_XML = """<?xml version="1.0" encoding="utf-8"?>
 <!-- Status bar 2 baris (Ingres Parts). Ingres Parts menampilkan pengaturannya bila bool ini ada. -->

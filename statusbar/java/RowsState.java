@@ -76,7 +76,9 @@ final class RowsState {
         if (style.equals(sStyle)) return;
         sStyle = style;
         for (View v : new ArrayList<>(sViews)) {
-            if (v != null) v.requestLayout();
+            if (v == null) continue;
+            v.requestLayout();
+            v.invalidate();
         }
     }
 
@@ -86,6 +88,16 @@ final class RowsState {
         boolean portrait = view.getResources().getConfiguration().orientation
                 != Configuration.ORIENTATION_LANDSCAPE;
         return sStyle.active(portrait) ? sStyle : null;
+    }
+
+    /** Ukuran huruf jam (persen); berlaku juga saat 2 baris mati. */
+    static int clockPercent() {
+        return sFailed ? StatusBarRows.CLOCK_DEFAULT : sStyle.clock;
+    }
+
+    /** Warna jam atau isi lain (RGB), {@link StatusBarRows#TINT_OFF} = bawaan; berlaku juga saat 2 baris mati. */
+    static int tint(boolean clock) {
+        return sFailed ? StatusBarRows.TINT_OFF : sStyle.tintOf(clock);
     }
 
     static float density(View view) {

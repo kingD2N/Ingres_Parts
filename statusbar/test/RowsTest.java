@@ -34,7 +34,7 @@ public class RowsTest {
     static final int W = 1080, H = 94;
     Activity a;
     FrameLayout root; LinearLayout start, end, icons;
-    TextView clock, operator, notif, status, battery, chip;
+    TextView clock, operator, notif, status, battery, chip, clockRight;
     boolean boom;
 
     static void setStatic(String f, Object v) throws Exception { Field x = RowsState.class.getDeclaredField(f); x.setAccessible(true); x.set(null, v); }
@@ -76,7 +76,7 @@ public class RowsTest {
         Space cut = new Space(a); contents.addView(cut, new LinearLayout.LayoutParams(56, MP));
         status = text(R.id.statusIcons, "2.57 KB/s \u2195 \u25E2", 12, G); LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, WC, 1); icons.addView(status, wp);
         battery = text(R.id.battery, " 84%", 13, G); icons.addView(battery, new LinearLayout.LayoutParams(WC, WC));
-        LinearLayout rc = new LinearLayout(a); rc.setId(R.id.right_clock); icons.addView(rc, new LinearLayout.LayoutParams(WC, MP));
+        LinearLayout rc = new LinearLayout(a); rc.setId(R.id.right_clock_layout); clockRight = text(R.id.clock_right, "", 14, G); rc.addView(clockRight, new LinearLayout.LayoutParams(WC, WC)); icons.addView(rc, new LinearLayout.LayoutParams(WC, MP));
         end.addView(icons, ll(WC, sp(22)));
         FrameLayout.LayoutParams ep = new FrameLayout.LayoutParams(WC, MP); ep.gravity = Gravity.END; ec.addView(end, ep);
         contents.addView(ec, new LinearLayout.LayoutParams(0, MP, 1));
@@ -93,6 +93,35 @@ public class RowsTest {
 
     @Test public void matiSamaPersisBawaan() throws Exception {
         for (boolean c : new boolean[]{false, true}) { build(false, c); List<String> x = all(); if (!c) shot("0-bawaan"); build(true, c); assertEquals(x, all()); }
+    }
+    /** Warna paling terang di kotak view (isi digambar di atas hitam). */
+    int terang(View v) { return terang(v, 0); }
+    int terang(View v, int dari) { Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); root.draw(new Canvas(b)); Rect r = at(v); int best = 0xFF000000, max = -1; for (int y = Math.max(dari, r.top); y < Math.min(H, r.bottom); y++) for (int x = r.left; x < r.right; x++) { int c = b.getPixel(x, y), t = Color.red(c) + Color.green(c) + Color.blue(c); if (t > max) { max = t; best = c; } } return best; }
+    @Test public void warnaIsi() throws Exception {
+        build(true, true); for (TextView t : new TextView[]{operator, clock, notif, status, battery}) t.setTextColor(0xFFFFFFFF);
+        set(null); List<String> tata = all(); assertEquals(0xFFFFFFFF, terang(clock)); assertEquals(0xFFFFFFFF, terang(battery));
+        set(StatusBarRows.Style.DEFAULT.withTint(0x00CC00)); assertEquals("tata letak tidak berubah", tata, all());
+        for (View v : new View[]{operator, clock, status, battery}) assertEquals(0xFF00CC00, terang(v)); set(on.withTint(0x00CC00)); assertEquals(0xFF00CC00, terang(notif, 50)); assertEquals("chip tidak diwarnai", 0xFFFFFFFF, terang(chip));
+        set(on.withTint(0x00CC00).withClockTint(0x00E5FF).withClock(140)); shot("7-warna"); assertEquals(0xFF00E5FF, terang(clock)); assertEquals(0xFF00CC00, terang(notif, 50)); assertEquals(0xFF00CC00, terang(status));
+        set(on.withClockTint(0xFF5252)); assertEquals(0xFFFF5252, terang(clock)); assertEquals(0xFFFFFFFF, terang(notif, 50));
+        // Latar terang: SystemUI menghitamkan ikon, warnanya tetap hitam.
+        set(on.withTint(0x00CC00)); notif.setTextColor(0xFF000000); root.setBackgroundColor(0xFFFFFFFF); Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); root.draw(new Canvas(b)); Rect r = at(notif); int gelap = 255; for (int y = r.top; y < Math.min(H, r.bottom); y++) for (int x = r.left; x < r.right; x++) gelap = Math.min(gelap, Color.green(b.getPixel(x, y))); assertEquals(0, gelap);
+        root.setBackgroundColor(Color.BLACK); notif.setTextColor(0xFFFFFFFF); set(on); assertEquals(0xFFFFFFFF, terang(notif, 50));
+    }
+    @Test public void ukuranJam() throws Exception {
+        build(true, false); List<String> off = all(); float asli = clock.getTextSize(); int lebar = clock.getWidth();
+        set(on.withClock(150)); shot("5-jam-150"); assertEquals(Math.round(asli * 1.5f), clock.getTextSize(), 0f); assertTrue(clock.getWidth() > lebar * 1.35);
+        near(24, at(clock).centerY(), "jam besar"); near(71, at(notif).centerY(), "notif tetap"); assertEquals(Math.round(asli * 1.5f), clockRight.getTextSize(), 0f);
+        flush(); assertEquals("tidak menumpuk", Math.round(asli * 1.5f), clock.getTextSize(), 0f);
+        set(on.withClock(70)); assertEquals(Math.round(asli * 0.7f), clock.getTextSize(), 0f);
+        // ROM memasang ukuran baru (ukuran font sistem berubah): persennya ikut ukuran baru.
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, 50f); flush(); assertEquals(35f, clock.getTextSize(), 0f);
+        set(on); assertEquals(50f, clock.getTextSize(), 0f); clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, asli); set(null); assertEquals("kembali ke bawaan", off, all());
+    }
+    @Test public void ukuranJamTanpaDuaBaris() throws Exception {
+        build(true, false); float asli = clock.getTextSize(); int y = at(clock).centerY(); set(StatusBarRows.Style.DEFAULT.withClock(130)); shot("6-jam-130-satu-baris");
+        assertEquals(Math.round(asli * 1.3f), clock.getTextSize(), 0f); near(y, at(clock).centerY(), "tetap satu baris"); near(y, at(notif).centerY(), "notif satu baris");
+        set(null); assertEquals(asli, clock.getTextSize(), 0f);
     }
     @Test public void bawaanDuaBaris() throws Exception {
         build(true, false); List<String> off = all(); set(on); shot("1-kiri2-kananbawah");

@@ -11,6 +11,16 @@
     <string name="sb_on_desc">Changes show in the status bar right away. The status bar height stays the same.</string>
     <string name="sb_portrait">Portrait only</string>
     <string name="sb_portrait_desc">Landscape keeps the normal single row</string>
+    <string name="sb_section_clock">Clock</string>
+    <string name="sb_clock_size">Clock size: %1$d%%</string>
+    <string name="sb_clock_desc">Also applies when the two-row status bar is off. If a large clock gets too close to the bottom row, shift the top row up a little.</string>
+    <string name="sb_section_color">Color</string>
+    <string name="sb_tint">Custom icon and text color</string>
+    <string name="sb_tint_desc">Applies on dark backgrounds. On light backgrounds the content stays black so it is readable. The lock screen is not affected.</string>
+    <string name="sb_clock_tint">Different clock color</string>
+    <string name="sb_clock_tint_desc">The clock uses its own color</string>
+    <string name="sb_tint_pick">Pick a color</string>
+    <string name="sb_tint_custom">Other color</string>
     <string name="sb_section_start">Left side</string>
     <string name="sb_section_end">Right side</string>
     <string name="sb_layout">Layout</string>

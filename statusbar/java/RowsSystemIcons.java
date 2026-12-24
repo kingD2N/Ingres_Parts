@@ -7,6 +7,7 @@ package com.android.systemui.statusbar.ingres;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewParent;
@@ -23,6 +24,7 @@ public class RowsSystemIcons extends LinearLayout {
     private final RowsEngine.Groups mGroups = this::groupOf;
     private StatusBarRows.Style mStyle;
     private boolean mInStatusBar;
+    private final RowsClock mClock = new RowsClock(R.id.clock_right);
 
     public RowsSystemIcons(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -53,6 +55,14 @@ public class RowsSystemIcons extends LinearLayout {
         if (mInStatusBar) requestLayout();
     }
 
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        int save = mInStatusBar ? RowsTint.begin(canvas, child, child.getId() == R.id.right_clock_layout) : -1;
+        boolean more = super.drawChild(canvas, child, drawingTime);
+        RowsTint.end(canvas, save);
+        return more;
+    }
+
     private int groupOf(View child) {
         boolean top = child.getId() == R.id.statusIcons;
         boolean swap = mStyle != null && mStyle.endSwap;
@@ -61,6 +71,7 @@ public class RowsSystemIcons extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (mInStatusBar) mClock.apply(this);
         mStyle = mInStatusBar ? RowsState.active(this) : null;
         if (mStyle != null && mStyle.end != StatusBarRows.TWO) mStyle = null;
         if (mStyle != null) {

@@ -51,6 +51,7 @@ public class HostTests {
         calibration();
         idleRules();
         infoOverlay();
+        statusBarRows();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -968,5 +969,19 @@ public class HostTests {
                 && InfoOverlayStyle.heatColor(47f, 0x4ADE2E) == 0xFF9F1C && InfoOverlayStyle.heatColor(55f, 0) == 0xFF3B30
                 && InfoOverlayStyle.heatColor(Float.NaN, 0xFFFFFF) == 0xFFFFFF, "io: warna panas");
         check(InfoOverlayStyle.prefix("cpu").equals("\uD83D\uDD25") && InfoOverlayStyle.prefix("net").isEmpty(), "io: ikon");
+    }
+
+    private static void statusBarRows() {
+        StatusBarRows.Style d = StatusBarRows.Style.DEFAULT;
+        check(!d.on && d.start == StatusBarRows.TWO && d.end == StatusBarRows.BOTTOM && d.portraitOnly, "sb: bawaan mati, kiri 2 baris, kanan bawah");
+        check(StatusBarRows.Style.decode(null).equals(d) && StatusBarRows.Style.decode("").equals(d) && StatusBarRows.Style.decode("x;;=;s=abc").equals(d), "sb: kosong/rusak = bawaan");
+        StatusBarRows.Style s = d.withOn(true).withStart(9).withEnd(-1).withStartSwap(true).withEndSwap(true).withStartShift(1, 99).withStartShift(2, -99)
+                .withEndShift(1, 3).withEndShift(2, -4).withPortraitOnly(false);
+        check(s.start == StatusBarRows.TWO && s.end == StatusBarRows.CENTER && s.start1 == 12 && s.start2 == -12 && s.end1 == 3 && s.end2 == -4, "sb: nilai dijepit");
+        check(StatusBarRows.Style.decode(s.encode()).equals(s) && !s.equals(d), "sb: encode/decode " + s.encode());
+        check(StatusBarRows.rowCenter(94, 1) == 24 && StatusBarRows.rowCenter(94, 2) == 71, "sb: garis tengah baris");
+        check(d.singleShift(StatusBarRows.BOTTOM, 94, 2.75f, 0, 0) == 24 && d.singleShift(StatusBarRows.TOP, 94, 2.75f, 0, 0) == -23
+                && d.singleShift(StatusBarRows.CENTER, 94, 2.75f, 5, 5) == 0 && d.singleShift(StatusBarRows.BOTTOM, 94, 2.75f, 9, -4) == 13, "sb: geser 1 baris");
+        check(!d.active(true) && d.withOn(true).active(true) && !d.withOn(true).active(false) && s.active(false), "sb: hanya potret");
     }
 }

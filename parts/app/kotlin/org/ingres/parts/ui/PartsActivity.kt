@@ -5,6 +5,7 @@
 
 package org.ingres.parts.ui
 
+import android.content.Context
 import android.os.BatteryManager
 import android.os.Bundle
 import android.util.Log
@@ -92,6 +93,7 @@ import org.ingres.parts.PartsController
 import org.ingres.parts.MaterialColor
 import org.ingres.parts.R
 import org.ingres.parts.SpeakerCleaner
+import org.ingres.parts.StatusBarTwoRows
 import org.ingres.parts.chargerKindRes
 import org.ingres.parts.logic.BatteryInfo
 import org.ingres.parts.logic.BreakReminder
@@ -261,6 +263,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             InfoOverlayScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_STATUS_BAR -> {
+            BackHandler { screen = SCREEN_MAIN }
+            StatusBarRowsScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -279,6 +285,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenCleaner = { screen = SCREEN_CLEANER },
                 onOpenCalibration = { screen = SCREEN_CALIB },
                 onOpenInfoOverlay = { screen = SCREEN_INFO },
+                onOpenStatusBar = { screen = SCREEN_STATUS_BAR },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -307,11 +314,12 @@ private const val SCREEN_SCREEN_OFF = "screen_off_anim"
 private const val SCREEN_CLEANER = "cleaner"
 private const val SCREEN_CALIB = "calibration"
 private const val SCREEN_INFO = "info_overlay"
+private const val SCREEN_STATUS_BAR = "status_bar"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
 
-private fun searchEntries(): List<SearchEntry> {
+private fun searchEntries(ctx: Context): List<SearchEntry> {
     val b = GROUP_BATTERY
     val g = GROUP_GAME
     val d = GROUP_DISPLAY
@@ -360,6 +368,7 @@ private fun searchEntries(): List<SearchEntry> {
             SearchEntry(R.string.report_title, t, desc = R.string.report_desc),
         )
     if (!RomAnimations.romHasChargeAnim) list += SearchEntry(R.string.charge_anim_title, b, SCREEN_CHARGE_ANIM)
+    if (StatusBarTwoRows.isSupported(ctx)) list += SearchEntry(R.string.sb_title, d, SCREEN_STATUS_BAR, R.string.sb_desc)
     return list
 }
 
@@ -393,6 +402,7 @@ private fun MainScreen(
     onOpenCleaner: () -> Unit = {},
     onOpenCalibration: () -> Unit = {},
     onOpenInfoOverlay: () -> Unit = {},
+    onOpenStatusBar: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -400,7 +410,7 @@ private fun MainScreen(
     // Pencarian fitur: indeks dibuat sekali (judul + keterangan + nama kelompok).
     val searchIndex =
         remember {
-            searchEntries().map { e ->
+            searchEntries(context).map { e ->
                 val text = listOfNotNull(context.getString(e.title), e.desc?.let { context.getString(it) }, context.getString(groupTitle(e.group)))
                 e to text.joinToString(" ")
             }
@@ -521,6 +531,7 @@ private fun MainScreen(
                                         SCREEN_CLEANER -> onOpenCleaner()
                                         SCREEN_CALIB -> onOpenCalibration()
                                         SCREEN_INFO -> onOpenInfoOverlay()
+                                        SCREEN_STATUS_BAR -> onOpenStatusBar()
                                         SCREEN_CROSSHAIR -> onOpenCrosshair()
                                         SCREEN_GAMES -> onOpenPicker()
                                         else -> onOpenGroup(e.group)
@@ -839,6 +850,9 @@ private fun MainScreen(
                     )
                     ClickRow(stringResource(R.string.so_title), screenOffSummary(controller), onOpenScreenOff)
                     ClickRow(stringResource(R.string.io_title), infoOverlaySummary(context, controller), onOpenInfoOverlay)
+                    if (remember { StatusBarTwoRows.isSupported(context) }) {
+                        ClickRow(stringResource(R.string.sb_title), statusBarRowsSummary(context, controller), onOpenStatusBar)
+                    }
                     ColorModeRow()
                     SwitchRow(stringResource(R.string.flat_title), stringResource(R.string.flat_desc), flat) {
                         flat = it; prefs.flatMode = it; applied()

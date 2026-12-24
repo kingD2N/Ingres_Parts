@@ -162,6 +162,7 @@ class PartsController(private val ctx: Context) {
         applyRomAnimations()
         applyCacheSchedule()
         NetCombo.applySaved(ctx, prefs)
+        StatusBarTwoRows.applySaved(ctx, prefs)
         idle.onStart(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
         infoOverlay.onScreen(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
         JamesDspNotification.hideOnce(ctx, prefs)

@@ -83,8 +83,9 @@ object RomAnimations {
     enum class Engine { NONE, CLASSIC, RROS }
 
     /**
-     * Mesin animasi layar mati ROM. RROS: ScreenOffShaders (framework). Lunaris/EvoX: kunci
-     * SCREEN_OFF_ANIMATION dengan 16 gaya (0..15). ROM lain: tidak ada.
+     * Mesin animasi layar mati ROM. RROS: ScreenOffShaders (framework). ROM dengan kunci
+     * SCREEN_OFF_ANIMATION: gaya 0..15 (Lunaris, EvoX, crDroid, DerpFest) atau hanya beberapa yang
+     * pertama ([classicCount]). ROM lain: tidak ada.
      */
     val engine: Engine by lazy {
         when {
@@ -94,9 +95,19 @@ object RomAnimations {
         }
     }
 
+    /**
+     * Jumlah gaya yang dikenal mesin ROM (DisplayPowerController.SCREEN_OFF_*, tidak terbaca dari
+     * aplikasi), diset device tree bila kurang dari 16: AlphaDroid & Mist 3, Infinity X 6,
+     * PenguinOS 7. Gaya di atasnya dianggap "pudar" oleh ROM, jadi tidak ditawarkan.
+     */
+    private val classicCount: Int by lazy {
+        SystemProperties.getInt(PROP_SCREEN_OFF_STYLES, CLASSIC_STYLES.size).coerceIn(1, CLASSIC_STYLES.size)
+    }
+    private const val PROP_SCREEN_OFF_STYLES = "sys.ingres.parts.screen_off_styles"
+
     fun screenOffStyles(): List<ScreenOffStyle> =
         when (engine) {
-            Engine.CLASSIC -> CLASSIC_STYLES
+            Engine.CLASSIC -> CLASSIC_STYLES.take(classicCount)
             Engine.RROS -> RROS_STYLES
             Engine.NONE -> emptyList()
         }
@@ -165,7 +176,7 @@ object RomAnimations {
             null
         }
 
-    // Lunaris & EvoX (DisplayPowerController.SCREEN_OFF_*).
+    // Urutan = nomor gaya di ROM (DisplayPowerController.SCREEN_OFF_*), lihat classicCount.
     private val CLASSIC_STYLES =
         listOf(
             ScreenOffStyle(0, R.string.so_fade, R.string.so_fade_desc),

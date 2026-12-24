@@ -8,7 +8,7 @@
 <resources>
     <string name="so_title">Animasi layar mati</string>
     <string name="so_intro">Diputar saat layar dimatikan. Digambar oleh mesin animasi layar mati milik ROM, jadi selalu hanya satu animasi; Ingres Parts hanya memilih gayanya.</string>
-    <string name="so_unsupported">ROM ini tidak punya mesin animasi layar mati (ada di Lunaris, EvoX, dan RROS).</string>
+    <string name="so_unsupported">ROM ini tidak punya mesin animasi layar mati.</string>
     <string name="so_section_source">Sumber</string>
     <string name="so_source_rom">Bawaan ROM</string>
     <string name="so_source_rom_desc">Ikuti pilihan di Pengaturan ROM</string>

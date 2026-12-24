@@ -8,7 +8,7 @@
 <resources>
     <string name="so_title">Screen-off animation</string>
     <string name="so_intro">Plays when the screen turns off. It is drawn by the ROM\'s own screen-off engine, so there is only ever one animation; Ingres Parts only picks the style.</string>
-    <string name="so_unsupported">This ROM has no screen-off animation engine (available on Lunaris, EvoX and RROS).</string>
+    <string name="so_unsupported">This ROM has no screen-off animation engine.</string>
     <string name="so_section_source">Source</string>
     <string name="so_source_rom">ROM default</string>
     <string name="so_source_rom_desc">Follow the choice in the ROM\'s own settings</string>

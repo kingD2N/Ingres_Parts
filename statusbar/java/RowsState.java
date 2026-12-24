@@ -37,6 +37,8 @@ final class RowsState {
     private static volatile StatusBarRows.Style sStyle = StatusBarRows.Style.DEFAULT;
     private static boolean sLoaded;
     private static volatile boolean sFailed;
+    /** Status bar 2 baris bawaan ROM sedang menyala: susunannya yang dipakai, milik kita menunggu. */
+    private static volatile boolean sNative;
 
     private RowsState() {}
 
@@ -49,14 +51,18 @@ final class RowsState {
             final ContentResolver cr = (app != null ? app : view.getContext()).getContentResolver();
             // Sumber daya ini juga jadi tanda bagi Ingres Parts bahwa ROM punya fitur ini.
             if (!view.getResources().getBoolean(R.bool.ingres_status_bar_rows)) return;
-            cr.registerContentObserver(Settings.Secure.getUriFor(StatusBarRows.KEY), false,
-                    new ContentObserver(new Handler(Looper.getMainLooper())) {
-                        @Override
-                        public void onChange(boolean selfChange) {
-                            reload(cr);
-                        }
-                    }, UserHandle.USER_ALL);
+            ContentObserver observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    reload(cr);
+                }
+            };
+            cr.registerContentObserver(Settings.Secure.getUriFor(StatusBarRows.KEY), false, observer, UserHandle.USER_ALL);
+            if (RowsIds.NATIVE_KEY != null) {
+                cr.registerContentObserver(Settings.System.getUriFor(RowsIds.NATIVE_KEY), false, observer, UserHandle.USER_ALL);
+            }
             sStyle = read(cr);
+            sNative = readNative(cr);
         } catch (RuntimeException e) {
             fail("setelan", e);
         }
@@ -71,10 +77,18 @@ final class RowsState {
                 Settings.Secure.getStringForUser(cr, StatusBarRows.KEY, UserHandle.USER_SYSTEM));
     }
 
+    private static boolean readNative(ContentResolver cr) {
+        if (RowsIds.NATIVE_KEY == null) return false;
+        String value = Settings.System.getStringForUser(cr, RowsIds.NATIVE_KEY, UserHandle.USER_CURRENT);
+        return value != null && !value.isEmpty() && !"0".equals(value);
+    }
+
     private static void reload(ContentResolver cr) {
         StatusBarRows.Style style = read(cr);
-        if (style.equals(sStyle)) return;
+        boolean rom = readNative(cr);
+        if (style.equals(sStyle) && rom == sNative) return;
         sStyle = style;
+        sNative = rom;
         for (View v : new ArrayList<>(sViews)) {
             if (v == null) continue;
             // Lewat antrean view-nya sendiri: status bar Android 17 bisa memakai thread UI terpisah.
@@ -87,7 +101,7 @@ final class RowsState {
 
     /** Gaya yang berlaku untuk [view] sekarang, atau null = susunan bawaan Android. */
     static StatusBarRows.Style active(View view) {
-        if (sFailed || !sStyle.on) return null;
+        if (sFailed || sNative || !sStyle.on) return null;
         boolean portrait = view.getResources().getConfiguration().orientation
                 != Configuration.ORIENTATION_LANDSCAPE;
         return sStyle.active(portrait) ? sStyle : null;

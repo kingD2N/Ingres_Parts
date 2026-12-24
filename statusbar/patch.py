@@ -27,12 +27,24 @@ JAVA = ["RowsState", "RowsClock", "RowsTint", "RowsEngine", "RowsStartLayout", "
 BAR = "res/layout/status_bar.xml"
 ICONS = "res/layout/system_icons.xml"
 KEYGUARD_LL = "com.android.keyguard.AlphaOptimizedLinearLayout"
-# (berkas, id elemen, kelas asli, kelas pengganti)
-SWAPS = [
-    (BAR, "status_bar_start_side_except_heads_up", "LinearLayout", PKG + ".RowsStartLayout"),
-    (BAR, "status_bar_end_side_content", KEYGUARD_LL, PKG + ".RowsEndLayout"),
-    (ICONS, "system_icons", "LinearLayout", PKG + ".RowsSystemIcons"),
-]
+# RROS punya status bar 2 baris sendiri (DualRowLayout, turunan LinearLayout). Di sana kelas Rows*
+# diturunkan dari DualRowLayout, jadi bawaan RROS tetap utuh dan pengguna memilih salah satunya.
+NATIVE_LL = "com.android.systemui.rr.statusbar.DualRowLayout"
+NATIVE_FILE = "src/com/android/systemui/rr/statusbar/DualRowLayout.java"
+NATIVE_KEY = "use_dual_statusbar_mod"
+NATIVE_USER = "src/com/android/systemui/rr/statusbar/DualRowOptions.java"
+
+
+def swaps(native):
+    """(berkas, id elemen, kelas asli, kelas pengganti)"""
+    base = NATIVE_LL if native else "LinearLayout"
+    return [
+        (BAR, "status_bar_start_side_except_heads_up", base, PKG + ".RowsStartLayout"),
+        (BAR, "status_bar_end_side_content", KEYGUARD_LL, PKG + ".RowsEndLayout"),
+        (ICONS, "system_icons", base, PKG + ".RowsSystemIcons"),
+    ]
+
+
 # View wajib; bila salah satu tidak ada, susunan ROM ini berbeda.
 NEEDED = {
     BAR: ["clock", "notification_icon_area"],
@@ -46,8 +58,10 @@ IDS = [
     ("NET_SPEED", "network_speed_left_container"),
     ("CHIP_1", "ongoing_activity_chip_primary"),
     ("CHIP_2", "ongoing_activity_chip_secondary"),
+    ("CHIP_3", "now_bar_chip"),
     ("CHIP_AREA", "start_side_notif_and_chip_container"),
     ("TRAFFIC_START", "network_traffic_holder_start"),
+    ("WEATHER", "status_bar_weather_start"),
     ("USER_SWITCHER", "user_switcher_container"),
     ("SYSTEM_ICONS", "system_icons"),
     ("STATUS_ICONS", "statusIcons"),
@@ -67,6 +81,9 @@ import com.android.systemui.res.R;
 
 final class RowsIds {
 %s
+    /** Settings.System sakelar status bar 2 baris bawaan ROM, null = ROM tidak punya. */
+    static final String NATIVE_KEY = %s;
+
     private RowsIds() {}
 }
 """
@@ -74,7 +91,11 @@ VALUES_XML = """<?xml version="1.0" encoding="utf-8"?>
 <!-- Status bar 2 baris (Ingres Parts). Ingres Parts menampilkan pengaturannya bila bool ini ada. -->
 <resources>
     <bool name="ingres_status_bar_rows">true</bool>
-</resources>
+%s</resources>
+"""
+# Diisi hanya bila ROM punya status bar 2 baris sendiri: Ingres Parts lalu menawarkan pilihan
+# "Bawaan ROM" atau "Ingres Parts".
+VALUES_NATIVE = """    <string name="ingres_status_bar_rows_native" translatable="false">%s</string>
 """
 TOKEN = re.compile(r"<!--.*?-->|<\?.*?\?>|<(/?)([\w.]+)((?:\s+[\w:]+\s*=\s*\"[^\"]*\")*)\s*(/?)>", re.S)
 
@@ -107,14 +128,51 @@ def has_id(text, view_id):
     return re.search(r'android:id\s*=\s*"@\+?id/%s"' % re.escape(view_id), text) is not None
 
 
-def ids_java(layouts):
+def with_includes(root, text):
+    """[text] ditambah id akar tiap layout yang disertakan lewat <include> tanpa id sendiri."""
+    for tag in re.findall(r"<include\b[^>]*>", text):
+        name = re.search(r'layout\s*=\s*"@layout/(\w+)"', tag)
+        if not name or "android:id" in tag:
+            continue
+        path = os.path.join(root, "res/layout/%s.xml" % name.group(1))
+        if os.path.isfile(path):
+            first = re.search(r"<[\w.]+[^>]*>", re.sub(r"<!--.*?-->|<\?.*?\?>", "", read(path), flags=re.S))
+            text += "".join(re.findall(r'android:id\s*=\s*"[^"]*"', first.group(0))) if first else ""
+    return text
+
+
+def ids_java(layouts, native=False):
     """RowsIds.java untuk [layouts] (isi status_bar.xml dan system_icons.xml, sudah tanpa komentar)."""
     rows = ["    static final int %s = %s;\n" % (name, "R.id." + i if has_id(layouts, i) else "0") for name, i in IDS]
-    return IDS_JAVA % (PKG, "".join(rows))
+    return IDS_JAVA % (PKG, "".join(rows), '"%s"' % NATIVE_KEY if native else "null")
 
 
-def revert_text(text):
-    for _, _, old, new in SWAPS:
+def native_rows(root):
+    """True bila ROM ini punya status bar 2 baris sendiri (RROS)."""
+    return os.path.isfile(os.path.join(root, NATIVE_FILE))
+
+
+def check_native(root):
+    java = read(os.path.join(root, NATIVE_FILE))
+    if "public class DualRowLayout extends LinearLayout {" not in java \
+            or "public DualRowLayout(Context context, AttributeSet attrs)" not in java:
+        raise ValueError("DualRowLayout berubah")
+    if "Settings.System.USE_DUAL_STATUSBAR_MOD" not in read(os.path.join(root, NATIVE_USER)):
+        raise ValueError("sakelar status bar 2 baris bawaan ROM berubah")
+
+
+def rebase(java):
+    """Kelas Rows* turunan LinearLayout menjadi turunan DualRowLayout bawaan ROM."""
+    for old, new in (("import android.widget.LinearLayout;", "import %s;" % NATIVE_LL),
+                     (" extends LinearLayout {", " extends DualRowLayout {")):
+        if java.count(old) != 1:
+            raise ValueError("kelas Rows* tidak dikenali")
+        java = java.replace(old, new)
+    return java
+
+
+def revert_text(text, native):
+    for _, _, old, new in swaps(native):
         text = text.replace(new, old)
     return text
 
@@ -133,10 +191,11 @@ def write(path, text):
 
 
 def revert(root):
+    native = native_rows(root)
     for rel in (BAR, ICONS):
         p = os.path.join(root, rel)
         if os.path.isfile(p):
-            write(p, revert_text(read(p)))
+            write(p, revert_text(read(p), native))
     for name in JAVA + ["StatusBarRows", "RowsIds"]:
         p = os.path.join(root, JAVA_DIR, name + ".java")
         if os.path.isfile(p):
@@ -150,16 +209,19 @@ def revert(root):
 
 def apply(root):
     out, layouts = {}, ""
+    native = native_rows(root)
+    if native:
+        check_native(root)
     for rel in (BAR, ICONS):
-        text = revert_text(read(os.path.join(root, rel)))
+        text = revert_text(read(os.path.join(root, rel)), native)
         plain = re.sub(r"<!--.*?-->", "", text, flags=re.S)
         for view_id in NEEDED[rel]:
             if not has_id(plain, view_id):
                 raise ValueError("%s: tidak ada %s" % (rel, view_id))
         if rel == BAR and not any(has_id(plain, c) for c in CHIPS):
             raise ValueError("%s: tempat chip aktivitas tidak dikenali" % rel)
-        layouts += plain
-        for f, view_id, old, new in SWAPS:
+        layouts += with_includes(root, plain)
+        for f, view_id, old, new in swaps(native):
             if f == rel:
                 text = swap(text, view_id, old, new)
         xml.dom.minidom.parseString(text.encode("utf-8"))
@@ -172,9 +234,10 @@ def apply(root):
         raise ValueError("StatusBarRows.java tidak dikenali")
     out[JAVA_DIR + "/StatusBarRows.java"] = logic.replace("package org.ingres.parts.logic;", "package %s;" % PKG)
     for name in JAVA:
-        out[JAVA_DIR + "/%s.java" % name] = read(os.path.join(HERE, "java", name + ".java"))
-    out[JAVA_DIR + "/RowsIds.java"] = ids_java(layouts)
-    out[VALUES] = VALUES_XML
+        java = read(os.path.join(HERE, "java", name + ".java"))
+        out[JAVA_DIR + "/%s.java" % name] = rebase(java) if native and name in ("RowsStartLayout", "RowsSystemIcons") else java
+    out[JAVA_DIR + "/RowsIds.java"] = ids_java(layouts, native)
+    out[VALUES] = VALUES_XML % (VALUES_NATIVE % NATIVE_KEY if native else "")
     for rel, text in out.items():
         write(os.path.join(root, rel), text)
 

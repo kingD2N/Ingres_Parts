@@ -61,7 +61,8 @@ public class RowsStartLayout extends LinearLayout {
         int id = child.getId();
         if (id == RowsIds.CHIP_AREA) return chipIn(child);
         // ComposeView chip aktivitas tidak punya id.
-        return id == RowsIds.CHIP_1 || id == RowsIds.CHIP_2 || id == View.NO_ID && !isClock(child);
+        return id == RowsIds.CHIP_1 || id == RowsIds.CHIP_2 || id == RowsIds.CHIP_3 ||
+                 id == View.NO_ID && !isClock(child);
     }
 
     /**
@@ -90,7 +91,7 @@ public class RowsStartLayout extends LinearLayout {
     private int groupOf(View child) {
         int id = child.getId();
         if (id == RowsIds.CHIP_AREA ? mChipArea : id == RowsIds.TRAFFIC_START || isChip(child)) return RowsEngine.BOTH;
-        boolean top = id == RowsIds.NET_SPEED || isClock(child);
+        boolean top = id == RowsIds.NET_SPEED || id == RowsIds.WEATHER || isClock(child);
         boolean swap = mStyle != null && mStyle.startSwap;
         return top != swap ? RowsEngine.ROW_1 : RowsEngine.ROW_2;
     }
@@ -102,6 +103,8 @@ public class RowsStartLayout extends LinearLayout {
         mTwoRows = mStyle != null && mStyle.start == StatusBarRows.TWO;
         if (mTwoRows) {
             try {
+                // Status bar 2 baris bawaan ROM (sedang mati) mencatat susunannya sendiri di sini.
+                if (RowsIds.NATIVE_KEY != null) super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 View area = findViewById(RowsIds.CHIP_AREA);
                 mChipArea = area != null && chipIn(area);
                 mEngine.measure(this, mGroups, widthMeasureSpec, heightMeasureSpec);

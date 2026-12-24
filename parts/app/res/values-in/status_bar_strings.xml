@@ -9,6 +9,11 @@
     <string name="sb_desc">Jam di atas, ikon notifikasi di bawah</string>
     <string name="sb_on">Pakai status bar 2 baris</string>
     <string name="sb_on_desc">Perubahan langsung terlihat di status bar. Tinggi status bar tetap sama.</string>
+    <string name="sb_use">Status bar 2 baris yang dipakai</string>
+    <string name="sb_use_rom_desc">2 baris milik ROM. Susunannya diatur di Setelan, Remixer, Bilah status, Two rows.</string>
+    <string name="sb_use_parts_desc">Susunan dari halaman ini. 2 baris milik ROM dimatikan.</string>
+    <string name="sb_native_on">Pakai 2 baris milik ROM</string>
+    <string name="sb_native_on_desc">Sama dengan sakelar di menu ROM</string>
     <string name="sb_portrait">Hanya potret</string>
     <string name="sb_portrait_desc">Lanskap tetap 1 baris biasa</string>
     <string name="sb_section_clock">Jam</string>

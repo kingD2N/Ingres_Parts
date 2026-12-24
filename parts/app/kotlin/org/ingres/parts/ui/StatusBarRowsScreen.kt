@@ -6,6 +6,10 @@
 package org.ingres.parts.ui
 
 import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,13 +40,22 @@ import org.ingres.parts.logic.MonetPalette
 import org.ingres.parts.logic.StatusBarRows
 
 /** Keterangan baris Status bar 2 baris di kelompok Layar. */
-internal fun statusBarRowsSummary(ctx: Context, controller: PartsController): String =
-    ctx.getString(if (controller.prefs.statusBarRows.on) R.string.io_summary_on else R.string.io_summary_off) + " · " +
-        ctx.getString(R.string.sb_desc)
+internal fun statusBarRowsSummary(ctx: Context, controller: PartsController): String {
+    val on = controller.prefs.statusBarRows.on
+    val state =
+        when {
+            StatusBarTwoRows.nativeKey(ctx) == null -> if (on) R.string.io_summary_on else R.string.io_summary_off
+            on && !StatusBarTwoRows.isNativeOn(ctx) -> R.string.mp_use_parts
+            else -> R.string.mp_use_rom
+        }
+    return ctx.getString(state) + " · " + ctx.getString(R.string.sb_desc)
+}
 
 /**
  * Halaman Status bar 2 baris: susunan sisi kiri dan kanan, tukar baris, dan geser halus tiap
- * baris. Perubahan langsung terlihat di status bar.
+ * baris. Perubahan langsung terlihat di status bar. Di ROM yang punya 2 baris sendiri, bagian atas
+ * menjadi pilihan "Bawaan ROM" atau "Ingres Parts"; susunan kiri/kanan hanya tampil untuk pilihan
+ * Ingres Parts, sedangkan ukuran dan warna jam berlaku untuk keduanya.
  */
 @Composable
 internal fun StatusBarRowsScreen(controller: PartsController, onBack: () -> Unit) {
@@ -62,17 +75,63 @@ internal fun StatusBarRowsScreen(controller: PartsController, onBack: () -> Unit
     }
     DisposableEffect(Unit) { onDispose { if (prefs.statusBarRows != style) prefs.statusBarRows = style } }
 
+    val nativeKey = remember { StatusBarTwoRows.nativeKey(context) }
+    var nativeOn by remember { mutableStateOf(StatusBarTwoRows.isNativeOn(context)) }
+    // Sakelar bawaan ROM bisa diubah dari menu ROM: yang terakhir dinyalakan yang dipakai.
+    DisposableEffect(nativeKey) {
+        val key = nativeKey
+        fun sync() {
+            nativeOn = StatusBarTwoRows.isNativeOn(context)
+            if (key != null && nativeOn && style.on) {
+                prefs.clearRomSaved(key)
+                update(style.withOn(false))
+            }
+        }
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) = sync()
+            }
+        if (key != null) {
+            sync()
+            context.contentResolver.registerContentObserver(Settings.System.getUriFor(key), false, observer)
+        }
+        onDispose { if (key != null) context.contentResolver.unregisterContentObserver(observer) }
+    }
+    // Susunan halaman ini yang dipakai; false hanya di ROM yang memakai 2 baris bawaannya.
+    val parts = nativeKey == null || style.on
+
     Scaffold(topBar = { PartsTopBar(stringResource(R.string.sb_title), onBack) }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (nativeKey != null) {
+                item {
+                    Section(stringResource(R.string.sb_use)) {
+                        RadioRow(stringResource(R.string.mp_use_rom), stringResource(R.string.sb_use_rom_desc), !parts) {
+                            if (parts) style = StatusBarTwoRows.select(context, prefs, style, parts = false)
+                        }
+                        RadioRow(stringResource(R.string.mp_use_parts), stringResource(R.string.sb_use_parts_desc), parts) {
+                            if (!parts) style = StatusBarTwoRows.select(context, prefs, style, parts = true)
+                        }
+                    }
+                }
+            }
             item {
                 Section(stringResource(R.string.sb_title)) {
-                    SwitchRow(stringResource(R.string.sb_on), stringResource(R.string.sb_on_desc), style.on) { update(style.withOn(it)) }
-                    SwitchRow(stringResource(R.string.sb_portrait), stringResource(R.string.sb_portrait_desc), style.portraitOnly) {
-                        update(style.withPortraitOnly(it))
+                    if (nativeKey == null) {
+                        SwitchRow(stringResource(R.string.sb_on), stringResource(R.string.sb_on_desc), style.on) { update(style.withOn(it)) }
+                    } else if (!parts) {
+                        SwitchRow(stringResource(R.string.sb_native_on), stringResource(R.string.sb_native_on_desc), nativeOn) {
+                            nativeOn = it
+                            StatusBarTwoRows.setNativeOn(context, prefs, it)
+                        }
+                    }
+                    if (parts) {
+                        SwitchRow(stringResource(R.string.sb_portrait), stringResource(R.string.sb_portrait_desc), style.portraitOnly) {
+                            update(style.withPortraitOnly(it))
+                        }
                     }
                 }
             }
@@ -87,7 +146,7 @@ internal fun StatusBarRowsScreen(controller: PartsController, onBack: () -> Unit
                     TintRows(R.string.sb_clock_tint, R.string.sb_clock_tint_desc, style.clockTint, StatusBarRows.COLORS[1], { update(style.withClockTint(it)) }) { colorDialog = true }
                 }
             }
-            item {
+            if (parts) item {
                 Section(stringResource(R.string.sb_section_start)) {
                     ClickRow(stringResource(R.string.sb_layout), modeLabel(style.start)) { dialogStart = true }
                     if (style.start == StatusBarRows.TWO) {
@@ -98,7 +157,7 @@ internal fun StatusBarRowsScreen(controller: PartsController, onBack: () -> Unit
                     ShiftRows(style.start, style.start1, style.start2, { row, v -> update(style.withStartShift(row, v), persist = false) }, { update(style) })
                 }
             }
-            item {
+            if (parts) item {
                 Section(stringResource(R.string.sb_section_end)) {
                     ClickRow(stringResource(R.string.sb_layout), modeLabel(style.end)) { dialogStart = false }
                     if (style.end == StatusBarRows.TWO) {

@@ -9,6 +9,11 @@
     <string name="sb_desc">Clock on top, notification icons below</string>
     <string name="sb_on">Use two-row status bar</string>
     <string name="sb_on_desc">Changes show in the status bar right away. The status bar height stays the same.</string>
+    <string name="sb_use">Two-row layout in use</string>
+    <string name="sb_use_rom_desc">The ROM\'s own two rows. Its layout is set in Settings, Remixer, Status bar, Two rows.</string>
+    <string name="sb_use_parts_desc">The layout from this page. The ROM\'s own two rows are turned off.</string>
+    <string name="sb_native_on">Use the ROM\'s two rows</string>
+    <string name="sb_native_on_desc">The same switch as in the ROM\'s own menu</string>
     <string name="sb_portrait">Portrait only</string>
     <string name="sb_portrait_desc">Landscape keeps the normal single row</string>
     <string name="sb_section_clock">Clock</string>

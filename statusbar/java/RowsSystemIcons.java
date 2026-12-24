@@ -75,6 +75,8 @@ public class RowsSystemIcons extends LinearLayout {
         if (mStyle != null && mStyle.end != StatusBarRows.TWO) mStyle = null;
         if (mStyle != null) {
             try {
+                // Status bar 2 baris bawaan ROM (sedang mati) mencatat susunannya sendiri di sini.
+                if (RowsIds.NATIVE_KEY != null) super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 mEngine.measure(this, mGroups, widthMeasureSpec, heightMeasureSpec);
                 setMeasuredDimension(mEngine.width(), mEngine.height());
                 return;

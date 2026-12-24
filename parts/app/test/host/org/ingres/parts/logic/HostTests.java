@@ -50,6 +50,7 @@ public class HostTests {
         cacheClean();
         calibration();
         idleRules();
+        infoOverlay();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -924,5 +925,48 @@ public class HostTests {
         g.configure(false, true, true);
         g.onDown(key, 0);
         return g.tick(TriggerGesture.HOLD_MS).get(0);
+    }
+
+    private static void infoOverlay() {
+        InfoOverlayStyle.Style d = InfoOverlayStyle.Style.DEFAULT;
+        check(InfoOverlayStyle.Style.decode(d.encode()).equals(d), "io: encode/decode bawaan " + d.encode());
+        check(d.itemsIn(InfoOverlayStyle.ROW_1).equals(Arrays.asList("cpu", "bat", "ma")) && d.itemsIn(InfoOverlayStyle.ROW_2).isEmpty(),
+                "io: bawaan seperti Cool Tool (suhu CPU, suhu baterai, arus di baris 1)");
+        check(d.anchor == InfoOverlayStyle.RIGHT && d.y == 0 && d.bg == 0 && d.intervalMs == 500 && d.autoColor && d.zone == 31,
+                "io: bawaan kanan atas, transparan, 0,5 dtk, zone 31");
+        InfoOverlayStyle.Style s = d.withRow("net", 2).withRow("lvl", 2).withRow("ma", 0).withAnchor(InfoOverlayStyle.LEFT)
+                .withOffset(-50, 999).withSize(2, 99).withColor(2, 0xFF00E5FF).withBg(47).withInterval(700).withZone(-9)
+                .withHideFullscreen(true).withAutoColor(false);
+        check(s.itemsIn(2).equals(Arrays.asList("lvl", "net")) && s.itemsIn(1).equals(Arrays.asList("cpu", "bat")),
+                "io: isi per baris, urutan tetap");
+        check(s.x == 0 && s.y == InfoOverlayStyle.Y_MAX && s.size2 == InfoOverlayStyle.SIZE_MAX && s.color2 == 0x00E5FF
+                && s.bg == 50 && s.intervalMs == 500 && s.zone == InfoOverlayStyle.ZONE_HAL && s.hideFullscreen && !s.autoColor,
+                "io: nilai dijepit/dirapikan");
+        check(InfoOverlayStyle.Style.decode(s.encode()).equals(s), "io: encode/decode isian lain");
+        check(d.withAnchor(InfoOverlayStyle.CENTER).withOffset(-40, 0).x == -40 && d.withAnchor(InfoOverlayStyle.CENTER).withOffset(-40, 0)
+                .withAnchor(InfoOverlayStyle.RIGHT).x == 0, "io: geser negatif hanya untuk tengah");
+        check(InfoOverlayStyle.Style.decode("a=0;x=abc;s1=12;kunci_baru=5").equals(d.withAnchor(0).withSize(1, 12)),
+                "io: kunci rusak/baru diabaikan");
+        check(InfoOverlayStyle.Style.decode(null) == null && InfoOverlayStyle.Style.decode("") == null
+                && InfoOverlayStyle.Style.decodeOrDefault("rusak").equals(d), "io: string kosong/rusak");
+        check(InfoOverlayStyle.Style.decode("rows=cpu:1,zzz:2,fps:7").rowOf("fps") == 2 && d.rowOf("zzz") == 0, "io: baris dijepit, isi asing");
+        check(InfoOverlayStyle.parseZoneTemp("37400") == 37.4f && InfoOverlayStyle.parseZoneTemp(" 374\n") == 37.4f
+                && InfoOverlayStyle.parseZoneTemp("37") == 37f, "io: suhu mili/desi/derajat");
+        check(Float.isNaN(InfoOverlayStyle.parseZoneTemp("-273000")) && Float.isNaN(InfoOverlayStyle.parseZoneTemp("x"))
+                && Float.isNaN(InfoOverlayStyle.parseZoneTemp(null)), "io: suhu rusak");
+        check(InfoOverlayStyle.formatTemp(37.4f).equals("37°C") && InfoOverlayStyle.formatTemp(Float.NaN).equals("--°C"), "io: teks suhu");
+        check(InfoOverlayStyle.formatCurrent(-101).equals("101mA") && InfoOverlayStyle.formatCurrent(Integer.MIN_VALUE).equals("--mA"),
+                "io: teks arus");
+        check(InfoOverlayStyle.formatSpeed(0).equals("0.00 KB/s") && InfoOverlayStyle.formatSpeed(2.57 * 1024).equals("2.57 KB/s")
+                && InfoOverlayStyle.formatSpeed(11.3 * 1024).equals("11.3 KB/s") && InfoOverlayStyle.formatSpeed(380 * 1024).equals("380 KB/s")
+                && InfoOverlayStyle.formatSpeed(1.25 * 1024 * 1024).equals("1.25 MB/s"), "io: teks kecepatan");
+        check(InfoOverlayStyle.speed(1000, 3000, 500) == 4000 && InfoOverlayStyle.speed(5000, 100, 500) == 0
+                && InfoOverlayStyle.speed(-1, 100, 500) == 0, "io: kecepatan dari hitungan");
+        check(InfoOverlayStyle.formatRam(4L << 30, 10L << 30).equals("RAM 60%") && InfoOverlayStyle.formatLevel(84).equals("84%")
+                && InfoOverlayStyle.formatFps(59.6f).equals("60 FPS"), "io: teks RAM/level/FPS");
+        check(InfoOverlayStyle.heatColor(34f, 0x4ADE2E) == 0x4ADE2E && InfoOverlayStyle.heatColor(37f, 0x4ADE2E) == 0xA5E01A
+                && InfoOverlayStyle.heatColor(47f, 0x4ADE2E) == 0xFF9F1C && InfoOverlayStyle.heatColor(55f, 0) == 0xFF3B30
+                && InfoOverlayStyle.heatColor(Float.NaN, 0xFFFFFF) == 0xFFFFFF, "io: warna panas");
+        check(InfoOverlayStyle.prefix("cpu").equals("\uD83D\uDD25") && InfoOverlayStyle.prefix("net").isEmpty(), "io: ikon");
     }
 }

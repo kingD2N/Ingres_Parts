@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Info Overlay -->
+    <string name="io_title">Info Overlay</string>
+    <string name="io_desc">CPU &amp; battery temperature, current and more, locked at the top of the screen</string>
+    <string name="io_summary_on">On</string>
+    <string name="io_summary_off">Off</string>
+    <string name="io_show">Show Info Overlay</string>
+    <string name="io_show_desc">Always on top. Its position is locked and can only be changed here.</string>
+    <string name="io_preview">Preview</string>
+    <string name="io_preview_hint">While this page is open the overlay is shown on screen, so you can see its real position.</string>
+    <string name="io_section_items">Content</string>
+    <string name="io_item_cpu">CPU temperature</string>
+    <string name="io_item_bat">Battery temperature</string>
+    <string name="io_item_ma">Battery current (mA)</string>
+    <string name="io_item_lvl">Battery level</string>
+    <string name="io_item_net">Network speed</string>
+    <string name="io_item_ram">RAM usage</string>
+    <string name="io_item_fps">Screen FPS</string>
+    <string name="io_row_off">Hidden</string>
+    <string name="io_row_1">Row 1</string>
+    <string name="io_row_2">Row 2</string>
+    <string name="io_section_row">Row %1$d</string>
+    <string name="io_size">Text size: %1$d</string>
+    <string name="io_row_color">Text color</string>
+    <string name="io_row_empty">Nothing is shown in this row yet. Pick it under Content.</string>
+    <string name="io_auto_color">Automatic temperature color</string>
+    <string name="io_auto_color_desc">Row color while cool, then yellow, orange and red as it gets hotter</string>
+    <string name="io_section_position">Position (locked)</string>
+    <string name="io_anchor_left">Top left</string>
+    <string name="io_anchor_center">Top center</string>
+    <string name="io_anchor_right">Top right</string>
+    <string name="io_offset_x_edge">Distance from edge: %1$d dp</string>
+    <string name="io_offset_x_center">Shift from center: %1$d dp</string>
+    <string name="io_offset_y">Distance from top: %1$d dp</string>
+    <string name="io_position_reset">Default position</string>
+    <string name="io_position_reset_desc">Top right, next to the status bar icons</string>
+    <string name="io_section_look">Display</string>
+    <string name="io_bg">Dark background: %1$d%%</string>
+    <string name="io_bg_clear">Background: transparent</string>
+    <string name="io_interval">Update interval</string>
+    <string name="io_iv_500">0.5 seconds</string>
+    <string name="io_iv_1000">1 second</string>
+    <string name="io_iv_2000">2 seconds</string>
+    <string name="io_hide_fs">Hide in full screen &amp; games</string>
+    <string name="io_hide_fs_desc">Hidden while an app hides the status bar or a game from the list is open</string>
+    <string name="io_sensor">CPU temperature sensor</string>
+    <string name="io_sensor_hal">Automatic (thermal HAL)</string>
+    <string name="io_sensor_zone">thermal_zone%1$d · %2$s</string>
+    <string name="io_sensor_none">The sensor list can\'t be read on this build; automatic is used.</string>
+    <string name="io_sensor_loading">Reading sensors…</string>
+    <string name="io_reset">Reset all to default</string>
+</resources>

@@ -2,3 +2,8 @@
 # platform_app_36, bukan platform_app. Hanya dipasang di Android 17
 # (lihat INGRES_PARTS_A17 di BoardConfigParts.mk).
 set_prop(platform_app_36, ingres_parts_prop)
+
+# Info Overlay: suhu thermal_zoneN/temp (lihat sepolicy/parts/private/ingres_parts.te).
+allow platform_app_36 sysfs_thermal:dir r_dir_perms;
+allow platform_app_36 sysfs_thermal:file r_file_perms;
+allow platform_app_36 sysfs_thermal:lnk_file r_file_perms;

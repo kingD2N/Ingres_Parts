@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Info Overlay -->
+    <string name="io_title">Info Overlay</string>
+    <string name="io_desc">Suhu CPU &amp; baterai, arus, dan lainnya, terkunci di atas layar</string>
+    <string name="io_summary_on">Aktif</string>
+    <string name="io_summary_off">Mati</string>
+    <string name="io_show">Tampilkan Info Overlay</string>
+    <string name="io_show_desc">Selalu di atas layar. Posisinya terkunci, hanya bisa diubah di sini.</string>
+    <string name="io_preview">Pratinjau</string>
+    <string name="io_preview_hint">Selama halaman ini terbuka, overlay tampil di layar supaya posisi aslinya terlihat.</string>
+    <string name="io_section_items">Isi overlay</string>
+    <string name="io_item_cpu">Suhu CPU</string>
+    <string name="io_item_bat">Suhu baterai</string>
+    <string name="io_item_ma">Arus baterai (mA)</string>
+    <string name="io_item_lvl">Persen baterai</string>
+    <string name="io_item_net">Kecepatan internet</string>
+    <string name="io_item_ram">Pemakaian RAM</string>
+    <string name="io_item_fps">FPS layar</string>
+    <string name="io_row_off">Tidak tampil</string>
+    <string name="io_row_1">Baris 1</string>
+    <string name="io_row_2">Baris 2</string>
+    <string name="io_section_row">Baris %1$d</string>
+    <string name="io_size">Ukuran huruf: %1$d</string>
+    <string name="io_row_color">Warna teks</string>
+    <string name="io_row_empty">Belum ada isi di baris ini. Pilih di Isi overlay.</string>
+    <string name="io_auto_color">Warna suhu otomatis</string>
+    <string name="io_auto_color_desc">Warna baris saat dingin, lalu kuning, oranye, merah makin panas</string>
+    <string name="io_section_position">Posisi (terkunci)</string>
+    <string name="io_anchor_left">Kiri atas</string>
+    <string name="io_anchor_center">Tengah atas</string>
+    <string name="io_anchor_right">Kanan atas</string>
+    <string name="io_offset_x_edge">Jarak dari tepi: %1$d dp</string>
+    <string name="io_offset_x_center">Geser dari tengah: %1$d dp</string>
+    <string name="io_offset_y">Jarak dari atas: %1$d dp</string>
+    <string name="io_position_reset">Posisi bawaan</string>
+    <string name="io_position_reset_desc">Kanan atas, di samping ikon status bar</string>
+    <string name="io_section_look">Tampilan</string>
+    <string name="io_bg">Latar gelap: %1$d%%</string>
+    <string name="io_bg_clear">Latar: transparan</string>
+    <string name="io_interval">Interval pembaruan</string>
+    <string name="io_iv_500">0,5 detik</string>
+    <string name="io_iv_1000">1 detik</string>
+    <string name="io_iv_2000">2 detik</string>
+    <string name="io_hide_fs">Sembunyikan di layar penuh &amp; game</string>
+    <string name="io_hide_fs_desc">Disembunyikan saat aplikasi menyembunyikan status bar atau game dari daftar dibuka</string>
+    <string name="io_sensor">Sensor suhu CPU</string>
+    <string name="io_sensor_hal">Otomatis (thermal HAL)</string>
+    <string name="io_sensor_zone">thermal_zone%1$d · %2$s</string>
+    <string name="io_sensor_none">Daftar sensor tidak terbaca di build ini; dipakai otomatis.</string>
+    <string name="io_sensor_loading">Membaca sensor…</string>
+    <string name="io_reset">Kembalikan semua ke bawaan</string>
+</resources>

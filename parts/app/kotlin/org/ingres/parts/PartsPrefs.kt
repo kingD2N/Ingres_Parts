@@ -15,6 +15,7 @@ import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.Crosshair
+import org.ingres.parts.logic.InfoOverlayStyle
 import org.ingres.parts.logic.OverlayPosition
 import org.ingres.parts.logic.ToolboxPosition
 import org.ingres.parts.logic.TriggerAction
@@ -481,6 +482,15 @@ class PartsPrefs(context: Context) {
             prefs.edit().putString(K_ORIG_BACK_INSET, v).commit()
         }
 
+    /** Info Overlay (pengganti Cool Tool): teks suhu/arus terkunci di atas layar. */
+    var infoOverlay: Boolean
+        get() = prefs.getBoolean(K_INFO_OVERLAY, false)
+        set(v) = prefs.edit().putBoolean(K_INFO_OVERLAY, v).apply()
+
+    var infoOverlayStyle: InfoOverlayStyle.Style
+        get() = InfoOverlayStyle.Style.decodeOrDefault(prefs.getString(K_INFO_OVERLAY_STYLE, null))
+        set(v) = prefs.edit().putString(K_INFO_OVERLAY_STYLE, v.encode()).apply()
+
     /** Setelan pengguna untuk file cadangan (tanpa status internal). */
     fun exportable(): Map<String, Any> {
         val out = LinkedHashMap<String, Any>()
@@ -561,6 +571,8 @@ class PartsPrefs(context: Context) {
                 "game_crosshair" to 'b',
                 "crosshair_style" to 's',
                 "crosshair_styles" to 's',
+                "info_overlay" to 'b',
+                "info_overlay_style" to 's',
                 "game_tuning" to 's',
                 "break_minutes" to 'i',
                 "history" to 'b',
@@ -636,6 +648,8 @@ class PartsPrefs(context: Context) {
         const val K_GAME_CROSSHAIR = "game_crosshair"
         const val K_CROSSHAIR_STYLE = "crosshair_style"
         const val K_CROSSHAIR_STYLES = "crosshair_styles"
+        const val K_INFO_OVERLAY = "info_overlay"
+        const val K_INFO_OVERLAY_STYLE = "info_overlay_style"
         const val K_GAME_TUNING = "game_tuning"
         const val K_BREAK_MINUTES = "break_minutes"
         const val K_DAILY_USAGE = "daily_usage"

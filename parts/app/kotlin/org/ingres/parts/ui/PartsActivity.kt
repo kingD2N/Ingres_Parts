@@ -257,6 +257,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             CalibrationScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_INFO -> {
+            BackHandler { screen = SCREEN_MAIN }
+            InfoOverlayScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -274,6 +278,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenScreenOff = { screen = SCREEN_SCREEN_OFF },
                 onOpenCleaner = { screen = SCREEN_CLEANER },
                 onOpenCalibration = { screen = SCREEN_CALIB },
+                onOpenInfoOverlay = { screen = SCREEN_INFO },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -301,6 +306,7 @@ private const val SCREEN_MATERIAL = "material_color"
 private const val SCREEN_SCREEN_OFF = "screen_off_anim"
 private const val SCREEN_CLEANER = "cleaner"
 private const val SCREEN_CALIB = "calibration"
+private const val SCREEN_INFO = "info_overlay"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
@@ -340,6 +346,7 @@ private fun searchEntries(): List<SearchEntry> {
             SearchEntry(R.string.trigger_outside_title, GROUP_TRIGGERS),
             SearchEntry(R.string.mc_title, d, SCREEN_MATERIAL),
             SearchEntry(R.string.so_title, d, SCREEN_SCREEN_OFF),
+            SearchEntry(R.string.io_title, d, SCREEN_INFO, R.string.io_desc),
             SearchEntry(R.string.color_mode, d),
             SearchEntry(R.string.flat_title, d, desc = R.string.flat_desc),
             SearchEntry(R.string.touch_always_title, d, desc = R.string.touch_always_desc),
@@ -385,6 +392,7 @@ private fun MainScreen(
     onOpenScreenOff: () -> Unit = {},
     onOpenCleaner: () -> Unit = {},
     onOpenCalibration: () -> Unit = {},
+    onOpenInfoOverlay: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -512,6 +520,7 @@ private fun MainScreen(
                                         SCREEN_SCREEN_OFF -> onOpenScreenOff()
                                         SCREEN_CLEANER -> onOpenCleaner()
                                         SCREEN_CALIB -> onOpenCalibration()
+                                        SCREEN_INFO -> onOpenInfoOverlay()
                                         SCREEN_CROSSHAIR -> onOpenCrosshair()
                                         SCREEN_GAMES -> onOpenPicker()
                                         else -> onOpenGroup(e.group)
@@ -829,6 +838,7 @@ private fun MainScreen(
                         onOpenMaterialColor,
                     )
                     ClickRow(stringResource(R.string.so_title), screenOffSummary(controller), onOpenScreenOff)
+                    ClickRow(stringResource(R.string.io_title), infoOverlaySummary(context, controller), onOpenInfoOverlay)
                     ColorModeRow()
                     SwitchRow(stringResource(R.string.flat_title), stringResource(R.string.flat_desc), flat) {
                         flat = it; prefs.flatMode = it; applied()

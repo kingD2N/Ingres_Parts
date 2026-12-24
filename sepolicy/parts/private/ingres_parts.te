@@ -9,3 +9,9 @@ set_prop(platform_app, ingres_parts_prop)
 allow init sysfs_thermal:file w_file_perms;
 
 # Node vendor (baterai, sentuh, layar): aturannya di sepolicy/parts/vendor*.
+
+# Info Overlay: suhu CPU dari /sys/devices/virtual/thermal/thermal_zoneN/temp (hanya baca).
+# Tidak terbaca = overlay memakai suhu CPU dari thermal HAL.
+allow platform_app sysfs_thermal:dir r_dir_perms;
+allow platform_app sysfs_thermal:file r_file_perms;
+allow platform_app sysfs_thermal:lnk_file r_file_perms;

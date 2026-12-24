@@ -22,6 +22,7 @@ import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.CoolCharge
 import org.ingres.parts.logic.Crosshair
+import org.ingres.parts.logic.InfoOverlayStyle
 import org.ingres.parts.logic.BreakReminder
 import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.GameTuning
@@ -44,6 +45,10 @@ class PartsController(private val ctx: Context) {
     private val crosshair = CrosshairOverlay(ctx) { x, y -> onCrosshairMoved(x, y) }
     /** Info baterai untuk halaman Ingres Parts (dibaca di luar thread utama). */
     val battery = BatteryReader(ctx, prefs)
+    /** Info Overlay (suhu/arus terkunci di atas layar), pengganti Cool Tool. */
+    val infoOverlay = InfoOverlay(ctx, battery, { overlay.cpuTemp() }, { batteryTemp }, { batteryLevel })
+    /** Gaya Info Overlay yang sedang dipratinjau dari halamannya (null = tidak). */
+    private var infoPreview: InfoOverlayStyle.Style? = null
     /** Riwayat baterai (dibaca halaman Riwayat dan laporan bug). */
     val history = BatteryHistory(ctx, prefs, battery)
     val overrides = GameOverrides(ctx, prefs)
@@ -158,6 +163,7 @@ class PartsController(private val ctx: Context) {
         applyCacheSchedule()
         NetCombo.applySaved(ctx, prefs)
         idle.onStart(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
+        infoOverlay.onScreen(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
         JamesDspNotification.hideOnce(ctx, prefs)
     }
 
@@ -323,11 +329,13 @@ class PartsController(private val ctx: Context) {
         setGame(null)
         NetCombo.onScreen(ctx, prefs, false)
         idle.onScreenOff()
+        infoOverlay.onScreen(false)
     }
 
     fun onScreenOn() {
         NetCombo.onScreen(ctx, prefs, true)
         idle.onScreenOn()
+        infoOverlay.onScreen(true)
         JamesDspNotification.hideOnce(ctx, prefs)
         history.onScreen(true)
         usage.sample()
@@ -494,6 +502,7 @@ class PartsController(private val ctx: Context) {
         applyTouch()
         applyOverlay()
         applyCrosshair()
+        applyInfoOverlay()
         applyFlat()
         applyGameKeys()
         applyGameExtras()
@@ -794,6 +803,18 @@ class PartsController(private val ctx: Context) {
             GameKeysControl.forceStop(ctx)
             write(SysNodes.PROP_GAMEKEYS, v)
         }
+    }
+
+    private fun applyInfoOverlay() {
+        val s = infoPreview ?: if (prefs.infoOverlay) prefs.infoOverlayStyle else null
+        if (s != null) infoOverlay.show(s) else infoOverlay.hide()
+        infoOverlay.setGameActive(gameActive)
+    }
+
+    /** Pratinjau dari halaman Info Overlay: tampil dengan gaya ini walau sakelarnya mati (null = selesai). */
+    fun previewInfoOverlay(style: InfoOverlayStyle.Style?) {
+        infoPreview = style
+        applyInfoOverlay()
     }
 
     /** Uji overlay dari UI tanpa harus membuka game. */

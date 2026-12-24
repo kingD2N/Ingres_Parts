@@ -7,8 +7,12 @@
     <!-- Palet kustom (Monet) -->
     <string name="mp_title">Palet kustom (Monet)</string>
     <string name="mp_desc">Hijau hitam dan warna lain, latar hitam pekat, tiap warna bisa diubah</string>
-    <string name="mp_on">Pakai palet kustom</string>
-    <string name="mp_on_desc">Mewarnai seluruh sistem: status bar, Setelan, notifikasi, dan aplikasi Material You. Tidak perlu aplikasi ColorBlendr.</string>
+    <string name="mp_use">Monet yang dipakai</string>
+    <string name="mp_use_rom">Bawaan ROM</string>
+    <string name="mp_use_rom_desc">Warna diatur ROM sepenuhnya, termasuk menu Monet bawaan ROM</string>
+    <string name="mp_use_parts">Ingres Parts</string>
+    <string name="mp_use_parts_desc">Palet kustom untuk seluruh sistem: status bar, Setelan, notifikasi, dan aplikasi Material You</string>
+    <string name="mp_covers">Palet neon Ingres Parts sedang dipakai, jadi pilihan di bawah baru terlihat setelah kembali ke Bawaan ROM.</string>
     <string name="mp_conflict">ColorBlendr masih terpasang. Matikan temanya atau copot dulu, supaya keduanya tidak saling menimpa warna.</string>
     <string name="mp_palette">Palet</string>
     <string name="mp_palette_hint">Ketuk kotak untuk mengubah satu warna. Kotak bertitik sudah kamu ubah.</string>
@@ -32,6 +36,4 @@
     <string name="mp_edit_brightness">Terang</string>
     <string name="mp_edit_apply">Terapkan</string>
     <string name="mp_edit_reset">Kembalikan</string>
-    <string name="mp_summary_on">Menyala</string>
-    <string name="mp_summary_off">Mati</string>
 </resources>

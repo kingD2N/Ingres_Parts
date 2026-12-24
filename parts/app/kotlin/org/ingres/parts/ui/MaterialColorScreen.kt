@@ -40,6 +40,7 @@ import org.ingres.parts.MaterialColor
 import org.ingres.parts.MonetColors
 import org.ingres.parts.PartsController
 import org.ingres.parts.R
+import org.ingres.parts.logic.MonetPalette
 
 /**
  * Warna Material You: sumber warna sistem (wallpaper atau warna pilihan), gaya palet, dan apakah
@@ -51,6 +52,8 @@ internal fun MaterialColorScreen(controller: PartsController, onOpenPalette: () 
     val context = LocalContext.current
     val prefs = controller.prefs
     val start = remember { MaterialColor.read(context) }
+    // Monet yang dipakai: true = palet Ingres Parts, false = bawaan ROM.
+    var ownPalette by remember { mutableStateOf(prefs.monetEnabled) }
     var color by remember { mutableStateOf(start.color) }
     var style by remember { mutableStateOf(start.style) }
     val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(start.color ?: MaterialColor.PRESETS[0], it) } }
@@ -73,13 +76,22 @@ internal fun MaterialColorScreen(controller: PartsController, onOpenPalette: () 
             item { SystemPalettePreview() }
             if (MonetColors.isSupported(context)) {
                 item {
-                    Section(stringResource(R.string.mp_palette)) {
-                        ClickRow(stringResource(R.string.mp_title), monetSummary(context, controller), onOpenPalette)
+                    Section(stringResource(R.string.mp_use)) {
+                        MonetSourceRows(controller, ownPalette) { ownPalette = it }
+                        ClickRow(stringResource(R.string.mp_title), stringResource(R.string.mp_desc), onOpenPalette)
                     }
                 }
             }
             item {
                 Section(stringResource(R.string.mc_source)) {
+                    if (ownPalette && prefs.monetConfig.source == MonetPalette.SOURCE_NEON) {
+                        Text(
+                            stringResource(R.string.mp_covers),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.segmentStart().padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
                     RadioRow(stringResource(R.string.mc_wallpaper), stringResource(R.string.mc_wallpaper_desc), color == null) {
                         color = null
                         MaterialColor.applyWallpaper(context, style)

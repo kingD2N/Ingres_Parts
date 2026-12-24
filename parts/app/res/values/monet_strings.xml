@@ -7,8 +7,12 @@
     <!-- Palet kustom (Monet) -->
     <string name="mp_title">Custom palette (Monet)</string>
     <string name="mp_desc">Green on black and other colors, pitch black background, every color editable</string>
-    <string name="mp_on">Use custom palette</string>
-    <string name="mp_on_desc">Colors the whole system: status bar, Settings, notifications, and Material You apps. No ColorBlendr app needed.</string>
+    <string name="mp_use">Monet in use</string>
+    <string name="mp_use_rom">ROM default</string>
+    <string name="mp_use_rom_desc">Colors are fully controlled by the ROM, including its own Monet menu</string>
+    <string name="mp_use_parts">Ingres Parts</string>
+    <string name="mp_use_parts_desc">Custom palette for the whole system: status bar, Settings, notifications, and Material You apps</string>
+    <string name="mp_covers">The Ingres Parts neon palette is in use, so the options below only show after switching back to ROM default.</string>
     <string name="mp_conflict">ColorBlendr is still installed. Turn its theme off or uninstall it first, so the two do not overwrite each other.</string>
     <string name="mp_palette">Palette</string>
     <string name="mp_palette_hint">Tap a box to change one color. Boxes with a dot are ones you changed.</string>
@@ -32,6 +36,4 @@
     <string name="mp_edit_brightness">Brightness</string>
     <string name="mp_edit_apply">Apply</string>
     <string name="mp_edit_reset">Restore</string>
-    <string name="mp_summary_on">On</string>
-    <string name="mp_summary_off">Off</string>
 </resources>

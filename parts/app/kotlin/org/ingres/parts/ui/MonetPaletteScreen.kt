@@ -5,7 +5,6 @@
 
 package org.ingres.parts.ui
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,15 +47,37 @@ import org.ingres.parts.PartsController
 import org.ingres.parts.R
 import org.ingres.parts.logic.MonetPalette
 
-/** Keterangan baris Palet kustom di halaman Warna Material. */
-internal fun monetSummary(ctx: Context, controller: PartsController): String =
-    ctx.getString(if (controller.prefs.monetEnabled) R.string.mp_summary_on else R.string.mp_summary_off) + " · " +
-        ctx.getString(R.string.mp_desc)
+/**
+ * Pilihan sumber Monet: bawaan ROM (overlay Ingres Parts dilepas, warna diatur ROM sepenuhnya)
+ * atau palet Ingres Parts. Dipakai di halaman Warna Material dan Palet kustom.
+ */
+@Composable
+internal fun MonetSourceRows(controller: PartsController, own: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val conflict = remember { MonetColors.colorBlendrInstalled(context) }
+
+    fun choose(v: Boolean) {
+        if (v == own) return
+        onChange(v)
+        MonetColors.set(context, controller.prefs, v, controller.prefs.monetConfig)
+    }
+    RadioRow(stringResource(R.string.mp_use_rom), stringResource(R.string.mp_use_rom_desc), !own) { choose(false) }
+    RadioRow(stringResource(R.string.mp_use_parts), stringResource(R.string.mp_use_parts_desc), own) { choose(true) }
+    if (conflict) {
+        Text(
+            stringResource(R.string.mp_conflict),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.segmentStart().padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
 
 /**
  * Halaman Palet kustom: templat neon atau warna Material, kepekatan, hitam pekat, dan 65 warna
- * yang bisa diubah satu per satu. Selama palet menyala, tiap perubahan langsung dipasang ke
- * sistem (halaman lalu dibuat ulang dengan warna baru); selama mati hanya disimpan.
+ * yang bisa diubah satu per satu. Selama palet Ingres Parts dipakai, tiap perubahan langsung
+ * dipasang ke sistem (halaman lalu dibuat ulang dengan warna baru); selama Monet bawaan ROM
+ * dipakai perubahan hanya disimpan.
  */
 @Composable
 internal fun MonetPaletteScreen(controller: PartsController, onBack: () -> Unit) {
@@ -65,7 +86,6 @@ internal fun MonetPaletteScreen(controller: PartsController, onBack: () -> Unit)
     var config by remember { mutableStateOf(prefs.monetConfig) }
     var enabled by remember { mutableStateOf(prefs.monetEnabled) }
     var editing by remember { mutableStateOf<Int?>(null) }
-    val conflict = remember { MonetColors.colorBlendrInstalled(context) }
     val palette = remember(config) { MonetColors.dark(context, prefs, config) }
 
     fun save(c: MonetPalette.Config) {
@@ -80,20 +100,7 @@ internal fun MonetPaletteScreen(controller: PartsController, onBack: () -> Unit)
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                Section(stringResource(R.string.mp_title)) {
-                    SwitchRow(stringResource(R.string.mp_on), stringResource(R.string.mp_on_desc), enabled) {
-                        enabled = it
-                        MonetColors.set(context, prefs, it, config)
-                    }
-                    if (conflict) {
-                        Text(
-                            stringResource(R.string.mp_conflict),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.segmentStart().padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
-                    }
-                }
+                Section(stringResource(R.string.mp_use)) { MonetSourceRows(controller, enabled) { enabled = it } }
             }
             item {
                 Section(stringResource(R.string.mp_source)) {

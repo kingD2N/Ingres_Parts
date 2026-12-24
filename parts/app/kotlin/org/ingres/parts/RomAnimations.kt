@@ -48,9 +48,10 @@ object RomAnimations {
         mapOf(KEY_CHARGE to "1", KEY_CHARGE_VIEW to "0", KEY_RR_CHARGE to "", KEY_SCREEN_OFF to "0", KEY_RR_SHUFFLE to "0")
 
     /**
-     * ROM punya animasi charger sendiri (Lunaris, EvoX, RROS, AxionOS, Infinity X, crDroid,
+     * ROM punya animasi charger sendiri (EvoX, RROS, AxionOS, Infinity X, crDroid,
      * AlphaDroid: diset device tree lewat sys.ingres.parts.rom_charge_anim=1). Animasi charger
      * Ingres Parts disembunyikan dan sumbernya selalu "Bawaan ROM", supaya tidak tumpang tindih.
+     * Lunaris tidak termasuk: animasi bawaannya mati sejak awal dan hanya tampil di layar kunci.
      */
     val romHasChargeAnim: Boolean by lazy {
         SystemProperties.get(PROP_ROM_CHARGE_ANIM, "0") == "1" || engine == Engine.RROS

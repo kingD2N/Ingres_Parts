@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="bubble_title">Gelembung</string>
+    <string name="bubble_summary">Sampai %1$d gelembung · Garis tepi mati</string>
+    <string name="bubble_summary_edge">Sampai %1$d gelembung · Garis tepi menyala</string>
+    <string name="bubble_section_count">Jumlah gelembung</string>
+    <string name="bubble_count">Sampai %1$d gelembung</string>
+    <string name="bubble_count_default">Sampai %1$d gelembung (bawaan ROM)</string>
+    <string name="bubble_count_desc">Kalau barisnya lebih lebar dari layar, geser gelembung ke samping untuk melihat yang lain</string>
+    <string name="bubble_count_ram">Aplikasi di gelembung yang lama tidak dibuka bisa ditutup Android untuk menghemat RAM. Gelembungnya tetap ada, dan aplikasinya dimuat ulang saat dibuka.</string>
+    <string name="bubble_section_edge">Garis tepi</string>
+    <string name="bubble_edge">Tampilkan garis tepi</string>
+    <string name="bubble_edge_desc">Geser dari tepi layar langsung ke gelembung</string>
+    <string name="bubble_howto">Geser ke dalam: buka atau tutup gelembung.\nGeser lalu tahan: pilih aplikasi untuk dibuka sebagai gelembung.\nTekan lama lalu geser naik atau turun: pindahkan garis.</string>
+    <string name="bubble_howto_no_apps">Geser ke dalam: buka atau tutup gelembung.\nTekan lama lalu geser naik atau turun: pindahkan garis.\nROM ini belum bisa membuka aplikasi sebagai gelembung.</string>
+    <string name="bubble_open_panel">Buka panel aplikasi</string>
+    <string name="bubble_open_panel_desc">Sama dengan geser lalu tahan</string>
+    <string name="bubble_hide_game">Sembunyikan saat main game</string>
+    <string name="bubble_hide_game_desc">Untuk game di daftar Mode game</string>
+    <string name="bubble_section_place">Posisi</string>
+    <string name="bubble_side_right">Tepi kanan</string>
+    <string name="bubble_side_left">Tepi kiri</string>
+    <string name="bubble_pos">Tinggi di layar: %1$d%%</string>
+    <string name="bubble_length">Panjang: %1$d dp</string>
+    <string name="bubble_section_look">Tampilan</string>
+    <string name="bubble_color">Warna</string>
+    <string name="bubble_width">Tebal: %1$d dp</string>
+    <string name="bubble_alpha">Kepekatan: %1$d%%</string>
+    <string name="bubble_glow">Cahaya</string>
+    <string name="bubble_glow_desc">Cahaya lembut di sekitar garis</string>
+    <string name="bubble_panel_title">Buka sebagai gelembung</string>
+    <string name="bubble_panel_hint">Ketuk aplikasinya. Yang terakhir dipakai ada di depan.</string>
+    <string name="bubble_failed">Gelembung tidak bisa dibuka</string>
+</resources>

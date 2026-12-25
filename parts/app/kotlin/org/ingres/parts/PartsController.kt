@@ -24,6 +24,7 @@ import org.ingres.parts.logic.CoolCharge
 import org.ingres.parts.logic.Crosshair
 import org.ingres.parts.logic.InfoOverlayStyle
 import org.ingres.parts.logic.BreakReminder
+import org.ingres.parts.logic.BubbleEdgeStyle
 import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.GameTuning
 import org.ingres.parts.logic.ThermalProfile
@@ -49,6 +50,9 @@ class PartsController(private val ctx: Context) {
     val infoOverlay = InfoOverlay(ctx, battery, { overlay.cpuTemp() }, { batteryTemp }, { batteryLevel })
     /** Gaya Info Overlay yang sedang dipratinjau dari halamannya (null = tidak). */
     private var infoPreview: InfoOverlayStyle.Style? = null
+    /** Garis tepi untuk gelembung, dan gayanya yang sedang dipratinjau (null = tidak). */
+    private val bubbleEdge = BubbleEdge(ctx, prefs)
+    private var bubblePreview: BubbleEdgeStyle.Style? = null
     /** Riwayat baterai (dibaca halaman Riwayat dan laporan bug). */
     val history = BatteryHistory(ctx, prefs, battery)
     val overrides = GameOverrides(ctx, prefs)
@@ -165,6 +169,7 @@ class PartsController(private val ctx: Context) {
         applyCacheSchedule()
         NetCombo.applySaved(ctx, prefs)
         StatusBarTwoRows.applySaved(ctx, prefs)
+        BubbleLink.applyCount(ctx, prefs)
         MonetColors.start(ctx, prefs)
         idle.onStart(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
         infoOverlay.onScreen(ctx.getSystemService(PowerManager::class.java)?.isInteractive ?: true)
@@ -511,6 +516,7 @@ class PartsController(private val ctx: Context) {
         applyOverlay()
         applyCrosshair()
         applyInfoOverlay()
+        applyBubbleEdge()
         applyFlat()
         applyGameKeys()
         applyGameExtras()
@@ -818,6 +824,19 @@ class PartsController(private val ctx: Context) {
         if (s != null) infoOverlay.show(s) else infoOverlay.hide()
         infoOverlay.setGameActive(gameActive)
     }
+
+    private fun applyBubbleEdge() {
+        val s = bubblePreview ?: prefs.bubbleEdge
+        if (s.on && !(s.hideInGame && gameActive) && BubbleLink.isSupported(ctx)) bubbleEdge.show(s) else bubbleEdge.hide()
+    }
+
+    /** Halaman Gelembung: slider sedang digeser (null = selesai, pakai yang tersimpan). */
+    fun previewBubbleEdge(style: BubbleEdgeStyle.Style?) {
+        bubblePreview = style
+        applyBubbleEdge()
+    }
+
+    fun openBubblePanel() = bubbleEdge.openPanel()
 
     /** Pratinjau dari halaman Info Overlay: tampil dengan gaya ini walau sakelarnya mati (null = selesai). */
     fun previewInfoOverlay(style: InfoOverlayStyle.Style?) {

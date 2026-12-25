@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.ingres.parts.BubbleLink
 import org.ingres.parts.Notifier
 import org.ingres.parts.BatteryReader
 import org.ingres.parts.EntryPoints
@@ -295,6 +296,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             PerAppDpiScreen(onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_BUBBLE -> {
+            BackHandler { screen = SCREEN_MAIN }
+            BubbleScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         SCREEN_FREEZE -> FreezeScreen(controller, onBack = { screen = SCREEN_MAIN })
         SCREEN_ABOUT -> {
             BackHandler { screen = SCREEN_MAIN }
@@ -328,6 +333,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenAppearance = { screen = SCREEN_LOOK },
                 onOpenFreeze = { screen = SCREEN_FREEZE },
                 onOpenAbout = { screen = SCREEN_ABOUT },
+                onOpenBubble = { screen = SCREEN_BUBBLE },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -362,6 +368,7 @@ private const val SCREEN_PER_APP_DPI = "per_app_dpi"
 private const val SCREEN_LOOK = "appearance"
 private const val SCREEN_FREEZE = "freeze"
 private const val SCREEN_ABOUT = "about"
+private const val SCREEN_BUBBLE = "bubble"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
@@ -420,6 +427,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
     if (!RomAnimations.romHasChargeAnim) list += SearchEntry(R.string.charge_anim_title, b, SCREEN_CHARGE_ANIM)
     if (MonetColors.isSupported(ctx)) list += SearchEntry(R.string.mp_title, d, SCREEN_PALETTE, R.string.mp_desc)
     if (PerAppDpiStore.isSupported(ctx)) list += SearchEntry(R.string.dpi_title, d, SCREEN_PER_APP_DPI, R.string.dpi_desc)
+    if (BubbleLink.isSupported(ctx)) list += SearchEntry(R.string.bubble_title, d, SCREEN_BUBBLE, R.string.bubble_edge_desc)
     if (StatusBarTwoRows.isSupported(ctx)) list += SearchEntry(R.string.sb_title, d, SCREEN_STATUS_BAR, R.string.sb_desc)
     return list
 }
@@ -460,6 +468,7 @@ private fun MainScreen(
     onOpenAppearance: () -> Unit = {},
     onOpenFreeze: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onOpenBubble: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -594,6 +603,7 @@ private fun MainScreen(
                                         SCREEN_LOOK -> onOpenAppearance()
                                         SCREEN_FREEZE -> onOpenFreeze()
                                         SCREEN_ABOUT -> onOpenAbout()
+                                        SCREEN_BUBBLE -> onOpenBubble()
                                         SCREEN_CROSSHAIR -> onOpenCrosshair()
                                         SCREEN_GAMES -> onOpenPicker()
                                         else -> onOpenGroup(e.group)
@@ -922,6 +932,9 @@ private fun MainScreen(
                     )
                     ClickRow(stringResource(R.string.so_title), screenOffSummary(controller), onOpenScreenOff)
                     ClickRow(stringResource(R.string.io_title), infoOverlaySummary(context, controller), onOpenInfoOverlay)
+                    if (remember { BubbleLink.isSupported(context) }) {
+                        ClickRow(stringResource(R.string.bubble_title), bubbleSummary(context, controller), onOpenBubble)
+                    }
                     if (remember { PerAppDpiStore.isSupported(context) }) {
                         ClickRow(stringResource(R.string.dpi_title), stringResource(R.string.dpi_desc), onOpenPerAppDpi)
                     }

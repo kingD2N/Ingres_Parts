@@ -28,6 +28,7 @@ import org.ingres.parts.logic.GameList
 import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.GameTuning
 import org.ingres.parts.logic.BreakReminder
+import org.ingres.parts.logic.BubbleEdgeStyle
 import org.ingres.parts.logic.GestureLock
 import org.ingres.parts.logic.GlassStyle
 import org.ingres.parts.logic.PhotoCrop
@@ -553,6 +554,15 @@ class PartsPrefs(context: Context) {
         get() = StatusBarRows.Style.decode(prefs.getString(K_STATUS_BAR_ROWS, null))
         set(v) = prefs.edit().putString(K_STATUS_BAR_ROWS, v.encode()).apply()
 
+    /** Jumlah gelembung dan garis tepi pembukanya (hanya di ROM dengan tambalan gelembung). */
+    var bubbleCount: Int
+        get() = BubbleEdgeStyle.normalizeCount(prefs.getInt(K_BUBBLE_COUNT, BubbleEdgeStyle.COUNT_MIN))
+        set(v) = prefs.edit().putInt(K_BUBBLE_COUNT, BubbleEdgeStyle.normalizeCount(v)).apply()
+
+    var bubbleEdge: BubbleEdgeStyle.Style
+        get() = BubbleEdgeStyle.Style.decode(prefs.getString(K_BUBBLE_EDGE, null))
+        set(v) = prefs.edit().putString(K_BUBBLE_EDGE, v.encode()).apply()
+
     /** Palet kustom (Monet): dipakai atau tidak, dan isinya. */
     var monetEnabled: Boolean
         get() = prefs.getBoolean(K_MONET, false)
@@ -666,6 +676,8 @@ class PartsPrefs(context: Context) {
                 "info_overlay" to 'b',
                 "info_overlay_style" to 's',
                 "status_bar_rows" to 's',
+                "bubble_count" to 'i',
+                "bubble_edge" to 's',
                 "monet" to 'b',
                 "monet_config" to 's',
                 "game_tuning" to 's',
@@ -757,6 +769,8 @@ class PartsPrefs(context: Context) {
         const val K_INFO_OVERLAY = "info_overlay"
         const val K_INFO_OVERLAY_STYLE = "info_overlay_style"
         const val K_STATUS_BAR_ROWS = "status_bar_rows"
+        const val K_BUBBLE_COUNT = "bubble_count"
+        const val K_BUBBLE_EDGE = "bubble_edge"
         const val K_MONET = "monet"
         const val K_MONET_CONFIG = "monet_config"
         const val K_MONET_APPLIED = "monet_applied"

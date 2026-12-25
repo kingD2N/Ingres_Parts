@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="bubble_title">Bubbles</string>
+    <string name="bubble_summary">Up to %1$d bubbles · Edge bar off</string>
+    <string name="bubble_summary_edge">Up to %1$d bubbles · Edge bar on</string>
+    <string name="bubble_section_count">Number of bubbles</string>
+    <string name="bubble_count">Up to %1$d bubbles</string>
+    <string name="bubble_count_default">Up to %1$d bubbles (ROM default)</string>
+    <string name="bubble_count_desc">When the row is wider than the screen, swipe the bubbles sideways to scroll</string>
+    <string name="bubble_count_ram">Android may close apps in bubbles you haven\'t used for a while to free RAM. Their bubbles stay, and the app loads again when opened.</string>
+    <string name="bubble_section_edge">Edge bar</string>
+    <string name="bubble_edge">Show edge bar</string>
+    <string name="bubble_edge_desc">Swipe from the edge of the screen straight to your bubbles</string>
+    <string name="bubble_howto">Swipe inward: open or close bubbles.\nSwipe and hold: choose an app to open as a bubble.\nLong press, then drag up or down: move the bar.</string>
+    <string name="bubble_howto_no_apps">Swipe inward: open or close bubbles.\nLong press, then drag up or down: move the bar.\nThis ROM can\'t open apps as bubbles.</string>
+    <string name="bubble_open_panel">Open the app panel</string>
+    <string name="bubble_open_panel_desc">Same as swipe and hold</string>
+    <string name="bubble_hide_game">Hide during games</string>
+    <string name="bubble_hide_game_desc">For games in the Game mode list</string>
+    <string name="bubble_section_place">Position</string>
+    <string name="bubble_side_right">Right edge</string>
+    <string name="bubble_side_left">Left edge</string>
+    <string name="bubble_pos">Height on screen: %1$d%%</string>
+    <string name="bubble_length">Length: %1$d dp</string>
+    <string name="bubble_section_look">Look</string>
+    <string name="bubble_color">Color</string>
+    <string name="bubble_width">Thickness: %1$d dp</string>
+    <string name="bubble_alpha">Opacity: %1$d%%</string>
+    <string name="bubble_glow">Glow</string>
+    <string name="bubble_glow_desc">Soft light around the bar</string>
+    <string name="bubble_panel_title">Open as bubble</string>
+    <string name="bubble_panel_hint">Tap an app. Recently used apps come first.</string>
+    <string name="bubble_failed">Couldn\'t open bubbles</string>
+</resources>

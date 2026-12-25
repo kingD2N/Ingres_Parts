@@ -58,6 +58,7 @@ public class HostTests {
         photoBlur();
         photoCrop();
         freezeList();
+        bubbleEdge();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -1229,5 +1230,21 @@ public class HostTests {
         check(!FreezeList.shouldFreeze(true, false, false, false) && !FreezeList.shouldFreeze(true, true, false, false), "beku: yang dikunci dilewati");
         check(FreezeList.shouldFreeze(false, false, true, true), "beku: tombol Bekukan semua tidak melewati apa pun selain kunci");
         check(FreezeList.shouldFreeze(false, true, false, false) && !FreezeList.shouldFreeze(false, true, true, false) && !FreezeList.shouldFreeze(false, true, false, true), "beku: otomatis melewati yang dipakai dan bernotifikasi");
+    }
+
+    private static void bubbleEdge() {
+        BubbleEdgeStyle.Style d = BubbleEdgeStyle.Style.DEFAULT;
+        check(BubbleEdgeStyle.Style.decode(d.encode()).equals(d) && BubbleEdgeStyle.Style.decode(null) == d && !d.on, "gelembung: bawaan mati, simpan dan baca");
+        BubbleEdgeStyle.Style g = d.withOn(true).withSide("start").withPos(5000).withLength(999).withWidth(0).withColor(0xFF00E5FF).withAlpha(0).withGlow(false).withHideInGame(false);
+        check(g.encode().equals("on=1;side=start;pos=1000;len=200;w=2;rgb=00E5FF;a=10;glow=0;game=0") && BubbleEdgeStyle.Style.decode(g.encode()).equals(g), "gelembung: nilai dibatasi");
+        check(BubbleEdgeStyle.Style.decode("on=1;pos=x;baru=9;rgb=zz").equals(d.withOn(true)), "gelembung: isi rusak memakai bawaan");
+        check(BubbleEdgeStyle.normalizeCount(0) == 5 && BubbleEdgeStyle.normalizeCount(12) == 10 && BubbleEdgeStyle.normalizeCount(13) == 15 && BubbleEdgeStyle.normalizeCount(99) == 50, "gelembung: jumlah 5-50");
+        check(BubbleEdgeStyle.countValue(5) == null && "10".equals(BubbleEdgeStyle.countValue(10)) && "50".equals(BubbleEdgeStyle.countValue(50)), "gelembung: 5 = bawaan ROM");
+        check(BubbleEdgeStyle.isReady("123;app", "123") && BubbleEdgeStyle.isReady("123;", "123") && !BubbleEdgeStyle.isReady("1234;app", "123")
+                && !BubbleEdgeStyle.isReady(null, "123") && !BubbleEdgeStyle.isReady(";app", ""), "gelembung: penanda ROM");
+        check(BubbleEdgeStyle.canOpenApps("123;app") && !BubbleEdgeStyle.canOpenApps("123;") && !BubbleEdgeStyle.canOpenApps(null), "gelembung: aplikasi boleh jadi gelembung");
+        check(BubbleEdgeStyle.isSwipe(80, 20, 77, false) && !BubbleEdgeStyle.isSwipe(70, 0, 77, false) && !BubbleEdgeStyle.isSwipe(80, 200, 77, false)
+                && !BubbleEdgeStyle.isSwipe(-80, 0, 77, false), "gelembung: geser ke dalam");
+        check(BubbleEdgeStyle.isSwipe(50, 300, 77, true) && !BubbleEdgeStyle.isSwipe(40, 0, 77, true), "gelembung: batal bila jari kembali");
     }
 }

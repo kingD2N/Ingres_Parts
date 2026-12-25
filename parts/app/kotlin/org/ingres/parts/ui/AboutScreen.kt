@@ -103,8 +103,8 @@ internal fun AboutScreen(onBack: () -> Unit) {
                 Section(stringResource(R.string.about_news)) {
                     val news =
                         listOf(
-                            R.string.about_news_1, R.string.about_news_2, R.string.about_news_3,
-                            R.string.about_news_4, R.string.about_news_5,
+                            R.string.about_news_6, R.string.about_news_1, R.string.about_news_2,
+                            R.string.about_news_3, R.string.about_news_4, R.string.about_news_5,
                         )
                     Column(
                         Modifier.segmentStart().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),

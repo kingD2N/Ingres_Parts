@@ -175,7 +175,8 @@ private fun loadApps(pm: PackageManager, extra: Collection<String>, iconPx: Int)
     for (ri in infos) {
         val ai = ri.activityInfo ?: continue
         val pkg = ai.packageName ?: continue
-        if (out.containsKey(pkg)) continue
+        // Ingres Parts punya ikon bila pintasan layar utama dipakai (HomeShortcuts).
+        if (out.containsKey(pkg) || pkg == "org.ingres.parts") continue
         try {
             out[pkg] = AppEntry(pkg, ai.applicationInfo.loadLabel(pm).toString(), icon(ri.loadIcon(pm), iconPx))
         } catch (e: Exception) {

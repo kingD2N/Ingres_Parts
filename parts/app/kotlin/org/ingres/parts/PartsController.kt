@@ -195,6 +195,7 @@ class PartsController(private val ctx: Context) {
         if (prefs.flatMode) pushFlat("1")
         // SystemUI memasang ulang warna wallpaper saat boot; pastikan palet kustom di atasnya.
         MonetColors.applySaved(ctx, prefs)
+        Thread({ HomeShortcuts.repair(ctx) }, "ingres-pintasan").start()
     }
 
     /** Charger dicolok (ACTION_POWER_CONNECTED). Tidak diputar selama game (menutupi layar). */

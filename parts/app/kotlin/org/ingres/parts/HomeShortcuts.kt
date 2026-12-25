@@ -6,8 +6,10 @@
 package org.ingres.parts
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.Bitmap
@@ -23,40 +25,100 @@ import android.widget.Toast
  * Pintasan layar utama untuk Bekukan aplikasi. Ikon aplikasi beku hilang dari launcher, jadi
  * pintasannya milik Ingres Parts: diketuk = aplikasi diaktifkan lalu dibuka ([FreezeShortcutActivity]).
  * Launcher menampilkan konfirmasinya sendiri sebelum memasang.
+ *
+ * Android mencatat pemilik pintasan dari ikon peluncur aplikasinya. Ingres Parts biasanya tidak punya
+ * ikon, jadi pemiliknya kosong dan sebagian launcher (mis. Smart Launcher) menampilkan pintasan rusak
+ * yang membuka Play Store. Karena itu ikonnya ([prepare]) dinyalakan sebelum pintasan pertama dibuat.
  */
 object HomeShortcuts {
     const val EXTRA_PKG = "pkg"
     const val ACTION_OPEN = "org.ingres.parts.action.OPEN_FROZEN"
     const val ACTION_FREEZE_ALL = "org.ingres.parts.action.FREEZE_ALL"
 
-    /** Pintasan satu aplikasi. @return false bila launcher tidak mendukung */
-    fun addApp(ctx: Context, pkg: String, label: String): Boolean {
-        val icon =
-            try {
-                ctx.packageManager.getApplicationIcon(AppFreezer.info(ctx.packageManager, pkg) ?: return false)
-            } catch (e: Exception) {
-                return false
-            }
-        val i = Intent(ACTION_OPEN).setClass(ctx, FreezeShortcutActivity::class.java).putExtra(EXTRA_PKG, pkg)
-        return request(ctx, "app:$pkg", label, toIcon(ctx, icon), i)
+    /** Launcher perlu waktu sebentar untuk mengenali ikon yang baru dinyalakan. */
+    const val ICON_SETTLE_MS = 2500L
+    private const val TAG = "IngresParts"
+    private const val ID_FREEZE_ALL = "freeze_all"
+    private const val ID_APP = "app:"
+
+    /** Ikon Ingres Parts di daftar aplikasi (activity-alias di manifest). */
+    private fun homeIcon(ctx: Context) = ComponentName(ctx.packageName, "org.ingres.parts.HomeIcon")
+
+    /**
+     * Nyalakan ikon Ingres Parts bila belum.
+     * @return true bila baru saja dinyalakan: tunggu [ICON_SETTLE_MS] sebelum meminta pintasan
+     */
+    fun prepare(ctx: Context): Boolean {
+        val pm = ctx.packageManager
+        val icon = homeIcon(ctx)
+        if (pm.getComponentEnabledSetting(icon) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return false
+        pm.setComponentEnabledSetting(icon, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+        return true
     }
 
-    fun addFreezeAll(ctx: Context): Boolean =
-        request(
-            ctx, "freeze_all", ctx.getString(R.string.freeze_all), Icon.createWithResource(ctx, R.mipmap.ic_shortcut_freeze),
+    /**
+     * Perbaiki pintasan yang dibuat sebelum Ingres Parts punya ikon (pemiliknya kosong). Tanpa pintasan
+     * tidak ada yang berubah. Lambat (ikon): panggil di luar thread utama, setelah HP dibuka kuncinya.
+     */
+    fun repair(ctx: Context) {
+        try {
+            val sm = ctx.getSystemService(ShortcutManager::class.java) ?: return
+            val pinned = sm.pinnedShortcuts
+            if (pinned.isEmpty()) return
+            prepare(ctx)
+            val fixed =
+                pinned.filter { it.activity != homeIcon(ctx) }.mapNotNull {
+                    val label = it.shortLabel?.toString().orEmpty()
+                    if (it.id == ID_FREEZE_ALL) freezeAllInfo(ctx) else appInfo(ctx, it.id.removePrefix(ID_APP), label)
+                }
+            if (fixed.isNotEmpty()) Log.i(TAG, "Pintasan diperbaiki: ${fixed.size}, hasil ${sm.updateShortcuts(fixed)}")
+        } catch (e: Exception) {
+            Log.w(TAG, "Pintasan layar utama tidak bisa diperiksa", e)
+        }
+    }
+
+    /** Pintasan satu aplikasi. @return false bila launcher tidak mendukung */
+    fun addApp(ctx: Context, pkg: String, label: String): Boolean = request(ctx, appInfo(ctx, pkg, label))
+
+    fun addFreezeAll(ctx: Context): Boolean = request(ctx, freezeAllInfo(ctx))
+
+    private fun appInfo(ctx: Context, pkg: String, label: String): ShortcutInfo? {
+        val icon =
+            try {
+                ctx.packageManager.getApplicationIcon(AppFreezer.info(ctx.packageManager, pkg) ?: return null)
+            } catch (e: Exception) {
+                return null
+            }
+        val i = Intent(ACTION_OPEN).setClass(ctx, FreezeShortcutActivity::class.java).putExtra(EXTRA_PKG, pkg)
+        return info(ctx, ID_APP + pkg, label, toIcon(ctx, icon), i)
+    }
+
+    private fun freezeAllInfo(ctx: Context): ShortcutInfo =
+        info(
+            ctx, ID_FREEZE_ALL, ctx.getString(R.string.freeze_all), Icon.createWithResource(ctx, R.mipmap.ic_shortcut_freeze),
             Intent(ACTION_FREEZE_ALL).setClass(ctx, FreezeShortcutActivity::class.java),
         )
 
-    private fun request(ctx: Context, id: String, label: String, icon: Icon, intent: Intent): Boolean =
+    private fun info(ctx: Context, id: String, label: String, icon: Icon, intent: Intent): ShortcutInfo =
+        ShortcutInfo.Builder(ctx, id)
+            .setShortLabel(label.ifBlank { id })
+            .setIcon(icon)
+            .setIntent(intent)
+            .setActivity(homeIcon(ctx))
+            .build()
+
+    private fun request(ctx: Context, info: ShortcutInfo?): Boolean =
         try {
             val sm = ctx.getSystemService(ShortcutManager::class.java)
-            sm != null && sm.isRequestPinShortcutSupported &&
-                sm.requestPinShortcut(
-                    ShortcutInfo.Builder(ctx, id).setShortLabel(label.ifBlank { id }).setIcon(icon).setIntent(intent).build(),
-                    null,
-                )
+            if (info == null || sm == null || !sm.isRequestPinShortcutSupported) {
+                false
+            } else {
+                // Pintasan yang sudah pernah dibuat diminta ulang apa adanya: perbarui dulu isinya.
+                if (sm.pinnedShortcuts.any { it.id == info.id }) sm.updateShortcuts(listOf(info))
+                sm.requestPinShortcut(info, null)
+            }
         } catch (e: Exception) {
-            Log.w("IngresParts", "Gagal meminta pintasan $id", e)
+            Log.w(TAG, "Gagal meminta pintasan ${info?.id}", e)
             false
         }
 

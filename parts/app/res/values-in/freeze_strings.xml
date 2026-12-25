@@ -48,7 +48,8 @@
     <string name="freeze_skip_notif_desc">Sampai notifikasinya dihapus</string>
     <string name="freeze_skip_charging">Tidak saat dicas</string>
     <string name="section_freeze_home">Layar utama</string>
-    <string name="freeze_home_desc">Aplikasi beku hilang dari layar utama. Tahan ikonnya di atas lalu pilih Tambah ke layar utama: pintasan itu mengaktifkan sekaligus membukanya.</string>
+    <string name="freeze_home_desc">Aplikasi beku hilang dari layar utama. Tahan ikonnya di atas lalu pilih Tambah ke layar utama: sekali ketuk, pintasan itu mengaktifkan sekaligus membuka aplikasinya. Ikon Ingres Parts ikut muncul di daftar aplikasi karena launcher membutuhkannya untuk pintasan ini.</string>
+    <string name="freeze_home_wait">Menyiapkan pintasan…</string>
     <string name="freeze_home_all">Pintasan Bekukan semua</string>
     <string name="freeze_home_all_desc">Sekali ketuk, semua aplikasi di daftar yang tidak dikunci dibekukan</string>
 </resources>

@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ingres.parts.AppFreezer
@@ -166,9 +167,17 @@ internal fun FreezeScreen(controller: PartsController, onBack: () -> Unit) {
         }
     }
 
-    fun shortcut(ok: Boolean) {
-        status = if (ok) null else context.getString(R.string.freeze_no_shortcut)
+    fun shortcut(add: () -> Boolean) {
+        scope.launch {
+            if (HomeShortcuts.prepare(context)) {
+                status = context.getString(R.string.freeze_home_wait)
+                delay(HomeShortcuts.ICON_SETTLE_MS)
+            }
+            status = if (add()) null else context.getString(R.string.freeze_no_shortcut)
+        }
     }
+    // Pintasan rusak dari versi sebelumnya diperbaiki begitu halaman ini dibuka.
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { HomeShortcuts.repair(context) } }
 
     BackHandler { onBack() }
     Scaffold(topBar = { PartsTopBar(stringResource(R.string.freeze_title), onBack) }) { padding ->
@@ -253,7 +262,7 @@ internal fun FreezeScreen(controller: PartsController, onBack: () -> Unit) {
                         modifier = Modifier.segmentStart().padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                     ClickRow(stringResource(R.string.freeze_home_all), stringResource(R.string.freeze_home_all_desc)) {
-                        shortcut(HomeShortcuts.addFreezeAll(context))
+                        shortcut { HomeShortcuts.addFreezeAll(context) }
                     }
                 }
             }
@@ -278,7 +287,7 @@ internal fun FreezeScreen(controller: PartsController, onBack: () -> Unit) {
                 prefs.freezeList = prefs.freezeList + (app.pkg to !app.locked)
                 reload++
             },
-            onHome = { shortcut(HomeShortcuts.addApp(context, app.pkg, app.label)) },
+            onHome = { shortcut { HomeShortcuts.addApp(context, app.pkg, app.label) } },
             onRemove = {
                 run {
                     // Aplikasi yang keluar dari daftar tidak boleh tertinggal dalam keadaan beku.

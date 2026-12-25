@@ -48,7 +48,8 @@
     <string name="freeze_skip_notif_desc">Until the notification is cleared</string>
     <string name="freeze_skip_charging">Not while charging</string>
     <string name="section_freeze_home">Home screen</string>
-    <string name="freeze_home_desc">A frozen app disappears from the home screen. Hold its icon above and choose Add to home screen: that shortcut wakes and opens it.</string>
+    <string name="freeze_home_desc">Frozen apps disappear from the home screen. Hold their icon above, then choose Add to home screen: the shortcut unfreezes and opens the app in one tap. The Ingres Parts icon also appears in your app list, because launchers need it for these shortcuts.</string>
+    <string name="freeze_home_wait">Preparing the shortcut…</string>
     <string name="freeze_home_all">Shortcut: Freeze all</string>
     <string name="freeze_home_all_desc">One tap freezes every unlocked app in the list</string>
 </resources>

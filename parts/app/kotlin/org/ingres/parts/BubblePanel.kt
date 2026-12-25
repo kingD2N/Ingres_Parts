@@ -35,7 +35,8 @@ import org.ingres.parts.logic.BubbleEdgeStyle
 import org.ingres.parts.logic.ToolboxPosition
 
 /**
- * Panel kaca berisi aplikasi (yang terakhir dipakai di depan); diketuk = dibuka sebagai gelembung.
+ * Panel kaca berisi aplikasi (yang terakhir dipakai di depan, tanpa launcher yang sedang dipakai);
+ * diketuk = dibuka sebagai gelembung.
  * Dibuka dari garis tepi [BubbleEdge]. Dipanggil di thread utama.
  */
 internal class BubblePanel(private val ctx: Context, private val prefs: PartsPrefs) {
@@ -141,6 +142,12 @@ internal class BubblePanel(private val ctx: Context, private val prefs: PartsPre
         } catch (e: Exception) {
             Log.w(TAG, "Pemakaian aplikasi tidak terbaca, daftar diurutkan menurut abjad", e)
         }
+        // Layar utama tidak ada gunanya di gelembung, padahal selalu yang terakhir dipakai.
+        val home =
+            pm.resolveActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+            )?.activityInfo?.packageName
         val old = adapter.icons()
         return pm.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
@@ -148,7 +155,7 @@ internal class BubblePanel(private val ctx: Context, private val prefs: PartsPre
         )
             .map { it.activityInfo.applicationInfo }
             .distinctBy { it.packageName }
-            .filter { it.packageName != ctx.packageName }
+            .filter { it.packageName != ctx.packageName && it.packageName != home }
             .map { ai -> App(ai.packageName, ai.loadLabel(pm).toString(), ai).also { it.icon = old[ai.packageName] } }
             .sortedWith(compareByDescending<App> { used[it.pkg] ?: 0L }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.label })
     }

@@ -272,6 +272,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             StatusBarRowsScreen(controller, onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_PER_APP_DPI -> {
+            BackHandler { screen = SCREEN_MAIN }
+            PerAppDpiScreen(onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -292,6 +296,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenCalibration = { screen = SCREEN_CALIB },
                 onOpenInfoOverlay = { screen = SCREEN_INFO },
                 onOpenStatusBar = { screen = SCREEN_STATUS_BAR },
+                onOpenPerAppDpi = { screen = SCREEN_PER_APP_DPI },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -322,6 +327,7 @@ private const val SCREEN_CLEANER = "cleaner"
 private const val SCREEN_CALIB = "calibration"
 private const val SCREEN_INFO = "info_overlay"
 private const val SCREEN_STATUS_BAR = "status_bar"
+private const val SCREEN_PER_APP_DPI = "per_app_dpi"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
@@ -362,6 +368,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
             SearchEntry(R.string.mc_title, d, SCREEN_MATERIAL),
             SearchEntry(R.string.so_title, d, SCREEN_SCREEN_OFF),
             SearchEntry(R.string.io_title, d, SCREEN_INFO, R.string.io_desc),
+            SearchEntry(R.string.dpi_title, d, SCREEN_PER_APP_DPI, R.string.dpi_desc),
             SearchEntry(R.string.color_mode, d),
             SearchEntry(R.string.flat_title, d, desc = R.string.flat_desc),
             SearchEntry(R.string.touch_always_title, d, desc = R.string.touch_always_desc),
@@ -412,6 +419,7 @@ private fun MainScreen(
     onOpenCalibration: () -> Unit = {},
     onOpenInfoOverlay: () -> Unit = {},
     onOpenStatusBar: () -> Unit = {},
+    onOpenPerAppDpi: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -542,6 +550,7 @@ private fun MainScreen(
                                         SCREEN_CALIB -> onOpenCalibration()
                                         SCREEN_INFO -> onOpenInfoOverlay()
                                         SCREEN_STATUS_BAR -> onOpenStatusBar()
+                                        SCREEN_PER_APP_DPI -> onOpenPerAppDpi()
                                         SCREEN_CROSSHAIR -> onOpenCrosshair()
                                         SCREEN_GAMES -> onOpenPicker()
                                         else -> onOpenGroup(e.group)
@@ -860,6 +869,7 @@ private fun MainScreen(
                     )
                     ClickRow(stringResource(R.string.so_title), screenOffSummary(controller), onOpenScreenOff)
                     ClickRow(stringResource(R.string.io_title), infoOverlaySummary(context, controller), onOpenInfoOverlay)
+                    ClickRow(stringResource(R.string.dpi_title), stringResource(R.string.dpi_desc), onOpenPerAppDpi)
                     if (remember { StatusBarTwoRows.isSupported(context) }) {
                         ClickRow(stringResource(R.string.sb_title), statusBarRowsSummary(context, controller), onOpenStatusBar)
                     }

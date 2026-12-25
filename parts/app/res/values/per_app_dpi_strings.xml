@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Per-app DPI / smallest width dp / font scale -->
+    <string name="dpi_title">Per-app DPI</string>
+    <string name="dpi_desc">Density, smallest width (dp), and font scale for each app</string>
+    <string name="dpi_density">Density (DPI)</string>
+    <string name="dpi_swdp">Smallest width dp</string>
+    <string name="dpi_font">Font scale</string>
+    <string name="dpi_stock">Default</string>
+    <string name="dpi_apply">Apply</string>
+    <string name="dpi_reset">Use default</string>
+    <string name="dpi_restart_note">The app will be restarted so the new sizes take effect.</string>
+    <string name="dpi_dp">%1$d dp</string>
+    <string name="dpi_pct">%1$d%%</string>
+    <string name="dpi_sum_density">%1$d DPI</string>
+</resources>

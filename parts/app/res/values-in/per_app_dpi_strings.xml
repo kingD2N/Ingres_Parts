@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 kingD2N
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- DPI / lebar-dp minimal / skala font per aplikasi -->
+    <string name="dpi_title">DPI per aplikasi</string>
+    <string name="dpi_desc">Kepadatan, lebar layar terkecil (dp), dan skala font tiap aplikasi</string>
+    <string name="dpi_density">Kepadatan (DPI)</string>
+    <string name="dpi_swdp">Lebar dp minimal</string>
+    <string name="dpi_font">Skala font</string>
+    <string name="dpi_stock">Bawaan</string>
+    <string name="dpi_apply">Terapkan</string>
+    <string name="dpi_reset">Pakai bawaan</string>
+    <string name="dpi_restart_note">Aplikasi akan dimulai ulang agar ukuran baru berlaku.</string>
+    <string name="dpi_dp">%1$d dp</string>
+    <string name="dpi_pct">%1$d%%</string>
+    <string name="dpi_sum_density">%1$d DPI</string>
+</resources>

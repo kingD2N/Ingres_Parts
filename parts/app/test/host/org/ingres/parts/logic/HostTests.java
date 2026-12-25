@@ -52,6 +52,7 @@ public class HostTests {
         idleRules();
         infoOverlay();
         statusBarRows();
+        perAppDpi();
         monetPalette();
         System.out.println("ALL PASS (" + pass + ")");
     }
@@ -1005,6 +1006,38 @@ public class HostTests {
         check(StatusBarRows.Style.decode(w.withClockTint(0x123456).withClock(120).withOn(true).encode()).equals(w.withClockTint(0x123456).withClock(120).withOn(true))
                 && w.withTint(StatusBarRows.TINT_OFF).equals(d) && w.withStart(1).withPortraitOnly(false).tint == 0x00CC00, "sb: warna tersimpan");
         check(!d.active(true) && d.withOn(true).active(true) && !d.withOn(true).active(false) && s.active(false), "sb: hanya potret");
+    }
+
+    private static void perAppDpi() {
+        // Bawaan/rusak = kosong.
+        check(PerAppDpi.decode(null).isEmpty() && PerAppDpi.decode("").isEmpty()
+                && PerAppDpi.decode(";;x;=5;foo").isEmpty(), "dpi: kosong/rusak = kosong");
+        // Jepit ke kelipatan + batas; 0 tetap ikut sistem.
+        PerAppDpi.Setting s = new PerAppDpi.Setting(443, 601, 112);
+        check(s.density == 440 && s.swDp == 600 && s.fontX100 == 110, "dpi: dibulatkan ke langkah");
+        check(new PerAppDpi.Setting(5, 5, 5).density == PerAppDpi.DENSITY_MIN
+                && new PerAppDpi.Setting(9999, 9999, 9999).fontX100 == PerAppDpi.FONT_MAX
+                && new PerAppDpi.Setting(0, 0, 0).isStock() && PerAppDpi.Setting.NONE.isStock(), "dpi: batas & bawaan");
+        // Salah satu diatur = bukan bawaan.
+        check(!new PerAppDpi.Setting(440, 0, 0).isStock() && !new PerAppDpi.Setting(0, 0, 150).isStock(), "dpi: satu nilai saja = aktif");
+        // encode melewati entri bawaan dan null bila kosong.
+        java.util.LinkedHashMap<String, PerAppDpi.Setting> m = new java.util.LinkedHashMap<>();
+        m.put("a", PerAppDpi.Setting.NONE);
+        check(PerAppDpi.encode(m) == null, "dpi: semua bawaan = null");
+        m.put("com.x", new PerAppDpi.Setting(480, 0, 0));
+        m.put("com.y", new PerAppDpi.Setting(0, 720, 130));
+        String enc = PerAppDpi.encode(m);
+        check(enc.equals("com.x=480:0:0;com.y=0:720:130"), "dpi: encode = " + enc);
+        // Putaran penuh encode -> decode.
+        java.util.Map<String, PerAppDpi.Setting> back = PerAppDpi.decode(enc);
+        check(back.size() == 2 && back.get("com.x").equals(new PerAppDpi.Setting(480, 0, 0))
+                && back.get("com.y").equals(new PerAppDpi.Setting(0, 720, 130)), "dpi: putar balik");
+        // Format framework: "pkg=d:sw:f", 0 = ikut sistem, entri semua-0 dibuang.
+        check(PerAppDpi.decode("p1=440:0:0;p2=0:0:0;p3=0:600:0").size() == 2, "dpi: entri semua-0 dibuang");
+        // put menyetel/menghapus.
+        java.util.Map<String, PerAppDpi.Setting> p = PerAppDpi.put(back, "com.x", PerAppDpi.Setting.NONE);
+        check(!p.containsKey("com.x") && p.size() == 1, "dpi: put bawaan = hapus");
+        check(PerAppDpi.put(back, "com.z", new PerAppDpi.Setting(320, 0, 0)).size() == 3, "dpi: put baru");
     }
 
     private static void monetPalette() {

@@ -18,7 +18,7 @@ public final class TriggerAction {
     public static final String MEDIA = "media";
     public static final String RINGER = "ringer";
     public static final String LOCK = "lock";
-    /** Tekan = volume media naik, tahan = turun (berulang selama ditahan). */
+    /** Tekan = volume naik, tahan = turun (berulang selama ditahan). Media, atau panggilan saat menelepon. */
     public static final String VOLUME = "volume";
     /** Buka aplikasi pilihan pengguna. */
     public static final String OPEN_APP = "app";
@@ -43,6 +43,19 @@ public final class TriggerAction {
     /** Aksi yang membedakan tekan dan tahan. */
     public static boolean usesHold(String action) {
         return VOLUME.equals(action);
+    }
+
+    /** android.media.AudioManager.STREAM_VOICE_CALL / STREAM_MUSIC. */
+    public static final int STREAM_CALL = 0;
+    public static final int STREAM_MEDIA = 3;
+
+    /**
+     * @param audioMode AudioManager.getMode()
+     * @return volume yang diatur: panggilan selama telepon (MODE_IN_CALL, atau
+     *     MODE_IN_COMMUNICATION untuk WhatsApp dan telepon internet lain), selain itu media
+     */
+    public static int volumeStream(int audioMode) {
+        return audioMode == 2 || audioMode == 3 ? STREAM_CALL : STREAM_MEDIA;
     }
 
     /** true bila tombol ini milik tombol bahu (ditekan), baik dipakai maupun tidak. */

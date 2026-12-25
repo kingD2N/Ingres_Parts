@@ -259,6 +259,9 @@ public class HostTests {
         check(TriggerAction.forKey(25, false, T, T).equals(N), "bahu: tombol lain (volume) tidak disentuh");
         check(TriggerAction.forKey(TriggerAction.KEY_UPPER, false, "ngawur", N).equals(N) && TriggerAction.normalize(null).equals(N), "bahu: aksi tak dikenal");
         check(TriggerAction.isTriggerKey(131) && TriggerAction.isTriggerKey(132) && !TriggerAction.isTriggerKey(133), "bahu: kode tombol");
+        check(TriggerAction.volumeStream(2) == TriggerAction.STREAM_CALL, "bahu: telepon seluler -> volume panggilan");
+        check(TriggerAction.volumeStream(3) == TriggerAction.STREAM_CALL, "bahu: WhatsApp -> volume panggilan");
+        check(TriggerAction.volumeStream(0) == TriggerAction.STREAM_MEDIA && TriggerAction.volumeStream(1) == TriggerAction.STREAM_MEDIA, "bahu: di luar telepon -> volume media");
     }
 
     private static BatteryLog.Sample smp(long min, int lvl, int t, int ma, boolean plug, boolean scr) {

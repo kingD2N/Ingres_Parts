@@ -27,11 +27,11 @@ import org.ingres.parts.logic.TriggerAction
 object TriggerActions {
     private const val TAG = "IngresParts"
 
-    /** Volume media naik/turun satu langkah, dengan panel volume sistem. */
+    /** Volume media (atau panggilan saat menelepon) naik/turun satu langkah, dengan panel volume sistem. */
     fun volume(ctx: Context, up: Boolean) {
         val am = ctx.getSystemService(AudioManager::class.java) ?: return
         am.adjustStreamVolume(
-            AudioManager.STREAM_MUSIC,
+            TriggerAction.volumeStream(am.mode),
             if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
             AudioManager.FLAG_SHOW_UI,
         )

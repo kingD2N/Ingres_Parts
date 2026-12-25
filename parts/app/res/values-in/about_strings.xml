@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Tentang Ingres Parts. about_news_*: isi "Yang baru" untuk versionName di AndroidManifest.xml.
+-->
+<resources>
+    <string name="about_title">Tentang Ingres Parts</string>
+    <string name="about_version">Versi %1$s</string>
+    <string name="about_tagline">Pengaturan khusus POCO F4 GT / Redmi K50 Gaming</string>
+    <string name="about_by">Dibuat oleh kingD2N</string>
+    <string name="about_news">Yang baru</string>
+    <string name="about_news_1">Tampilan Kaca dengan foto latar pilihan sendiri</string>
+    <string name="about_news_2">Bekukan aplikasi, dengan pintasan layar utama untuk mengaktifkannya</string>
+    <string name="about_news_3">Panel Game Toolbox dari kaca buram</string>
+    <string name="about_news_4">DPI, lebar tata letak, dan ukuran font per aplikasi</string>
+    <string name="about_news_5">Tombol bahu mengatur volume panggilan saat menelepon</string>
+    <string name="about_changes">Semua perubahan</string>
+    <string name="about_changes_desc">Daftar pembaruan di GitHub</string>
+    <string name="about_device">HP dan ROM</string>
+    <string name="about_model">Perangkat</string>
+    <string name="about_rom">ROM</string>
+    <string name="about_android">Android</string>
+    <string name="about_android_value">%1$s, tambalan keamanan %2$s</string>
+    <string name="about_build">ROM dibuat</string>
+    <string name="about_kernel">Kernel</string>
+    <string name="about_copy">Salin info ini</string>
+    <string name="about_copy_desc">Untuk disertakan saat melaporkan masalah</string>
+    <string name="about_copied">Info disalin</string>
+    <string name="about_links">Tautan</string>
+    <string name="about_source">Kode sumber</string>
+    <string name="about_author">Proyek kingD2N lainnya</string>
+    <string name="about_issue">Laporkan masalah</string>
+    <string name="about_issue_desc">Di GitHub. Untuk file log: Alat → Laporkan bug</string>
+    <string name="about_donate">Dukung pengembangan</string>
+    <string name="about_donate_desc">Donasi lewat DANA atau transfer bank</string>
+    <string name="about_license">Lisensi dan terima kasih</string>
+    <string name="about_license_own">Ingres Parts: Lisensi Apache 2.0</string>
+    <string name="about_license_own_desc">Bebas dipakai, diubah, dan dibagikan dengan mencantumkan pembuatnya</string>
+    <string name="about_thanks_rr">ResurrectedRemix OS dan BlissRoms</string>
+    <string name="about_thanks_rr_desc">Gaya animasi charger (Apache 2.0)</string>
+    <string name="about_thanks_icons">Material Icons dari Google</string>
+    <string name="about_thanks_icons_desc">Ikon (Apache 2.0)</string>
+    <string name="about_no_browser">Tidak ada aplikasi untuk membuka tautan ini</string>
+</resources>

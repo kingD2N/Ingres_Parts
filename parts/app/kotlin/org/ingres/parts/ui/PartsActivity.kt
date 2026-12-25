@@ -296,6 +296,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             PerAppDpiScreen(onBack = { screen = SCREEN_MAIN })
         }
         SCREEN_FREEZE -> FreezeScreen(controller, onBack = { screen = SCREEN_MAIN })
+        SCREEN_ABOUT -> {
+            BackHandler { screen = SCREEN_MAIN }
+            AboutScreen(onBack = { screen = SCREEN_MAIN })
+        }
         SCREEN_LOOK -> {
             BackHandler { screen = SCREEN_MAIN }
             AppearanceScreen(controller, onBack = { screen = SCREEN_MAIN })
@@ -323,6 +327,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenPerAppDpi = { screen = SCREEN_PER_APP_DPI },
                 onOpenAppearance = { screen = SCREEN_LOOK },
                 onOpenFreeze = { screen = SCREEN_FREEZE },
+                onOpenAbout = { screen = SCREEN_ABOUT },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -356,6 +361,7 @@ private const val SCREEN_STATUS_BAR = "status_bar"
 private const val SCREEN_PER_APP_DPI = "per_app_dpi"
 private const val SCREEN_LOOK = "appearance"
 private const val SCREEN_FREEZE = "freeze"
+private const val SCREEN_ABOUT = "about"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
@@ -409,6 +415,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
             SearchEntry(R.string.backup_title, t, desc = R.string.backup_desc),
             SearchEntry(R.string.restore_title, t),
             SearchEntry(R.string.report_title, t, desc = R.string.report_desc),
+            SearchEntry(R.string.about_title, GROUP_MORE, SCREEN_ABOUT, R.string.about_license_own),
         )
     if (!RomAnimations.romHasChargeAnim) list += SearchEntry(R.string.charge_anim_title, b, SCREEN_CHARGE_ANIM)
     if (MonetColors.isSupported(ctx)) list += SearchEntry(R.string.mp_title, d, SCREEN_PALETTE, R.string.mp_desc)
@@ -452,6 +459,7 @@ private fun MainScreen(
     onOpenPerAppDpi: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onOpenFreeze: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -585,6 +593,7 @@ private fun MainScreen(
                                         SCREEN_PER_APP_DPI -> onOpenPerAppDpi()
                                         SCREEN_LOOK -> onOpenAppearance()
                                         SCREEN_FREEZE -> onOpenFreeze()
+                                        SCREEN_ABOUT -> onOpenAbout()
                                         SCREEN_CROSSHAIR -> onOpenCrosshair()
                                         SCREEN_GAMES -> onOpenPicker()
                                         else -> onOpenGroup(e.group)
@@ -693,6 +702,15 @@ private fun MainScreen(
                             onOpenGroup(GROUP_MORE)
                         }
                     }
+                }
+                item {
+                    val version = remember { partsVersion(context) }
+                    DashboardWideRow(
+                        R.drawable.ic_ui_about,
+                        stringResource(R.string.about_title),
+                        stringResource(R.string.about_version, version) + " · " + stringResource(R.string.about_by),
+                        onOpenAbout,
+                    )
                 }
                 }
             }

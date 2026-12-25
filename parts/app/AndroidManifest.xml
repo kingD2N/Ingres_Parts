@@ -3,8 +3,10 @@
      SPDX-FileCopyrightText: 2026 kingD2N
      SPDX-License-Identifier: Apache-2.0
 -->
+<!-- versionName: tanggal pembaruan (tampil di Tentang dan laporan bug); ubah bersama about_news_*. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.ingres.parts">
+    package="org.ingres.parts"
+    android:versionName="2026.12.26">
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Aplikasi di depan untuk mode game (TaskStackListener). -->

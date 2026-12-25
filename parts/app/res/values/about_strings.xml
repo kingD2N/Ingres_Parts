@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Tentang Ingres Parts. about_news_*: isi "Yang baru" untuk versionName di AndroidManifest.xml.
+-->
+<resources>
+    <string name="about_title">About Ingres Parts</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_tagline">Settings made for POCO F4 GT / Redmi K50 Gaming</string>
+    <string name="about_by">Made by kingD2N</string>
+    <string name="about_news">What\'s new</string>
+    <string name="about_news_1">Glass appearance with your own photo as background</string>
+    <string name="about_news_2">Freeze apps, with home screen shortcuts that wake them</string>
+    <string name="about_news_3">Game Toolbox panel in blurred glass</string>
+    <string name="about_news_4">DPI, layout width, and font size per app</string>
+    <string name="about_news_5">Shoulder buttons change call volume during a call</string>
+    <string name="about_changes">All changes</string>
+    <string name="about_changes_desc">List of updates on GitHub</string>
+    <string name="about_device">Phone and ROM</string>
+    <string name="about_model">Device</string>
+    <string name="about_rom">ROM</string>
+    <string name="about_android">Android</string>
+    <string name="about_android_value">%1$s, security patch %2$s</string>
+    <string name="about_build">ROM built</string>
+    <string name="about_kernel">Kernel</string>
+    <string name="about_copy">Copy this info</string>
+    <string name="about_copy_desc">To include when reporting a problem</string>
+    <string name="about_copied">Info copied</string>
+    <string name="about_links">Links</string>
+    <string name="about_source">Source code</string>
+    <string name="about_author">Other projects by kingD2N</string>
+    <string name="about_issue">Report a problem</string>
+    <string name="about_issue_desc">On GitHub. For a log file: Tools → Report a bug</string>
+    <string name="about_donate">Support development</string>
+    <string name="about_donate_desc">Donate through DANA or bank transfer</string>
+    <string name="about_license">License and thanks</string>
+    <string name="about_license_own">Ingres Parts: Apache License 2.0</string>
+    <string name="about_license_own_desc">Free to use, change, and share with attribution</string>
+    <string name="about_thanks_rr">ResurrectedRemix OS and BlissRoms</string>
+    <string name="about_thanks_rr_desc">Charging animation styles (Apache 2.0)</string>
+    <string name="about_thanks_icons">Material Icons by Google</string>
+    <string name="about_thanks_icons_desc">Icons (Apache 2.0)</string>
+    <string name="about_no_browser">No app can open this link</string>
+</resources>

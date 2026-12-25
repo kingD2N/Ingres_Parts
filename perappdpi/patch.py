@@ -25,25 +25,30 @@ WM = "services/core/java/com/android/server/wm/"
 DST = WM + "PerAppDpi.java"
 MARK = "// ingres-dpi"
 
-# (berkas, jangkar, baris sisipan, "sebelum" / "sesudah"): jangkar harus tepat satu kali.
+# (berkas, jangkar, baris sisipan, "sebelum" / "sesudah"): tepat satu jangkar, tepat satu kali.
 INSERTS = [
     (
         "ActivityTaskManagerService.java",
-        "    public void retrieveSettings(ContentResolver resolver) {\n",
+        ["    public void retrieveSettings(ContentResolver resolver) {\n"],
         "        PerAppDpi.init(mContext); %s\n",
         "sesudah",
     ),
     (
         "ActivityRecord.java",
-        "        mResolveConfigHint.resetTmpOverrides();\n",
+        [
+            "        mResolveConfigHint.resetTmpOverrides();\n",  # Android 16
+            "        sandboxPolicy.resetTmpOverrides();\n",  # Android 17
+        ],
         "        PerAppDpi.apply(packageName, resolvedConfig, newParentConfiguration, %s\n"
         "                mAtmService.getGlobalConfiguration()); %s\n",
         "sebelum",
     ),
     (
         "WindowProcessController.java",
-        "                false /* hasCompatDisplayInsets */,\n"
-        "                null /* task */);\n",
+        [
+            "                false /* hasCompatDisplayInsets */,\n"
+            "                null /* task */);\n"
+        ],
         "        PerAppDpi.apply(mInfo.packageName, resolvedConfig, newParentConfig, %s\n"
         "                newParentConfig); %s\n",
         "sesudah",
@@ -114,10 +119,11 @@ def pasang(root):
         if not os.path.isfile(p):
             raise ValueError("tidak ada %s" % name)
         out[name] = read(p)
-    for name, anchor, line, where in INSERTS:
-        n = out[name].count(anchor)
+    for name, anchors, line, where in INSERTS:
+        n = sum(out[name].count(a) for a in anchors)
         if n != 1:
             raise ValueError("%s: jangkar ditemukan %d kali" % (name, n))
+        anchor = next(a for a in anchors if a in out[name])
         line = line.replace("%s", MARK)
         out[name] = out[name].replace(anchor, line + anchor if where == "sebelum" else anchor + line)
     for name, rx, repl, need in WRAPS:

@@ -50,6 +50,7 @@ import org.ingres.parts.R
 
 private const val URL_SOURCE = "https://github.com/kingD2N/Ingres_Parts"
 private const val URL_AUTHOR = "https://github.com/kingD2N"
+private const val URL_GROUP = "https://t.me/IngresF4gtindo"
 private const val URL_DONATE = "https://kingd2n.github.io/ALL-PROJECT-D2N/donasi/"
 
 /** versionName dari AndroidManifest.xml (tanggal pembaruan). */
@@ -139,6 +140,7 @@ internal fun AboutScreen(onBack: () -> Unit) {
             }
             item {
                 Section(stringResource(R.string.about_links)) {
+                    ClickRow(stringResource(R.string.about_group), stringResource(R.string.about_group_desc)) { open(URL_GROUP) }
                     ClickRow(stringResource(R.string.about_source), "github.com/kingD2N/Ingres_Parts") { open(URL_SOURCE) }
                     ClickRow(stringResource(R.string.about_author), "github.com/kingD2N") { open(URL_AUTHOR) }
                     ClickRow(stringResource(R.string.about_issue), stringResource(R.string.about_issue_desc)) { open("$URL_SOURCE/issues") }

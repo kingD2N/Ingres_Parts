@@ -7,6 +7,7 @@ package org.ingres.parts
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import org.ingres.parts.logic.PerAppDpi
@@ -19,6 +20,18 @@ import org.ingres.parts.logic.PerAppDpi
  */
 object PerAppDpiStore {
     private const val TAG = "IngresParts"
+
+    /**
+     * Framework ROM ini sudah ditambal (perappdpi/patch.py). Nomor build ikut dibandingkan supaya
+     * penanda dari ROM sebelumnya (dirty flash) tidak ikut terbaca.
+     */
+    fun isSupported(ctx: Context): Boolean =
+        try {
+            Settings.Secure.getString(ctx.contentResolver, PerAppDpi.KEY_READY) == Build.VERSION.INCREMENTAL
+        } catch (e: Exception) {
+            Log.w(TAG, "Dukungan DPI per aplikasi tidak bisa diperiksa", e)
+            false
+        }
 
     /** Pilihan tiap paket sekarang (dari Settings.Secure). */
     fun read(ctx: Context): Map<String, PerAppDpi.Setting> =

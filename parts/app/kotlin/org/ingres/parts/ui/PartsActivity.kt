@@ -90,6 +90,7 @@ import org.ingres.parts.NetCombo
 import org.ingres.parts.RomAnimations
 import org.ingres.parts.PartsApplication
 import org.ingres.parts.PartsController
+import org.ingres.parts.PerAppDpiStore
 import org.ingres.parts.MaterialColor
 import org.ingres.parts.MonetColors
 import org.ingres.parts.R
@@ -368,7 +369,6 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
             SearchEntry(R.string.mc_title, d, SCREEN_MATERIAL),
             SearchEntry(R.string.so_title, d, SCREEN_SCREEN_OFF),
             SearchEntry(R.string.io_title, d, SCREEN_INFO, R.string.io_desc),
-            SearchEntry(R.string.dpi_title, d, SCREEN_PER_APP_DPI, R.string.dpi_desc),
             SearchEntry(R.string.color_mode, d),
             SearchEntry(R.string.flat_title, d, desc = R.string.flat_desc),
             SearchEntry(R.string.touch_always_title, d, desc = R.string.touch_always_desc),
@@ -383,6 +383,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
         )
     if (!RomAnimations.romHasChargeAnim) list += SearchEntry(R.string.charge_anim_title, b, SCREEN_CHARGE_ANIM)
     if (MonetColors.isSupported(ctx)) list += SearchEntry(R.string.mp_title, d, SCREEN_PALETTE, R.string.mp_desc)
+    if (PerAppDpiStore.isSupported(ctx)) list += SearchEntry(R.string.dpi_title, d, SCREEN_PER_APP_DPI, R.string.dpi_desc)
     if (StatusBarTwoRows.isSupported(ctx)) list += SearchEntry(R.string.sb_title, d, SCREEN_STATUS_BAR, R.string.sb_desc)
     return list
 }
@@ -869,7 +870,9 @@ private fun MainScreen(
                     )
                     ClickRow(stringResource(R.string.so_title), screenOffSummary(controller), onOpenScreenOff)
                     ClickRow(stringResource(R.string.io_title), infoOverlaySummary(context, controller), onOpenInfoOverlay)
-                    ClickRow(stringResource(R.string.dpi_title), stringResource(R.string.dpi_desc), onOpenPerAppDpi)
+                    if (remember { PerAppDpiStore.isSupported(context) }) {
+                        ClickRow(stringResource(R.string.dpi_title), stringResource(R.string.dpi_desc), onOpenPerAppDpi)
+                    }
                     if (remember { StatusBarTwoRows.isSupported(context) }) {
                         ClickRow(stringResource(R.string.sb_title), statusBarRowsSummary(context, controller), onOpenStatusBar)
                     }

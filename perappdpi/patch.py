@@ -2,78 +2,74 @@
 # SPDX-FileCopyrightText: 2026 kingD2N
 # SPDX-License-Identifier: Apache-2.0
 #
-# Menambahkan DPI / lebar-dp minimal / skala font per aplikasi ke frameworks/base, lewat jalur
-# override Configuration per aplikasi yang sama dengan bahasa & mode gelap per aplikasi:
+# DPI / lebar-dp minimal / skala font per aplikasi di frameworks/base (dipilih di Ingres Parts):
 #
-#   - PerAppDpi.java disalin ke services/.../server/wm/ (baca Settings.Secure "ingres_per_app_dpi",
-#     di-cache dengan observer).
-#   - ConfigurationContainer.applyAppSpecificDpi(density, swDp, fontX100) ditambahkan (0 = ikut sistem).
-#   - PackageConfigPersister.updateConfigIfNeeded memanggilnya untuk tiap aplikasi.
+#   - PerAppDpi.java disalin ke services/.../server/wm/.
+#   - ActivityTaskManagerService.retrieveSettings memuat setelannya (Settings sudah siap di sini).
+#   - ActivityRecord dan WindowProcessController menerapkannya di akhir resolveOverrideConfiguration.
+#   - WindowManagerService dan WindowContextListenerController menerapkannya ke window context
+#     (isi web Chrome/WebView membaca density dari sini, bukan dari activity).
 #
-# Aplikasi tanpa entri mendapat 0/0/0, jadi sama persis seperti bawaan ROM. Susunan yang tidak
-# dikenali dilewati tanpa menggagalkan build. Aman dijalankan berulang.
+# Aplikasi yang tidak diatur tidak disentuh. Semua jangkar diperiksa dulu; bila ada yang tidak
+# dikenali, tidak satu berkas pun diubah dan keluar dengan kode 1. Aman dijalankan berulang.
 #
 # Usage: patch.py <pasang|lepas|status> <path ke frameworks/base>
 
 import os
+import re
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WM = "services/core/java/com/android/server/wm"
-CC = WM + "/ConfigurationContainer.java"
-PCP = WM + "/PackageConfigPersister.java"
-DST = WM + "/PerAppDpi.java"
+WM = "services/core/java/com/android/server/wm/"
+DST = WM + "PerAppDpi.java"
+MARK = "// ingres-dpi"
 
-BEGIN = "// ingres-dpi:begin"
-END = "// ingres-dpi:end"
+# (berkas, jangkar, baris sisipan, "sebelum" / "sesudah"): jangkar harus tepat satu kali.
+INSERTS = [
+    (
+        "ActivityTaskManagerService.java",
+        "    public void retrieveSettings(ContentResolver resolver) {\n",
+        "        PerAppDpi.init(mContext); %s\n",
+        "sesudah",
+    ),
+    (
+        "ActivityRecord.java",
+        "        mResolveConfigHint.resetTmpOverrides();\n",
+        "        PerAppDpi.apply(packageName, resolvedConfig, newParentConfiguration, %s\n"
+        "                mAtmService.getGlobalConfiguration()); %s\n",
+        "sebelum",
+    ),
+    (
+        "WindowProcessController.java",
+        "                false /* hasCompatDisplayInsets */,\n"
+        "                null /* task */);\n",
+        "        PerAppDpi.apply(mInfo.packageName, resolvedConfig, newParentConfig, %s\n"
+        "                newParentConfig); %s\n",
+        "sesudah",
+    ),
+]
 
-# Disisipkan di ConfigurationContainer tepat sebelum applyAppSpecificConfig.
-CC_ANCHOR = "    public boolean applyAppSpecificConfig(@Nullable Integer nightMode,"
-CC_METHOD = """    %s
-    /**
-     * Ingres: density, lebar-dp minimal, dan skala font per aplikasi (0 = ikut sistem). Jalur sama
-     * dengan applyAppSpecificConfig (bahasa/mode gelap per aplikasi).
-     */
-    public boolean applyAppSpecificDpi(int densityDpi, int smallestScreenWidthDp, int fontScaleX100) {
-        mRequestsTmpConfig.setTo(getRequestedOverrideConfiguration());
-        boolean changed = false;
-        final int d = densityDpi > 0 ? densityDpi : Configuration.DENSITY_DPI_UNDEFINED;
-        if (mRequestsTmpConfig.densityDpi != d) {
-            mRequestsTmpConfig.densityDpi = d;
-            changed = true;
-        }
-        final int sw = smallestScreenWidthDp > 0 ? smallestScreenWidthDp
-                : Configuration.SMALLEST_SCREEN_WIDTH_DP_UNDEFINED;
-        if (mRequestsTmpConfig.smallestScreenWidthDp != sw) {
-            mRequestsTmpConfig.smallestScreenWidthDp = sw;
-            changed = true;
-        }
-        final float fs = fontScaleX100 > 0 ? fontScaleX100 / 100f : 0f;
-        if (mRequestsTmpConfig.fontScale != fs) {
-            mRequestsTmpConfig.fontScale = fs;
-            changed = true;
-        }
-        if (changed) {
-            onRequestedOverrideConfigurationChanged(mRequestsTmpConfig);
-        }
-        return changed;
-    }
-    %s
-""" % (BEGIN, END)
+# (berkas, regex, pengganti, jumlah minimal): baris asli disimpan di komentar supaya bisa dilepas.
+WRAPS = [
+    (
+        "WindowManagerService.java",
+        re.compile(r"return new WindowContextInfo\((da|dc|windowToken)\.getConfiguration\(\),"),
+        r"return new WindowContextInfo(PerAppDpi.forProcess(wpc, \1.getConfiguration()),",
+        2,
+    ),
+    (
+        "WindowContextListenerController.java",
+        re.compile(r"final Configuration config = (mContainer)\.getConfiguration\(\);"),
+        r"final Configuration config = PerAppDpi.forProcess(mWpc, \1.getConfiguration());",
+        1,
+    ),
+]
+UNWRAP = re.compile(r"PerAppDpi\.forProcess\((?:wpc|mWpc), (\w+\.getConfiguration\(\))\)")
 
-# Disisipkan di PackageConfigPersister setelah blok if/else applyAppSpecificConfig.
-PCP_ANCHOR = """            } else {
-                container.applyAppSpecificConfig(null, null, null);
-            }
-"""
-PCP_INSERT = """            } else {
-                container.applyAppSpecificConfig(null, null, null);
-            }
-            %s
-            int[] ingresDpi = PerAppDpi.get(mAtm.mContext, packageName);
-            container.applyAppSpecificDpi(ingresDpi[0], ingresDpi[1], ingresDpi[2]);
-            %s
-""" % (BEGIN, END)
+# Berkas yang ditambal versi pertama (25/12/2026); hanya dibersihkan.
+OLD = ["ConfigurationContainer.java", "PackageConfigPersister.java"]
+OLD_BLOCK = re.compile(r"^[ \t]*// ingres-dpi:begin\n.*?^[ \t]*// ingres-dpi:end\n", re.S | re.M)
 
 
 def read(p):
@@ -86,65 +82,60 @@ def write(p, t):
         f.write(t)
 
 
-def strip_block(text):
-    """Buang blok BEGIN..END (beserta barisnya) di mana pun."""
-    out = []
-    skip = False
-    for line in text.splitlines(keepends=True):
-        if BEGIN in line:
-            skip = True
-            continue
-        if END in line:
-            skip = False
-            continue
-        if not skip:
-            out.append(line)
-    return "".join(out)
+def names():
+    return [i[0] for i in INSERTS] + [w[0] for w in WRAPS]
 
 
-def status(root):
-    patched = os.path.isfile(os.path.join(root, DST)) and BEGIN in read(os.path.join(root, CC))
-    print("per-app-dpi: %s" % ("terpasang" if patched else "belum"))
-    return 0
+def clean(text):
+    text = OLD_BLOCK.sub("", text)
+    text = "".join(l for l in text.splitlines(keepends=True) if MARK not in l)
+    return UNWRAP.sub(r"\1", text)
 
 
 def lepas(root):
+    for name in names() + OLD:
+        p = os.path.join(root, WM + name)
+        if os.path.isfile(p):
+            t = read(p)
+            c = clean(t)
+            if c != t:
+                write(p, c)
     dst = os.path.join(root, DST)
     if os.path.isfile(dst):
         os.remove(dst)
-    for rel in (CC, PCP):
-        p = os.path.join(root, rel)
-        if os.path.isfile(p):
-            t = read(p)
-            if BEGIN in t:
-                write(p, strip_block(t))
     return 0
 
 
 def pasang(root):
-    cc = os.path.join(root, CC)
-    pcp = os.path.join(root, PCP)
-    for p in (cc, pcp):
-        if not os.path.isfile(p):
-            raise ValueError("tidak ada %s" % os.path.relpath(p, root))
-
-    # Idempoten: lepas dulu kalau sudah ada.
     lepas(root)
-
-    cc_text = read(cc)
-    if CC_ANCHOR not in cc_text:
-        raise ValueError("ConfigurationContainer: applyAppSpecificConfig tidak dikenali")
-    pcp_text = read(pcp)
-    if PCP_ANCHOR not in pcp_text:
-        raise ValueError("PackageConfigPersister: updateConfigIfNeeded tidak dikenali")
-    if "Context mContext" not in read(os.path.join(root, WM + "/ActivityTaskManagerService.java")):
-        raise ValueError("ActivityTaskManagerService: mContext tidak dikenali")
-
-    write(cc, cc_text.replace(CC_ANCHOR, CC_METHOD + CC_ANCHOR, 1))
-    write(pcp, pcp_text.replace(PCP_ANCHOR, PCP_INSERT, 1))
-    # Salin kelas framework.
-    import shutil
+    out = {}
+    for name in names():
+        p = os.path.join(root, WM + name)
+        if not os.path.isfile(p):
+            raise ValueError("tidak ada %s" % name)
+        out[name] = read(p)
+    for name, anchor, line, where in INSERTS:
+        n = out[name].count(anchor)
+        if n != 1:
+            raise ValueError("%s: jangkar ditemukan %d kali" % (name, n))
+        line = line.replace("%s", MARK)
+        out[name] = out[name].replace(anchor, line + anchor if where == "sebelum" else anchor + line)
+    for name, rx, repl, need in WRAPS:
+        out[name], n = rx.subn(repl, out[name])
+        if n < need:
+            raise ValueError("%s: window context ditemukan %d kali" % (name, n))
+    for name, text in out.items():
+        write(os.path.join(root, WM + name), text)
     shutil.copyfile(os.path.join(HERE, "java", "PerAppDpi.java"), os.path.join(root, DST))
+    return 0
+
+
+def status(root):
+    ok = os.path.isfile(os.path.join(root, DST))
+    for name in names():
+        p = os.path.join(root, WM + name)
+        ok = ok and os.path.isfile(p) and "PerAppDpi." in read(p)
+    print("per-app-dpi: %s" % ("terpasang" if ok else "belum"))
     return 0
 
 
@@ -156,7 +147,11 @@ def main():
     if not os.path.isdir(root):
         print("bukan folder: %s" % root, file=sys.stderr)
         return 2
-    return {"pasang": pasang, "lepas": lepas, "status": status}[cmd](root)
+    try:
+        return {"pasang": pasang, "lepas": lepas, "status": status}[cmd](root)
+    except ValueError as e:
+        print("per-app-dpi: %s" % e, file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

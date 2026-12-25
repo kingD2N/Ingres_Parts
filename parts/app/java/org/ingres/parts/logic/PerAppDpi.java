@@ -25,6 +25,9 @@ public final class PerAppDpi {
     /** Settings.Secure (pengguna sekarang) berisi {@link #encode(Map)}; kosong = tidak ada yang diatur. */
     public static final String KEY = "ingres_per_app_dpi";
 
+    /** Settings.Secure yang diisi framework dengan nomor build-nya saat boot (tambalan terpasang). */
+    public static final String KEY_READY = "ingres_per_app_dpi_ready";
+
     public static final int UNSET = 0;
 
     /** Kepadatan (DPI). */

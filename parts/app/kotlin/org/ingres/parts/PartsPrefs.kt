@@ -11,6 +11,7 @@ import org.ingres.parts.logic.TempWarning
 import org.ingres.parts.logic.Calibration
 import org.ingres.parts.logic.IdleRules
 import org.ingres.parts.logic.CacheClean
+import org.ingres.parts.logic.FreezeList
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
@@ -110,6 +111,33 @@ class PartsPrefs(context: Context) {
             .putLong(K_CACHE_AUTO_BYTES, bytes)
             .apply()
     }
+
+    /** Bekukan aplikasi (FreezeList): paket ke tanda kunci (true = dilewati bekukan semua/otomatis). */
+    var freezeList: Map<String, Boolean>
+        get() = FreezeList.decode(prefs.getString(K_FREEZE_LIST, ""))
+        set(v) = prefs.edit().putString(K_FREEZE_LIST, FreezeList.encode(v)).apply()
+
+    /** Bekukan otomatis setelah layar mati [freezeDelay] menit. Bawaan mati. */
+    var freezeAuto: Boolean
+        get() = prefs.getBoolean(K_FREEZE_AUTO, false)
+        set(v) = prefs.edit().putBoolean(K_FREEZE_AUTO, v).apply()
+
+    var freezeDelay: Int
+        get() = FreezeList.normalizeDelay(prefs.getInt(K_FREEZE_DELAY, FreezeList.DEFAULT_DELAY))
+        set(v) = prefs.edit().putInt(K_FREEZE_DELAY, FreezeList.normalizeDelay(v)).apply()
+
+    /** Yang dilewati bekukan otomatis: saat dicas, aplikasi yang sedang dipakai, yang ada notifikasinya. */
+    var freezeSkipCharging: Boolean
+        get() = prefs.getBoolean(K_FREEZE_SKIP_CHARGING, false)
+        set(v) = prefs.edit().putBoolean(K_FREEZE_SKIP_CHARGING, v).apply()
+
+    var freezeSkipBusy: Boolean
+        get() = prefs.getBoolean(K_FREEZE_SKIP_BUSY, true)
+        set(v) = prefs.edit().putBoolean(K_FREEZE_SKIP_BUSY, v).apply()
+
+    var freezeSkipNotif: Boolean
+        get() = prefs.getBoolean(K_FREEZE_SKIP_NOTIF, true)
+        set(v) = prefs.edit().putBoolean(K_FREEZE_SKIP_NOTIF, v).apply()
 
     /** Notifikasi saat baterai boros selama layar mati (DrainReport). */
     var drainAlertEnabled: Boolean
@@ -595,6 +623,12 @@ class PartsPrefs(context: Context) {
                 "idle_radios" to 'b',
                 "idle_radios_min" to 'i',
                 "ram_tidy" to 'b',
+                "freeze_list" to 's',
+                "freeze_auto" to 'b',
+                "freeze_delay" to 'i',
+                "freeze_skip_charging" to 'b',
+                "freeze_skip_busy" to 'b',
+                "freeze_skip_notif" to 'b',
                 "drain_alert" to 'b',
                 "power_limit" to 'b',
                 "power_limit_watts" to 'i',
@@ -655,6 +689,12 @@ class PartsPrefs(context: Context) {
         const val K_CACHE_AUTO_LAST = "cache_auto_last"
         const val K_CACHE_AUTO_APPS = "cache_auto_apps"
         const val K_CACHE_AUTO_BYTES = "cache_auto_bytes"
+        const val K_FREEZE_LIST = "freeze_list"
+        const val K_FREEZE_AUTO = "freeze_auto"
+        const val K_FREEZE_DELAY = "freeze_delay"
+        const val K_FREEZE_SKIP_CHARGING = "freeze_skip_charging"
+        const val K_FREEZE_SKIP_BUSY = "freeze_skip_busy"
+        const val K_FREEZE_SKIP_NOTIF = "freeze_skip_notif"
         const val K_DRAIN_ALERT = "drain_alert"
         const val K_DRAIN_SESSIONS = "drain_sessions"
         const val K_POWER_LIMIT = "power_limit"

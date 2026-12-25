@@ -65,6 +65,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" />
     <!-- Rapikan RAM: IActivityManager.performIdleMaintenance (signature, app platform). -->
     <uses-permission android:name="android.permission.SET_ACTIVITY_WATCHER" />
+    <!-- Bekukan aplikasi: lewati aplikasi yang punya notifikasi (INotificationManager). Izin privileged:
+         wajib ada di daftar privapp (permissions/ di repo ini dan di addons), kalau tidak ROM
+         dengan ro.control_privapp_permissions=enforce bootloop. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATIONS" />
     <!-- Sembunyikan notifikasi tetap JamesDSP sekali (INotificationManager, signature, app platform). -->
     <uses-permission android:name="android.permission.STATUS_BAR_SERVICE" />
 
@@ -104,6 +108,15 @@
                 android:name="com.android.settings.order"
                 android:value="-1" />
         </activity>
+
+        <!-- Pintasan layar utama Bekukan aplikasi: aktifkan lalu buka aplikasi, atau bekukan semua. -->
+        <activity
+            android:name=".FreezeShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <!-- Tombol bahu di luar game dan screenshot Game Toolbox. Dinyalakan otomatis bila dipakai. -->
         <service

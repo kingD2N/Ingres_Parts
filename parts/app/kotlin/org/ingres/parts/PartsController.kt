@@ -119,6 +119,8 @@ class PartsController(private val ctx: Context) {
 
     /** Lokasi & Bluetooth dan rapikan RAM saat layar mati lama. */
     val idle = IdleActions(ctx, prefs)
+    /** Bekukan aplikasi otomatis setelah layar mati (Alat > Bekukan aplikasi). */
+    private val autoFreeze = AutoFreeze(ctx, prefs)
     private val calibTick = Runnable { stepCalibration() }
 
     /** Pemakaian baterai per aplikasi hari ini (halaman Riwayat baterai). */
@@ -333,12 +335,14 @@ class PartsController(private val ctx: Context) {
         setGame(null)
         NetCombo.onScreen(ctx, prefs, false)
         idle.onScreenOff()
+        autoFreeze.onScreenOff(topPackage) { plugged }
         infoOverlay.onScreen(false)
     }
 
     fun onScreenOn() {
         NetCombo.onScreen(ctx, prefs, true)
         idle.onScreenOn()
+        autoFreeze.onScreenOn()
         infoOverlay.onScreen(true)
         JamesDspNotification.hideOnce(ctx, prefs)
         history.onScreen(true)

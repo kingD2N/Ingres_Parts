@@ -5,4 +5,6 @@
 -->
 <resources>
     <color name="ic_launcher_background">#2E7D32</color>
+    <!-- Pintasan layar utama "Bekukan semua" -->
+    <color name="ic_freeze_background">#1565C0</color>
 </resources>

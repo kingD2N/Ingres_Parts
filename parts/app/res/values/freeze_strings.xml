@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Bekukan aplikasi (Alat) dan pintasan layar utama.
+-->
+<resources>
+    <string name="freeze_title">Freeze apps</string>
+    <string name="freeze_summary_none">Turn off apps you rarely use and wake them when you open them</string>
+    <string name="freeze_summary">%1$d of %2$d apps frozen</string>
+    <string name="freeze_summary_auto">%1$s · automatic when the screen is off</string>
+    <string name="section_apps">Apps</string>
+    <string name="freeze_intro">Frozen apps do not run, use no battery, and send no notifications. Their data and logins stay.</string>
+    <string name="freeze_hint">Tap to open, hold for more options</string>
+    <string name="freeze_empty">No apps chosen yet</string>
+    <string name="freeze_all">Freeze all</string>
+    <string name="unfreeze_all">Wake all</string>
+    <string name="freeze_done">%1$d apps frozen</string>
+    <string name="unfreeze_done">%1$d apps active again</string>
+    <string name="freeze_pick">Choose apps</string>
+    <string name="freeze_pick_count">%1$d apps in the list</string>
+    <string name="freeze_pick_system">Show system apps</string>
+    <string name="freeze_pick_system_desc">Freezing system apps can break some features. Apps the phone can\'t work without are not shown.</string>
+    <string name="freeze_open">Open</string>
+    <string name="freeze_one">Freeze</string>
+    <string name="unfreeze_one">Wake</string>
+    <string name="freeze_lock">Lock (never freeze automatically)</string>
+    <string name="freeze_unlock">Unlock</string>
+    <string name="freeze_home">Add to home screen</string>
+    <string name="freeze_info">App info</string>
+    <string name="freeze_remove">Remove from list</string>
+    <string name="freeze_state_frozen">%1$s, frozen</string>
+    <string name="freeze_state_active">%1$s, active</string>
+    <string name="freeze_failed">%1$s can\'t be frozen: the system is using it</string>
+    <string name="unfreeze_failed">%1$s can\'t be woken. Enable it from App info.</string>
+    <string name="freeze_cant_open">This app has no screen to open</string>
+    <string name="freeze_not_installed">This app is no longer installed</string>
+    <string name="freeze_no_shortcut">This launcher does not support shortcuts</string>
+    <string name="section_freeze_auto">Freeze automatically</string>
+    <string name="freeze_auto">After the screen turns off</string>
+    <string name="freeze_auto_desc">Unlocked apps in the list are frozen again</string>
+    <string name="freeze_delay">Delay</string>
+    <string name="freeze_delay_now">Right away</string>
+    <string name="freeze_skip_busy">Skip apps in use</string>
+    <string name="freeze_skip_busy_desc">Music, calls, downloads, navigation, and the app you last had open</string>
+    <string name="freeze_skip_notif">Skip apps with notifications</string>
+    <string name="freeze_skip_notif_desc">Until the notification is cleared</string>
+    <string name="freeze_skip_charging">Not while charging</string>
+    <string name="section_freeze_home">Home screen</string>
+    <string name="freeze_home_desc">A frozen app disappears from the home screen. Hold its icon above and choose Add to home screen: that shortcut wakes and opens it.</string>
+    <string name="freeze_home_all">Shortcut: Freeze all</string>
+    <string name="freeze_home_all_desc">One tap freezes every unlocked app in the list</string>
+</resources>

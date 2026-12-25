@@ -25,3 +25,12 @@ prebuilt_etc {
     system_ext_specific: true,
     sub_dir: "init",
 }
+
+// Daftar izin privileged untuk Bekukan aplikasi (lihat isinya). Diinstal ke
+// /system_ext/etc/permissions bersama aplikasi IngresParts.
+prebuilt_etc {
+    name: "privapp-permissions-ingres-parts-freeze.xml",
+    src: "permissions/privapp-permissions-ingres-parts-freeze.xml",
+    system_ext_specific: true,
+    sub_dir: "permissions",
+}

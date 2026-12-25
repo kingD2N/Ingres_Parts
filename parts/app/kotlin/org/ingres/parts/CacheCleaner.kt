@@ -112,7 +112,7 @@ object CacheCleaner {
     }
 
     /** Paket dengan proses yang terlihat atau terasa (musik, panggilan, layanan latar depan). */
-    private fun inUse(ctx: Context): Set<String> {
+    fun inUse(ctx: Context): Set<String> {
         val am = ctx.getSystemService(ActivityManager::class.java) ?: return emptySet()
         val out = HashSet<String>()
         try {

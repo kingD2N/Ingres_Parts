@@ -57,6 +57,7 @@ public class HostTests {
         glassStyle();
         photoBlur();
         photoCrop();
+        freezeList();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -1212,5 +1213,21 @@ public class HostTests {
         PhotoCrop b = PhotoCrop.decode(z.encode());
         check(Math.abs(b.zoom - z.zoom) < 0.01f && Math.abs(b.cx - z.cx) < 0.001f && Math.abs(b.cy - z.cy) < 0.001f
                 && PhotoCrop.decode("x:1:2").zoom == 1f && PhotoCrop.decode(null) == PhotoCrop.DEFAULT, "posisi: simpan dan baca");
+    }
+
+    private static void freezeList() {
+        java.util.TreeMap<String, Boolean> m = FreezeList.decode("com.b=1;com.a=0;;rusak;=1;com.c d=1;com.d=x");
+        check(m.toString().equals("{com.a=false, com.b=true, com.d=false}") && FreezeList.encode(m).equals("com.a=0;com.b=1;com.d=0"), "beku: simpan dan baca");
+        check(FreezeList.decode(null).isEmpty() && FreezeList.decode("").isEmpty() && FreezeList.encode(m).equals(FreezeList.encode(FreezeList.decode(FreezeList.encode(m)))), "beku: daftar kosong");
+        Set<String> peran = Set.of("com.launcher", "com.keyboard");
+        for (String p : new String[] {"android", "com.android.systemui", "com.google.android.gms", "com.android.providers.telephony", "org.ingres.parts", "com.launcher", "com.keyboard", "", null})
+            check(FreezeList.isProtected(p, 10123, peran), "beku: wajib tidak boleh dibekukan " + p);
+        check(FreezeList.isProtected("com.apa.saja", 1000, peran) && FreezeList.isProtected("com.apa.saja", 1001027, peran), "beku: uid sistem");
+        check(!FreezeList.isProtected("com.shopee.id", 10321, peran) && !FreezeList.isProtected("com.android.printspooler", 10050, peran)
+                && !FreezeList.isProtected("com.google.android.youtube", 1010321, peran), "beku: aplikasi biasa boleh");
+        check(FreezeList.normalizeDelay(7) == 1 && FreezeList.normalizeDelay(0) == 0 && FreezeList.delayMs(0) == 5000 && FreezeList.delayMs(5) == 300000 && FreezeList.delayMs(-3) == 60000, "beku: jeda");
+        check(!FreezeList.shouldFreeze(true, false, false, false) && !FreezeList.shouldFreeze(true, true, false, false), "beku: yang dikunci dilewati");
+        check(FreezeList.shouldFreeze(false, false, true, true), "beku: tombol Bekukan semua tidak melewati apa pun selain kunci");
+        check(FreezeList.shouldFreeze(false, true, false, false) && !FreezeList.shouldFreeze(false, true, true, false) && !FreezeList.shouldFreeze(false, true, false, true), "beku: otomatis melewati yang dipakai dan bernotifikasi");
     }
 }

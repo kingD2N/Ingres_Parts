@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Izin privileged fitur Bekukan aplikasi, dipasang bersama aplikasinya supaya ROM dengan
+    ro.control_privapp_permissions=enforce tidak bootloop walau daftar izin ROM belum diperbarui.
+    Android menggabungkan file ini dengan daftar lain untuk paket yang sama.
+-->
+<permissions>
+    <privapp-permissions package="org.ingres.parts">
+        <permission name="android.permission.ACCESS_NOTIFICATIONS" />
+    </privapp-permissions>
+</permissions>

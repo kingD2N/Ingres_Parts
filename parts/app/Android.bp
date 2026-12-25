@@ -32,5 +32,8 @@ android_app {
         "androidx.compose.runtime_runtime",
         "androidx.core_core-ktx",
     ],
-    required: ["init.ingres_parts.rc"],
+    required: [
+        "init.ingres_parts.rc",
+        "privapp-permissions-ingres-parts-freeze.xml",
+    ],
 }

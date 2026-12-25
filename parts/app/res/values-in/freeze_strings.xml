@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Bekukan aplikasi (Alat) dan pintasan layar utama.
+-->
+<resources>
+    <string name="freeze_title">Bekukan aplikasi</string>
+    <string name="freeze_summary_none">Matikan aplikasi yang jarang dipakai, aktif lagi saat dibuka</string>
+    <string name="freeze_summary">%1$d dari %2$d aplikasi beku</string>
+    <string name="freeze_summary_auto">%1$s · otomatis saat layar mati</string>
+    <string name="section_apps">Aplikasi</string>
+    <string name="freeze_intro">Aplikasi beku tidak berjalan, tidak memakai baterai, dan tidak mengirim notifikasi. Data dan loginnya tetap ada.</string>
+    <string name="freeze_hint">Ketuk untuk membuka, tahan untuk pilihan lain</string>
+    <string name="freeze_empty">Belum ada aplikasi yang dipilih</string>
+    <string name="freeze_all">Bekukan semua</string>
+    <string name="unfreeze_all">Aktifkan semua</string>
+    <string name="freeze_done">%1$d aplikasi dibekukan</string>
+    <string name="unfreeze_done">%1$d aplikasi aktif lagi</string>
+    <string name="freeze_pick">Pilih aplikasi</string>
+    <string name="freeze_pick_count">%1$d aplikasi di daftar</string>
+    <string name="freeze_pick_system">Tampilkan aplikasi sistem</string>
+    <string name="freeze_pick_system_desc">Membekukan aplikasi sistem bisa membuat sebagian fitur tidak jalan. Aplikasi yang wajib untuk HP tidak ditampilkan.</string>
+    <string name="freeze_open">Buka</string>
+    <string name="freeze_one">Bekukan</string>
+    <string name="unfreeze_one">Aktifkan</string>
+    <string name="freeze_lock">Kunci (tidak ikut dibekukan)</string>
+    <string name="freeze_unlock">Buka kunci</string>
+    <string name="freeze_home">Tambah ke layar utama</string>
+    <string name="freeze_info">Info aplikasi</string>
+    <string name="freeze_remove">Hapus dari daftar</string>
+    <string name="freeze_state_frozen">%1$s, beku</string>
+    <string name="freeze_state_active">%1$s, aktif</string>
+    <string name="freeze_failed">%1$s tidak bisa dibekukan karena sedang dipakai sistem</string>
+    <string name="unfreeze_failed">%1$s tidak bisa diaktifkan. Aktifkan dari Info aplikasi.</string>
+    <string name="freeze_cant_open">Aplikasi ini tidak punya halaman untuk dibuka</string>
+    <string name="freeze_not_installed">Aplikasi ini sudah tidak terpasang</string>
+    <string name="freeze_no_shortcut">Launcher ini tidak mendukung pintasan</string>
+    <string name="section_freeze_auto">Bekukan otomatis</string>
+    <string name="freeze_auto">Setelah layar mati</string>
+    <string name="freeze_auto_desc">Aplikasi di daftar yang tidak dikunci dibekukan lagi</string>
+    <string name="freeze_delay">Jeda</string>
+    <string name="freeze_delay_now">Langsung</string>
+    <string name="freeze_skip_busy">Lewati yang sedang dipakai</string>
+    <string name="freeze_skip_busy_desc">Musik, panggilan, unduhan, navigasi, dan aplikasi yang terakhir dibuka</string>
+    <string name="freeze_skip_notif">Lewati yang ada notifikasinya</string>
+    <string name="freeze_skip_notif_desc">Sampai notifikasinya dihapus</string>
+    <string name="freeze_skip_charging">Tidak saat dicas</string>
+    <string name="section_freeze_home">Layar utama</string>
+    <string name="freeze_home_desc">Aplikasi beku hilang dari layar utama. Tahan ikonnya di atas lalu pilih Tambah ke layar utama: pintasan itu mengaktifkan sekaligus membukanya.</string>
+    <string name="freeze_home_all">Pintasan Bekukan semua</string>
+    <string name="freeze_home_all_desc">Sekali ketuk, semua aplikasi di daftar yang tidak dikunci dibekukan</string>
+</resources>

@@ -295,6 +295,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             PerAppDpiScreen(onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_FREEZE -> FreezeScreen(controller, onBack = { screen = SCREEN_MAIN })
         SCREEN_LOOK -> {
             BackHandler { screen = SCREEN_MAIN }
             AppearanceScreen(controller, onBack = { screen = SCREEN_MAIN })
@@ -321,6 +322,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenStatusBar = { screen = SCREEN_STATUS_BAR },
                 onOpenPerAppDpi = { screen = SCREEN_PER_APP_DPI },
                 onOpenAppearance = { screen = SCREEN_LOOK },
+                onOpenFreeze = { screen = SCREEN_FREEZE },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -353,6 +355,7 @@ private const val SCREEN_INFO = "info_overlay"
 private const val SCREEN_STATUS_BAR = "status_bar"
 private const val SCREEN_PER_APP_DPI = "per_app_dpi"
 private const val SCREEN_LOOK = "appearance"
+private const val SCREEN_FREEZE = "freeze"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
@@ -400,6 +403,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
             SearchEntry(R.string.net_combo_title, t, desc = R.string.net_combo_desc),
             SearchEntry(R.string.idle_radios_title, t, desc = R.string.idle_radios_desc),
             SearchEntry(R.string.ram_tidy_title, t, desc = R.string.ram_tidy_desc),
+            SearchEntry(R.string.freeze_title, t, SCREEN_FREEZE, R.string.freeze_intro),
             SearchEntry(R.string.cache_title, t, SCREEN_CLEANER),
             SearchEntry(R.string.clean_title, t, desc = R.string.clean_desc),
             SearchEntry(R.string.backup_title, t, desc = R.string.backup_desc),
@@ -447,6 +451,7 @@ private fun MainScreen(
     onOpenStatusBar: () -> Unit = {},
     onOpenPerAppDpi: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
+    onOpenFreeze: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -579,6 +584,7 @@ private fun MainScreen(
                                         SCREEN_STATUS_BAR -> onOpenStatusBar()
                                         SCREEN_PER_APP_DPI -> onOpenPerAppDpi()
                                         SCREEN_LOOK -> onOpenAppearance()
+                                        SCREEN_FREEZE -> onOpenFreeze()
                                         SCREEN_CROSSHAIR -> onOpenCrosshair()
                                         SCREEN_GAMES -> onOpenPicker()
                                         else -> onOpenGroup(e.group)
@@ -922,6 +928,8 @@ private fun MainScreen(
                     }
                 }
             }
+
+            if (group == GROUP_TOOLS) item { FreezeSection(controller, onOpenFreeze) }
 
             if (group == GROUP_TOOLS) item { IdlePowerSection(controller) }
 

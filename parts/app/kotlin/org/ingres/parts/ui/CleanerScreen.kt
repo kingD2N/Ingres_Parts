@@ -146,7 +146,7 @@ internal fun CleanerScreen(controller: PartsController, onBack: () -> Unit) {
                             Text(
                                 it,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+                                color = bodyColor(),
                             )
                         }
                         Spacer(Modifier.height(8.dp))
@@ -184,7 +184,7 @@ internal fun CleanerScreen(controller: PartsController, onBack: () -> Unit) {
                     Text(
                         stringResource(R.string.cache_auto_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+                        color = bodyColor(),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                     lastRun(context, controller)?.let {

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,7 +89,7 @@ private fun accent(alpha: Float = 1f): Color = MaterialTheme.colorScheme.primary
 
 /** Judul besar di atas halaman utama. */
 @Composable
-internal fun DashboardHeader(title: String) {
+internal fun DashboardHeader(title: String, onAppearance: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -101,10 +103,18 @@ internal fun DashboardHeader(title: String) {
         Spacer(Modifier.width(12.dp))
         Text(
             title,
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineLarge.onBackdrop(),
             fontWeight = FontWeight.SemiBold,
-            color = accent(),
+            color = titleColor(),
+            modifier = Modifier.weight(1f),
         )
+        IconButton(onClick = onAppearance, modifier = Modifier.glassPanel(CircleShape)) {
+            Icon(
+                painterResource(R.drawable.ic_ui_appearance),
+                contentDescription = stringResource(R.string.look_title),
+                tint = accent(),
+            )
+        }
     }
 }
 
@@ -127,16 +137,23 @@ internal fun DashboardHero(
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val surface = MaterialTheme.colorScheme.surface
+    val glass = LocalBackdrop.current != null
+    val back =
+        if (glass) {
+            Modifier.fillMaxWidth().glassPanel(TileShape).clip(TileShape)
+        } else {
+            Modifier.fillMaxWidth()
+                .clip(TileShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(surface, surface, primary.copy(alpha = 0.22f)),
+                        start = Offset(0f, Float.POSITIVE_INFINITY),
+                        end = Offset(Float.POSITIVE_INFINITY, 0f),
+                    ),
+                )
+        }
     Box(
-        Modifier.fillMaxWidth()
-            .clip(TileShape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(surface, surface, primary.copy(alpha = 0.22f)),
-                    start = Offset(0f, Float.POSITIVE_INFINITY),
-                    end = Offset(Float.POSITIVE_INFINITY, 0f),
-                ),
-            )
+        back
             .drawBehind {
                 // Lengkung hiasan di pojok kanan bawah.
                 val stroke = 22.dp.toPx()
@@ -153,7 +170,7 @@ internal fun DashboardHero(
                     )
                 }
             }
-            .border(1.dp, accent(0.35f), TileShape),
+            .then(if (glass) Modifier else Modifier.border(1.dp, accent(0.35f), TileShape)),
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -176,14 +193,14 @@ internal fun DashboardHero(
                         title,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = accent(),
+                        color = titleColor(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = accent(0.8f),
+                        color = if (glass) bodyColor() else accent(0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -218,12 +235,12 @@ private fun HeroStat(
                 "$label ›",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = accent(),
+                color = titleColor(),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = accent())
+            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = titleColor())
         }
         Spacer(Modifier.height(8.dp))
         ProgressLine(fraction, 8)
@@ -231,7 +248,7 @@ private fun HeroStat(
         Text(
             state,
             style = MaterialTheme.typography.bodyMedium,
-            color = accent(0.75f),
+            color = bodyColor(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -327,9 +344,7 @@ private fun IconCircle(@DrawableRes icon: Int?) {
 @Composable
 private fun DashTileCard(tile: DashTile, modifier: Modifier) {
     Column(
-        modifier.clip(TileShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, accent(0.3f), TileShape)
+        modifier.cardPanel(TileShape, MaterialTheme.colorScheme.surface, accent(0.3f))
             .clickable(onClick = tile.onClick)
             .padding(16.dp),
     ) {
@@ -343,14 +358,14 @@ private fun DashTileCard(tile: DashTile, modifier: Modifier) {
             tile.title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = accent(),
+            color = titleColor(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             tile.desc,
             style = MaterialTheme.typography.bodySmall,
-            color = accent(0.75f),
+            color = bodyColor(),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -408,9 +423,7 @@ private fun TileArtView(art: TileArt) {
 internal fun DashboardWideRow(@DrawableRes icon: Int, title: String, desc: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .clip(TileShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, accent(0.3f), TileShape)
+            .cardPanel(TileShape, MaterialTheme.colorScheme.surface, accent(0.3f))
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -418,11 +431,11 @@ internal fun DashboardWideRow(@DrawableRes icon: Int, title: String, desc: Strin
         IconCircle(icon)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = accent())
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = titleColor())
             Text(
                 desc,
                 style = MaterialTheme.typography.bodySmall,
-                color = accent(0.75f),
+                color = bodyColor(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

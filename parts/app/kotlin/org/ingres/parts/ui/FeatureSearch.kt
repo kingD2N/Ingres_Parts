@@ -51,7 +51,7 @@ internal fun FeatureSearchField(query: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = query,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().glassPanel(RoundedCornerShape(28.dp)),
         singleLine = true,
         shape = RoundedCornerShape(28.dp),
         placeholder = { Text(stringResource(R.string.feature_search_hint)) },

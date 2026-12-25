@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -55,7 +56,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -102,6 +102,8 @@ import org.ingres.parts.logic.BreakReminder
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ChargePolicy
 import org.ingres.parts.logic.CoolCharge
+import org.ingres.parts.logic.GlassStyle
+import org.ingres.parts.logic.PhotoBlur
 import org.ingres.parts.logic.ThermalProfile
 
 /** Halaman Ingres Parts, dibuka dari halaman utama Setelan. */
@@ -111,14 +113,30 @@ class PartsActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as? PartsApplication
         val ready = app != null && app.isReady
-        if (ready && app != null) UiTheme.followSystem = app.parts.prefs.uiColorSystem
+        if (ready && app != null) UiTheme.load(this, app.parts.prefs)
         setContent {
             PartsTheme {
-                Surface(Modifier.fillMaxSize()) {
+                SystemBars()
+                GlassHost(if (ready && app != null) app.parts.prefs else null) {
                     if (!ready || app == null) NotReadyScreen()
                     else PartsNav(app.parts, app.speaker, intent?.getStringExtra(Notifier.EXTRA_SCREEN))
                 }
             }
+        }
+    }
+}
+
+/** Ikon status bar putih di atas latar kaca (selalu gelap); tampilan Klasik mengikuti tema sistem. */
+@Composable
+private fun SystemBars() {
+    val activity = LocalContext.current as? ComponentActivity ?: return
+    val glass = UiTheme.isGlass
+    LaunchedEffect(glass) {
+        if (glass) {
+            val dark = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            activity.enableEdgeToEdge(dark, dark)
+        } else {
+            activity.enableEdgeToEdge()
         }
     }
 }
@@ -277,6 +295,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             PerAppDpiScreen(onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_LOOK -> {
+            BackHandler { screen = SCREEN_MAIN }
+            AppearanceScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         else -> {
             // Kembali dari kelompok ditangani MainScreen (gestur kembali prediktif).
             MainScreen(
@@ -298,6 +320,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenInfoOverlay = { screen = SCREEN_INFO },
                 onOpenStatusBar = { screen = SCREEN_STATUS_BAR },
                 onOpenPerAppDpi = { screen = SCREEN_PER_APP_DPI },
+                onOpenAppearance = { screen = SCREEN_LOOK },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -329,6 +352,7 @@ private const val SCREEN_CALIB = "calibration"
 private const val SCREEN_INFO = "info_overlay"
 private const val SCREEN_STATUS_BAR = "status_bar"
 private const val SCREEN_PER_APP_DPI = "per_app_dpi"
+private const val SCREEN_LOOK = "appearance"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
@@ -366,6 +390,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
             SearchEntry(R.string.reports_title, g, SCREEN_REPORTS),
             SearchEntry(R.string.section_triggers, GROUP_TRIGGERS),
             SearchEntry(R.string.trigger_outside_title, GROUP_TRIGGERS),
+            SearchEntry(R.string.look_title, d, SCREEN_LOOK, R.string.look_desc),
             SearchEntry(R.string.mc_title, d, SCREEN_MATERIAL),
             SearchEntry(R.string.so_title, d, SCREEN_SCREEN_OFF),
             SearchEntry(R.string.io_title, d, SCREEN_INFO, R.string.io_desc),
@@ -421,6 +446,7 @@ private fun MainScreen(
     onOpenInfoOverlay: () -> Unit = {},
     onOpenStatusBar: () -> Unit = {},
     onOpenPerAppDpi: () -> Unit = {},
+    onOpenAppearance: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -532,7 +558,7 @@ private fun MainScreen(
             if (group == null) {
                 // Halaman utama gaya dasbor (seperti Setelan RROS). statusTick dibaca supaya
                 // baterai dan suhu ikut diperbarui tiap 2 detik.
-                item { DashboardHeader(stringResource(R.string.app_name)) }
+                item { DashboardHeader(stringResource(R.string.app_name), onOpenAppearance) }
                 item { FeatureSearchField(searchQuery) { searchQuery = it } }
                 if (searchQuery.isNotBlank()) {
                     item {
@@ -552,6 +578,7 @@ private fun MainScreen(
                                         SCREEN_INFO -> onOpenInfoOverlay()
                                         SCREEN_STATUS_BAR -> onOpenStatusBar()
                                         SCREEN_PER_APP_DPI -> onOpenPerAppDpi()
+                                        SCREEN_LOOK -> onOpenAppearance()
                                         SCREEN_CROSSHAIR -> onOpenCrosshair()
                                         SCREEN_GAMES -> onOpenPicker()
                                         else -> onOpenGroup(e.group)
@@ -863,6 +890,7 @@ private fun MainScreen(
 
             if (group == GROUP_DISPLAY) item {
                 Section(stringResource(R.string.section_display)) {
+                    ClickRow(stringResource(R.string.look_title), lookSummary(), onOpenAppearance)
                     ClickRow(
                         stringResource(R.string.mc_title),
                         materialColorSummary(remember { MaterialColor.read(context) }),
@@ -1111,13 +1139,13 @@ internal fun ClickRow(title: String, desc: String?, onClick: () -> Unit) {
 @Composable
 internal fun TitleDesc(title: String, desc: String?, modifier: Modifier) {
     Column(modifier) {
-        // Judul dan keterangan hijau seperti Setelan RROS.
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+        // Judul dan keterangan hijau seperti Setelan RROS; putih di tampilan Kaca.
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor())
         if (desc != null) {
             Text(
                 desc,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+                color = bodyColor(),
             )
         }
     }
@@ -1156,22 +1184,49 @@ private val darkScheme =
         surface = Color(0xFF000000),
     )
 
-/** Warna tampilan Ingres Parts: true = ikut warna sistem (Material You), false = hijau Ingres. */
-internal object UiTheme {
-    var followSystem by mutableStateOf(true)
-}
+/** Skema gelap dengan aksen [accent] (diambil dari foto latar). */
+private fun accentScheme(accent: Int) =
+    darkScheme.copy(
+        primary = Color(accent),
+        onPrimary = Color(PhotoBlur.onAccent(accent)),
+        primaryContainer = Color(PhotoBlur.accentContainer(accent)),
+        onPrimaryContainer = Color(accent),
+        secondaryContainer = Color(PhotoBlur.accentContainer(accent)),
+        onSecondaryContainer = Color(accent),
+    )
 
 @Composable
 private fun PartsTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+    // Latar kaca selalu digelapkan, jadi warnanya selalu skema gelap.
+    val glass = UiTheme.isGlass
+    val dark = glass || isSystemInDarkTheme()
     val context = LocalContext.current
-    val scheme =
+    val photoAccent = if (UiTheme.accentPhoto && UiTheme.style == GlassStyle.PHOTO) UiTheme.photoAccent else null
+    val base =
         when {
+            photoAccent != null -> accentScheme(photoAccent)
             // Latar tetap hitam pekat seperti Setelan RROS (hemat daya di OLED).
             UiTheme.followSystem && dark -> dynamicDarkColorScheme(context).copy(background = Color.Black, surface = Color.Black)
             UiTheme.followSystem -> dynamicLightColorScheme(context)
             dark -> darkScheme
             else -> lightScheme
         }
+    val scheme =
+        if (!glass) base
+        else
+            base.copy(
+                // Halaman tembus pandang ke latar (GlassHost).
+                background = Color.Transparent,
+                onBackground = Color.White,
+                onSurface = Color.White,
+                onSurfaceVariant = Color(0xFFDDE3E0),
+                outline = Color(0x8CFFFFFF),
+                outlineVariant = Color(0x40FFFFFF),
+                secondaryContainer = Color(0x3DFFFFFF),
+                onSecondaryContainer = Color.White,
+                // Dialog: kaca gelap bila halaman di belakangnya bisa diburamkan, selain itu pekat.
+                surfaceContainerHigh = if (remember { blurEnabled(context) }) Color(0xC7161B19) else Color(0xFA161B19),
+                surfaceContainerHighest = Color(0xFF3A413E),
+            )
     MaterialTheme(colorScheme = scheme, content = content)
 }

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -38,7 +39,8 @@ import org.ingres.parts.R
 
 // Halaman dalam gaya Setelan RROS: bilah atas dengan tombol kembali bulat dan judul hijau,
 // lalu tiap kelompok berupa daftar bersegmen (tiap baris kotak sendiri, sudut luar membulat).
-// Hanya tampilan; isi dan aksi tiap baris tidak berubah.
+// Hanya tampilan; isi dan aksi tiap baris tidak berubah. Di tampilan Kaca kotaknya digambar oleh
+// GlassBrush (Glass.kt).
 
 /** Penanda baris yang memulai segmen baru. Anak tanpa penanda ikut segmen sebelumnya. */
 private const val SEGMENT_START = "ingres_segment_start"
@@ -55,13 +57,17 @@ private fun segmentColor(): Color =
 @Composable
 internal fun PartsTopBar(title: String, onBack: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val glass = LocalBackdrop.current != null
     val circle = if (isSystemInDarkTheme()) Color(0xFF1C1C1C) else scheme.surfaceVariant
     TopAppBar(
-        title = { Text(title, fontWeight = FontWeight.Medium) },
+        title = { Text(title, fontWeight = FontWeight.Medium, style = LocalTextStyle.current.onBackdrop()) },
         navigationIcon = {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.padding(start = 4.dp).background(circle, CircleShape),
+                modifier =
+                    Modifier.padding(start = 4.dp).let {
+                        if (glass) it.glassPanel(CircleShape) else it.background(circle, CircleShape)
+                    },
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
@@ -69,7 +75,7 @@ internal fun PartsTopBar(title: String, onBack: () -> Unit) {
         colors =
             TopAppBarDefaults.topAppBarColors(
                 containerColor = scheme.background,
-                titleContentColor = scheme.primary,
+                titleContentColor = titleColor(),
                 navigationIconContentColor = scheme.primary,
             ),
     )
@@ -80,9 +86,9 @@ internal fun PartsTopBar(title: String, onBack: () -> Unit) {
 internal fun SectionTitle(title: String) {
     Text(
         title,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleMedium.onBackdrop(),
         fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.primary,
+        color = titleColor(),
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
     )
 }
@@ -98,12 +104,14 @@ private class SegmentBounds(val tops: IntArray, val bottoms: IntArray)
 @Composable
 internal fun SegmentedColumn(content: @Composable () -> Unit) {
     val color = segmentColor()
+    // Tampilan Kaca: tiap kotak memperlihatkan latar di belakangnya dalam versi buram.
+    val glass = rememberGlassBrush()
     // State: kalau batas segmen berubah, kotak digambar ulang walau tinggi total sama.
     val boundsState = remember { mutableStateOf(SegmentBounds(IntArray(0), IntArray(0))) }
     Layout(
         content = content,
         modifier =
-            Modifier.fillMaxWidth().drawBehind {
+            Modifier.fillMaxWidth().trackGlass(glass).drawBehind {
                 val bounds = boundsState.value
                 val n = bounds.tops.size
                 val outer = 24.dp.toPx()
@@ -124,7 +132,8 @@ internal fun SegmentedColumn(content: @Composable () -> Unit) {
                             bottomLeftCornerRadius = CornerRadius(bottom, bottom),
                         ),
                     )
-                    drawPath(path, color)
+                    if (glass != null) glass.draw(this, path, bounds.tops[i].toFloat(), bounds.bottoms[i].toFloat(), 1.dp.toPx())
+                    else drawPath(path, color)
                 }
             },
     ) { measurables, constraints ->

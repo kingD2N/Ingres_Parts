@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Tampilan Ingres Parts: gaya kaca dan foto latar.
+-->
+<resources>
+    <string name="look_title">Tampilan Ingres Parts</string>
+    <string name="look_desc">Gaya kaca, latar foto, warna aksen, panel Game Toolbox</string>
+    <string name="look_style">Gaya</string>
+    <string name="look_classic">Klasik</string>
+    <string name="look_classic_desc">Latar hitam, ikut tema terang atau gelap</string>
+    <string name="look_glass">Kaca</string>
+    <string name="look_glass_desc">Kartu tembus pandang di atas latar berwarna</string>
+    <string name="look_photo">Kaca + foto</string>
+    <string name="look_photo_desc">Latar dari fotomu sendiri</string>
+    <string name="look_photo_section">Foto</string>
+    <string name="look_pick">Pilih foto</string>
+    <string name="look_pick_desc">Dari galeri; foto aslinya tidak diubah</string>
+    <string name="look_adjust">Atur posisi foto</string>
+    <string name="look_adjust_desc">Geser dan perbesar</string>
+    <string name="look_remove">Hapus foto latar</string>
+    <string name="look_remove_desc">Foto di galeri tetap ada</string>
+    <string name="look_loading">Memproses foto…</string>
+    <string name="look_failed">Foto ini tidak bisa dibuka. Coba foto lain.</string>
+    <string name="look_glass_section">Kaca</string>
+    <string name="look_blur">Buram kaca: %1$d</string>
+    <string name="look_dim">Gelapkan latar: %1$d%%</string>
+    <string name="look_dim_min">Foto ini terang, jadi digelapkan minimal %1$d%% supaya tulisan tetap terbaca</string>
+    <string name="look_card">Kepekatan kartu: %1$d%%</string>
+    <string name="look_reset">Kembalikan ke awal</string>
+    <string name="look_reset_desc">Buram, gelap, dan kepekatan kartu</string>
+    <string name="look_accent">Warna aksen</string>
+    <string name="look_accent_system_desc">Sama dengan warna sistem (Material You)</string>
+    <string name="look_accent_photo">Dari foto</string>
+    <string name="look_accent_photo_desc">Warna yang paling banyak di foto latar</string>
+    <string name="look_accent_photo_none">Foto ini hampir tidak berwarna</string>
+    <string name="look_toolbox">Panel kaca</string>
+    <string name="look_toolbox_desc">Game di belakang panel diburamkan. Mati = panel gelap seperti dulu</string>
+    <string name="look_toolbox_no_blur">Blur sedang mati (mis. Penghemat baterai) atau tidak didukung ROM ini, jadi panel tembus pandang tanpa buram</string>
+    <string name="look_edit_hint">Geser dengan satu jari, perbesar dengan dua jari</string>
+    <string name="look_edit_cancel">Batal</string>
+    <string name="look_edit_use">Pakai</string>
+</resources>

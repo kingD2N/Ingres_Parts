@@ -92,6 +92,7 @@ internal fun ChoiceDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
+            GlassDialogWindow()
             LazyColumn {
                 items(options) { (key, label) ->
                     RadioRow(label, null, key == selected) {

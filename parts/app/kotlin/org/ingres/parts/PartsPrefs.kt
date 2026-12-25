@@ -28,6 +28,8 @@ import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.GameTuning
 import org.ingres.parts.logic.BreakReminder
 import org.ingres.parts.logic.GestureLock
+import org.ingres.parts.logic.GlassStyle
+import org.ingres.parts.logic.PhotoCrop
 import org.ingres.parts.logic.ThermalProfile
 import org.ingres.parts.charging.ChargingStyles
 
@@ -329,6 +331,31 @@ class PartsPrefs(context: Context) {
         get() = prefs.getBoolean(K_UI_COLOR_SYSTEM, true)
         set(v) = prefs.edit().putBoolean(K_UI_COLOR_SYSTEM, v).apply()
 
+    /** Gaya tampilan Ingres Parts (GlassStyle: Klasik, Kaca, Kaca + foto) dan slider kacanya. */
+    var uiGlass: GlassStyle.Config
+        get() = GlassStyle.Config.decode(prefs.getString(K_UI_GLASS, null))
+        set(v) = prefs.edit().putString(K_UI_GLASS, v.encode()).apply()
+
+    /** Posisi dan perbesaran foto latar (PhotoCrop). Tidak ikut cadangan, begitu juga fotonya. */
+    var uiPhotoCrop: PhotoCrop
+        get() = PhotoCrop.decode(prefs.getString(K_UI_PHOTO_CROP, null))
+        set(v) = prefs.edit().putString(K_UI_PHOTO_CROP, v.encode()).apply()
+
+    /** Warna aksen diambil dari foto latar (hanya di gaya Kaca + foto). */
+    var uiAccentPhoto: Boolean
+        get() = prefs.getBoolean(K_UI_ACCENT_PHOTO, false)
+        set(v) = prefs.edit().putBoolean(K_UI_ACCENT_PHOTO, v).apply()
+
+    /** Warna aksen hasil hitungan dari foto (ARGB), 0 = belum ada. */
+    var uiPhotoAccent: Int
+        get() = prefs.getInt(K_UI_PHOTO_ACCENT, 0)
+        set(v) = prefs.edit().putInt(K_UI_PHOTO_ACCENT, v).apply()
+
+    /** Panel Game Toolbox bergaya kaca (buram, tepi terang); false = panel gelap seperti dulu. */
+    var toolboxGlass: Boolean
+        get() = prefs.getBoolean(K_TOOLBOX_GLASS, true)
+        set(v) = prefs.edit().putBoolean(K_TOOLBOX_GLASS, v).apply()
+
     /** Game Toolbox: tab di tepi layar saat game dibuka. */
     var toolboxEnabled: Boolean
         get() = prefs.getBoolean(K_TOOLBOX, false)
@@ -585,6 +612,9 @@ class PartsPrefs(context: Context) {
                 "trigger_app_upper" to 's',
                 "trigger_app_lower" to 's',
                 "trigger_app_combo" to 's',
+                "ui_glass" to 's',
+                "ui_accent_photo" to 'b',
+                "toolbox_glass" to 'b',
                 "toolbox" to 'b',
                 "toolbox_side" to 's',
                 "toolbox_pos" to 'i',
@@ -659,6 +689,11 @@ class PartsPrefs(context: Context) {
         const val K_A11Y_ALWAYS = "a11y_always"
         const val K_CHARGE_ANIM = "charge_anim_style"
         const val K_UI_COLOR_SYSTEM = "ui_color_system"
+        const val K_UI_GLASS = "ui_glass"
+        const val K_UI_PHOTO_CROP = "ui_photo_crop"
+        const val K_UI_ACCENT_PHOTO = "ui_accent_photo"
+        const val K_UI_PHOTO_ACCENT = "ui_photo_accent"
+        const val K_TOOLBOX_GLASS = "toolbox_glass"
         const val K_CHARGE_ANIM_WAKE = "charge_anim_wake"
         const val K_CHARGE_ANIM_SOURCE = "charge_anim_source"
         const val K_SCREEN_OFF_SOURCE = "screen_off_source"

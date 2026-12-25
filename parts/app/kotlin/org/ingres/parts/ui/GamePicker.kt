@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -95,7 +96,7 @@ fun GamePickerScreen(
                 onValueChange = { query = it },
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.search_hint)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glassPanel(OutlinedTextFieldDefaults.shape),
             )
             val list = apps
             if (list == null) {
@@ -106,7 +107,7 @@ fun GamePickerScreen(
                 val shown =
                     list.filter { q.isEmpty() || it.label.contains(q, true) || it.pkg.contains(q, true) }
                         .sortedWith(compareBy<AppEntry>({ it.pkg !in selected }, { it.label.lowercase() }))
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                LazyColumn(Modifier.listPanel(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(shown, key = { it.pkg }) { app ->
                         val checked = app.pkg in selected
                         Row(

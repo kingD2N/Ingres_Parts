@@ -257,6 +257,7 @@ internal fun ColorDialog(name: String, start: Int, onApply: (Int) -> Unit, onRes
         onDismissRequest = onDismiss,
         title = { Text(name) },
         text = {
+            GlassDialogWindow()
             Column {
                 Box(
                     Modifier.fillMaxWidth()

@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.content.pm.PackageManager
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Handler
@@ -33,6 +34,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import org.ingres.parts.logic.BypassGuard
+import org.ingres.parts.logic.GlassStyle
+import org.ingres.parts.logic.PhotoBlur
 import org.ingres.parts.logic.Readings
 import org.ingres.parts.logic.ThermalProfile
 import org.ingres.parts.logic.ToolboxPosition
@@ -42,7 +45,8 @@ import org.ingres.parts.logic.ToolboxPosition
  * lalu menempel ke tepi kiri/kanan terdekat (posisi disimpan). Diketuk = panel gaya HyperOS
  * (Game Turbo): game dan lama main, statistik FPS/suhu/baterai, pilihan performa (thermal), dan
  * kisi ubin bulat: kunci gestur, pop-up, kecerahan, overlay FPS, crosshair + posisinya, sentuhan
- * 480 Hz, resolusi, batas FPS, bersihkan RAM, screenshot. Semua pintasan mengubah setelan Mode game yang sama, jadi
+ * 480 Hz, resolusi, batas FPS, bersihkan RAM, screenshot. Panelnya kaca buram yang serasi dengan
+ * tampilan Kaca Ingres Parts (bisa dimatikan). Semua pintasan mengubah setelan Mode game yang sama, jadi
  * tersimpan untuk game berikutnya. Dipanggil di thread utama.
  */
 class GameToolbox(ctx: Context, private val controller: PartsController) {
@@ -56,14 +60,31 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private var panel: LinearLayout? = null
     private var panelRoot: View? = null
 
+    // Gaya panel (Tampilan Ingres Parts -> Panel kaca) dibaca saat tab dan panel dibuka.
+    private var glass = true
+    private var accent = GameBanner.ACCENT
+    private var onAccent = GameBanner.ON_ACCENT
+
+    /** Aksen hijau, atau warna foto latar bila Ingres Parts juga memakainya. */
+    private fun loadLook() {
+        glass = prefs.toolboxGlass
+        val photo = prefs.uiPhotoAccent
+        val fromPhoto = glass && photo != 0 && prefs.uiAccentPhoto && prefs.uiGlass.style == GlassStyle.PHOTO
+        accent = if (fromPhoto) photo else GameBanner.ACCENT
+        onAccent = if (fromPhoto) PhotoBlur.onAccent(photo) else GameBanner.ON_ACCENT
+    }
+
+    private fun tint(color: Int, alpha: Int) = (alpha shl 24) or (color and 0xFFFFFF)
+
     fun show() {
         if (handle != null) return
+        loadLook()
         val b =
             View(ctx).apply {
                 background =
                     GradientDrawable().apply {
                         cornerRadius = dp(3).toFloat()
-                        setColor(0xCC7EDB7B.toInt())
+                        setColor(tint(accent, 0xCC))
                     }
             }
         val touch =
@@ -190,11 +211,12 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     }
 
     private fun showPanel() {
+        loadLook()
         val p =
             LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(14), dp(14), dp(12))
-                background = solidPanel()
+                background = plainPanel()
             }
         fill(p)
         val scroll =
@@ -257,12 +279,15 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             }
         }
 
-    private fun solidPanel() =
-        GradientDrawable().apply {
-            cornerRadius = dp(28).toFloat()
-            setColor(GameBanner.PANEL)
-            setStroke(dp(1), GameBanner.STROKE)
-        }
+    /** Panel tanpa blur (blur lintas jendela mati atau tidak didukung ROM). */
+    private fun plainPanel(): Drawable =
+        if (glass) GlassEdge(dp(PANEL_R).toFloat(), GLASS_NO_BLUR, dp(1).toFloat())
+        else
+            GradientDrawable().apply {
+                cornerRadius = dp(PANEL_R).toFloat()
+                setColor(GameBanner.PANEL)
+                setStroke(dp(1), GameBanner.STROKE)
+            }
 
     private var blurred = false
 
@@ -271,20 +296,37 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         try {
             if (!wm.isCrossWindowBlurEnabled) return
             val blur = p.viewRootImpl?.createBackgroundBlurDrawable() ?: return
-            blur.setBlurRadius(dp(36))
-            blur.setCornerRadius(dp(28).toFloat())
-            blur.setColor(BLUR_TINT)
+            blur.setBlurRadius(dp(if (glass) 24 else 36))
+            blur.setCornerRadius(dp(PANEL_R).toFloat())
+            blur.setColor(if (glass) GLASS_TINT else BLUR_TINT)
             val edge =
-                GradientDrawable().apply {
-                    cornerRadius = dp(28).toFloat()
-                    setColor(Color.TRANSPARENT)
-                    setStroke(dp(1), GameBanner.STROKE)
+                if (glass) {
+                    GlassEdge(dp(PANEL_R).toFloat(), Color.TRANSPARENT, dp(1).toFloat())
+                } else {
+                    GradientDrawable().apply {
+                        cornerRadius = dp(PANEL_R).toFloat()
+                        setColor(Color.TRANSPARENT)
+                        setStroke(dp(1), GameBanner.STROKE)
+                    }
                 }
             p.background = LayerDrawable(arrayOf(blur, edge))
             blurred = true
         } catch (e: Throwable) {
-            p.background = solidPanel()
+            p.background = plainPanel()
         }
+    }
+
+    /** Kotak atau lingkaran yang tidak aktif di dalam panel. */
+    private fun inner(radius: Int): Drawable =
+        if (glass) GlassEdge(dp(radius).toFloat(), GLASS_TILE, dp(1) * 0.75f, sheen = false)
+        else GradientDrawable().apply { cornerRadius = dp(radius).toFloat(); setColor(TILE_OFF) }
+
+    private fun solid(radius: Int, color: Int): Drawable =
+        GradientDrawable().apply { cornerRadius = dp(radius).toFloat(); setColor(color) }
+
+    /** Bayangan tipis supaya tulisan tetap jelas di atas game yang terang. */
+    private fun TextView.onGlass() {
+        if (glass) setShadowLayer(dp(2).toFloat(), 0f, 0f, 0x99000000.toInt())
     }
 
     /**
@@ -422,7 +464,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
                     }
                 if (d != null) setImageDrawable(d) else {
                     setImageResource(R.drawable.ic_tb_game)
-                    setColorFilter(GameBanner.ACCENT)
+                    setColorFilter(accent)
                 }
                 clipToOutline = true
                 outlineProvider =
@@ -445,6 +487,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
                 text = label
                 setTextColor(GameBanner.TEXT)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                onGlass()
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
@@ -455,10 +498,11 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         r.addView(
             TextView(ctx).apply {
                 text = playedLabel()
-                setTextColor(GameBanner.ACCENT)
+                setTextColor(accent)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                onGlass()
                 setPadding(dp(10), dp(4), dp(10), dp(4))
-                background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0x267EDB7B) }
+                background = solid(12, tint(accent, 0x26))
             },
         )
         return r
@@ -481,7 +525,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(6), dp(8), dp(6), dp(8))
-                background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(TILE_OFF) }
+                background = inner(18)
             }
         var row: LinearLayout? = null
         var n = 0
@@ -496,14 +540,16 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
                 TextView(ctx).apply {
                     setTextColor(GameBanner.TEXT)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                    onGlass()
                     typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 }
             c.addView(v)
             c.addView(
                 TextView(ctx).apply {
                     text = ctx.getString(label)
-                    setTextColor(GameBanner.SUBTEXT)
+                    setTextColor(subtext())
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    onGlass()
                 },
             )
             row?.addView(c, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -512,6 +558,8 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         stats = Stats(cell(R.string.toolbox_stat_fps), cell(R.string.toolbox_stat_cpu), cell(R.string.toolbox_stat_temp), cell(R.string.toolbox_stat_level))
         return box
     }
+
+    private fun subtext() = if (glass) 0xD9FFFFFF.toInt() else GameBanner.SUBTEXT
 
     private fun updateStats() {
         val s = stats ?: return
@@ -524,8 +572,9 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private fun sectionLabel(res: Int) =
         TextView(ctx).apply {
             text = ctx.getString(res)
-            setTextColor(GameBanner.SUBTEXT)
+            setTextColor(subtext())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            onGlass()
             setPadding(dp(4), dp(14), 0, dp(6))
         }
 
@@ -539,15 +588,11 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             row.addView(
                 TextView(ctx).apply {
                     text = if (key == ThermalProfile.KEY_FOLLOW) ctx.getString(R.string.toolbox_perf_follow) else thermalLabel(key)
-                    setTextColor(if (on) GameBanner.ON_ACCENT else GameBanner.TEXT)
+                    setTextColor(if (on) onAccent else GameBanner.TEXT)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    if (on) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    if (on) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else onGlass()
                     setPadding(dp(14), dp(8), dp(14), dp(8))
-                    background =
-                        GradientDrawable().apply {
-                            cornerRadius = dp(18).toFloat()
-                            setColor(if (on) GameBanner.ACCENT else TILE_OFF)
-                        }
+                    background = if (on) solid(18, accent) else inner(18)
                     isClickable = true
                     setOnClickListener {
                         controller.setGameThermal(key)
@@ -582,7 +627,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             }
         val circle =
             FrameLayout(ctx).apply {
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (active) GameBanner.ACCENT else TILE_OFF) }
+                background = if (active) solid(CIRCLE / 2, accent) else inner(CIRCLE / 2)
                 val tv = TypedValue()
                 if (ctx.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) {
                     foreground = ctx.getDrawable(tv.resourceId)
@@ -591,16 +636,17 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         circle.addView(
             ImageView(ctx).apply {
                 setImageResource(icon)
-                setColorFilter(if (active) GameBanner.ON_ACCENT else GameBanner.TEXT)
+                setColorFilter(if (active) onAccent else GameBanner.TEXT)
             },
             FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER),
         )
-        t.addView(circle, LinearLayout.LayoutParams(dp(46), dp(46)))
+        t.addView(circle, LinearLayout.LayoutParams(dp(CIRCLE), dp(CIRCLE)))
         t.addView(
             TextView(ctx).apply {
                 text = ctx.getString(label)
                 setTextColor(GameBanner.TEXT)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                onGlass()
                 gravity = Gravity.CENTER
                 maxLines = 2
                 setPadding(dp(2), dp(5), dp(2), 0)
@@ -610,8 +656,9 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             t.addView(
                 TextView(ctx).apply {
                     text = value
-                    setTextColor(GameBanner.ACCENT)
+                    setTextColor(accent)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    onGlass()
                     gravity = Gravity.CENTER
                 },
             )
@@ -693,5 +740,13 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         const val TILE_OFF = 0x24FFFFFF
         /** Warna di atas blur (gelap transparan seperti panel HyperOS). */
         const val BLUR_TINT = 0x9915181A.toInt()
+        /** Panel kaca: gelap secukupnya di atas blur supaya game di belakangnya tetap tampak. */
+        const val GLASS_TINT = 0x730C1210
+        /** Panel kaca tanpa blur: lebih pekat supaya tulisan tidak bercampur dengan game. */
+        const val GLASS_NO_BLUR = 0xD9101614.toInt()
+        const val GLASS_TILE = 0x1FFFFFFF
+        const val PANEL_R = 28
+        /** Garis tengah lingkaran ikon (dp). */
+        const val CIRCLE = 46
     }
 }

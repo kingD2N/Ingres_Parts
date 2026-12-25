@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Tampilan Ingres Parts: gaya kaca dan foto latar.
+-->
+<resources>
+    <string name="look_title">Ingres Parts appearance</string>
+    <string name="look_desc">Glass style, photo background, accent color, Game Toolbox panel</string>
+    <string name="look_style">Style</string>
+    <string name="look_classic">Classic</string>
+    <string name="look_classic_desc">Black background, follows the light or dark theme</string>
+    <string name="look_glass">Glass</string>
+    <string name="look_glass_desc">See-through cards over a colored background</string>
+    <string name="look_photo">Glass + photo</string>
+    <string name="look_photo_desc">Background from your own photo</string>
+    <string name="look_photo_section">Photo</string>
+    <string name="look_pick">Choose a photo</string>
+    <string name="look_pick_desc">From the gallery; the original is not changed</string>
+    <string name="look_adjust">Adjust position</string>
+    <string name="look_adjust_desc">Drag and zoom</string>
+    <string name="look_remove">Remove photo</string>
+    <string name="look_remove_desc">The photo in your gallery stays</string>
+    <string name="look_loading">Processing photo…</string>
+    <string name="look_failed">This photo can\'t be opened. Try another one.</string>
+    <string name="look_glass_section">Glass</string>
+    <string name="look_blur">Glass blur: %1$d</string>
+    <string name="look_dim">Darken background: %1$d%%</string>
+    <string name="look_dim_min">This photo is bright, so it is darkened by at least %1$d%% to keep text readable</string>
+    <string name="look_card">Card opacity: %1$d%%</string>
+    <string name="look_reset">Reset</string>
+    <string name="look_reset_desc">Blur, darkness, and card opacity</string>
+    <string name="look_accent">Accent color</string>
+    <string name="look_accent_system_desc">Same as the system colors (Material You)</string>
+    <string name="look_accent_photo">From the photo</string>
+    <string name="look_accent_photo_desc">The most common color in the background photo</string>
+    <string name="look_accent_photo_none">This photo has almost no color</string>
+    <string name="look_toolbox">Glass panel</string>
+    <string name="look_toolbox_desc">The game behind the panel is blurred. Off = dark panel as before</string>
+    <string name="look_toolbox_no_blur">Blur is off (for example Battery Saver) or not supported by this ROM, so the panel is see-through without blur</string>
+    <string name="look_edit_hint">Drag with one finger, zoom with two</string>
+    <string name="look_edit_cancel">Cancel</string>
+    <string name="look_edit_use">Use</string>
+</resources>

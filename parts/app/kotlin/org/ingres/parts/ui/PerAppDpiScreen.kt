@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -97,8 +98,8 @@ fun PerAppDpiScreen(onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             Text(
                 stringResource(R.string.dpi_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.bodyMedium.onBackdrop(),
+                color = bodyColor(),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
             OutlinedTextField(
@@ -106,7 +107,7 @@ fun PerAppDpiScreen(onBack: () -> Unit) {
                 onValueChange = { query = it },
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.search_hint)) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glassPanel(OutlinedTextFieldDefaults.shape),
             )
             val list = apps
             if (list == null) {
@@ -116,7 +117,7 @@ fun PerAppDpiScreen(onBack: () -> Unit) {
                 val shown =
                     list.filter { q.isEmpty() || it.label.contains(q, true) || it.pkg.contains(q, true) }
                         .sortedWith(compareBy({ it.pkg !in map.keys }, { it.label.lowercase() }))
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                LazyColumn(Modifier.listPanel(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(shown, key = { it.pkg }) { app ->
                         Row(
                             Modifier.fillMaxWidth().clickable { editing = app }.padding(horizontal = 16.dp, vertical = 8.dp),

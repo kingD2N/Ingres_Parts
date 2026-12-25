@@ -54,6 +54,9 @@ public class HostTests {
         statusBarRows();
         perAppDpi();
         monetPalette();
+        glassStyle();
+        photoBlur();
+        photoCrop();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -1103,5 +1106,111 @@ public class HostTests {
         boolean naik = true;
         for (int i = 1; i < up.length; i++) if (MonetPalette.lstar(q.get("system_" + up[i] + "_dark")) <= MonetPalette.lstar(q.get("system_" + up[i - 1] + "_dark"))) naik = false;
         check(naik && MonetPalette.lstar(q.get("system_surface_light")) > 90, "mp: permukaan gelap makin terang berurutan");
+    }
+
+    private static void glassStyle() {
+        GlassStyle.Config d = GlassStyle.Config.DEFAULT;
+        check(d.style.equals(GlassStyle.CLASSIC), "kaca: bawaan tetap Klasik");
+        GlassStyle.Config c = new GlassStyle.Config(GlassStyle.PHOTO, 20, 40, 15);
+        check(GlassStyle.Config.decode(c.encode()).equals(c) && c.encode().equals("photo:20:40:15"), "kaca: simpan dan baca");
+        for (String bad : new String[] {null, "", "photo", "photo:a:1:2", "photo:1:2"}) check(GlassStyle.Config.decode(bad).equals(d), "kaca: teks rusak = bawaan");
+        GlassStyle.Config j = GlassStyle.Config.decode("aneh:999:-5:99");
+        check(j.style.equals(GlassStyle.CLASSIC) && j.blur == 40 && j.dim == 0 && j.card == 28, "kaca: nilai dijepit");
+        check(c.reset().style.equals(GlassStyle.PHOTO) && c.reset().blur == d.blur && c.reset().dim == d.dim, "kaca: kembali ke awal, gaya tetap");
+        check(GlassStyle.minDim(0.3) == 0 && GlassStyle.minDim(0.58) == 0 && GlassStyle.minDim(1) == 42, "kaca: gelap minimal hanya untuk foto terang");
+        check(GlassStyle.effectiveDim(c.withDim(0), 1) == 42 && GlassStyle.effectiveDim(c, 0.2) == 40, "kaca: pilihan pengguna dipakai bila cukup gelap");
+        // Semua kombinasi slider dan terang foto: tulisan putih di kartu minimal 7:1, aksen hijau minimal 3,5:1.
+        double putih = 99, aksen = 99, judul = 99;
+        for (int b = 0; b <= 100; b += 5) for (int dim = 0; dim <= 80; dim += 10) for (int card = 4; card <= 28; card += 4) {
+            GlassStyle.Config x = new GlassStyle.Config(GlassStyle.PHOTO, 16, dim, card);
+            int g = (int) Math.round(255 * GlassStyle.over(GlassStyle.cardOverlay(x, b / 100.0), b / 100.0));
+            int bg = 0xFF000000 | g << 16 | g << 8 | g;
+            putih = Math.min(putih, MonetPalette.contrast(0xFFFFFFFF, bg));
+            aksen = Math.min(aksen, MonetPalette.contrast(0xFF7EDB7B, bg));
+            int p = (int) Math.round(255 * b / 100.0 * (1 - GlassStyle.effectiveDim(x, b / 100.0) / 100.0));
+            judul = Math.min(judul, MonetPalette.contrast(0xFFFFFFFF, 0xFF000000 | p << 16 | p << 8 | p));
+        }
+        check(putih >= 7 && aksen >= 3.5 && judul >= 3, "kaca: selalu terbaca, putih " + putih + " aksen " + aksen + " judul " + judul);
+        // Foto gelap: kartu lebih terang dari latarnya (kesan kaca).
+        double latar = 0.2 * (1 - 0.35);
+        check(GlassStyle.over(GlassStyle.cardOverlay(d, 0.2), 0.2) > latar + 0.05, "kaca: kartu tampak di atas foto gelap");
+    }
+
+    private static void photoBlur() {
+        int w = 40, h = 30;
+        int[] src = new int[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) src[y * w + x] = x < w / 2 ? 0xFF000000 : 0xFFFFFFFF;
+        int[] same = PhotoBlur.blur(src, w, h, 0);
+        check(Arrays.equals(same, src) && same != src, "blur: 0 = gambar asli");
+        int[] b = PhotoBlur.blur(src, w, h, 3);
+        boolean naik = true, baris = true;
+        for (int y = 0; y < h; y++) for (int x = 1; x < w; x++) {
+            if ((b[y * w + x] & 255) < (b[y * w + x - 1] & 255)) naik = false;
+            if (b[y * w + x] != b[x]) baris = false;
+        }
+        int tengah = b[5 * w + w / 2] & 255;
+        check(naik && baris && tengah > 110 && tengah < 160 && (b[0] & 255) == 0 && (b[w - 1] & 255) == 255, "blur: tepi jadi halus, ujung tetap");
+        int[] rata = new int[w * h];
+        Arrays.fill(rata, 0xFF336699);
+        check(Arrays.equals(PhotoBlur.blur(rata, w, h, 25), rata), "blur: warna rata tidak berubah walau radius besar");
+        // Gambar tidak persegi: titik putih tetap di tempatnya (arah tidak tertukar).
+        int[] titik = new int[w * h];
+        Arrays.fill(titik, 0xFF000000);
+        titik[7 * w + 31] = 0xFFFFFFFF;
+        int[] t = PhotoBlur.blur(titik, w, h, 1);
+        int max = 0;
+        for (int i = 1; i < t.length; i++) if ((t[i] & 255) > (t[max] & 255)) max = i;
+        check(max == 7 * w + 31, "blur: posisi tidak bergeser");
+        check(PhotoBlur.bright(rata) > 0.35 && PhotoBlur.bright(rata) < 0.42 && PhotoBlur.bright(src) == 1 && PhotoBlur.bright(new int[0]) == 0, "blur: terang foto");
+        titik[0] = 0xFFFFFFFF;
+        check(PhotoBlur.bright(titik) == 0, "blur: beberapa titik terang diabaikan");
+
+        // Bulan di foto malam: bagian terang diredam, bagian lain dan ronanya tidak berubah.
+        int[] malam = new int[w * h];
+        Arrays.fill(malam, 0xFF202030);
+        for (int y = 5; y < 12; y++) for (int x = 5; x < 12; x++) malam[y * w + x] = 0xFFFFE0B0;
+        int[] g1 = PhotoBlur.glass(malam, w, h, 0, 1), g2 = PhotoBlur.glass(malam, w, h, 0, PhotoBlur.bright(malam));
+        double[] hu1 = MonetPalette.toHsv(g1[8 * w + 8]), hu2 = MonetPalette.toHsv(g2[8 * w + 8]);
+        check(PhotoBlur.bright(malam) < 0.2 && g1[0] == g2[0] && hu2[2] < 0.65 && hu1[2] > 0.95 && Math.abs(hu1[0] - hu2[0]) < 3, "blur: titik terang diredam, " + hu2[2]);
+
+        check(PhotoBlur.accent(src) == null && PhotoBlur.accent(new int[0]) == null, "aksen: foto hitam putih = tidak ada");
+        int[] foto = new int[1000];
+        for (int i = 0; i < 1000; i++) foto[i] = i < 600 ? 0xFF808080 : i < 900 ? 0xFF1E6FD0 : 0xFFB04030;
+        double[] a = MonetPalette.toHsv(PhotoBlur.accent(foto));
+        check(a[0] > 200 && a[0] < 225, "aksen: rona yang paling banyak, " + a[0]);
+        boolean ok = true;
+        for (int hue = 0; hue < 360; hue += 5) {
+            int c = PhotoBlur.accentOf(hue);
+            if (MonetPalette.contrast(PhotoBlur.onAccent(c), c) < 7 || MonetPalette.contrast(c, PhotoBlur.accentContainer(c)) < 3
+                    || MonetPalette.lstar(c) < 75) ok = false;
+        }
+        check(ok, "aksen: semua rona terang dan tulisannya terbaca");
+    }
+
+    private static void photoCrop() {
+        int vw = 1080, vh = 2400;
+        for (int[] im : new int[][] {{4000, 3000}, {3000, 4000}, {1080, 2400}, {500, 5000}, {300, 300}}) {
+            float[] r = PhotoCrop.DEFAULT.rect(im[0], im[1], vw, vh);
+            float ratio = (r[2] - r[0]) / (r[3] - r[1]);
+            check(r[0] >= 0 && r[1] >= 0 && r[2] <= im[0] + 0.01f && r[3] <= im[1] + 0.01f && Math.abs(ratio - vw / (float) vh) < 0.002f, "posisi: foto menutup layar tanpa gepeng");
+        }
+        float[] m = PhotoCrop.DEFAULT.rect(4000, 3000, vw, vh);
+        check(Math.abs((m[0] + m[2]) / 2 - 2000) < 1 && m[1] == 0 && Math.abs(m[3] - 3000) < 0.01f, "posisi: awal di tengah");
+        // Digeser sejauh apa pun, tepi foto berhenti di tepi layar.
+        PhotoCrop kiri = PhotoCrop.DEFAULT.gesture(99999, 99999, 1, 0, 0, 4000, 3000, vw, vh);
+        check(kiri.rect(4000, 3000, vw, vh)[0] < 0.5f, "posisi: berhenti di tepi kiri foto");
+        // Diperbesar: titik di bawah jari tetap.
+        PhotoCrop a = new PhotoCrop(1.5f, 0.5f, 0.5f);
+        float px = 700, py = 900;
+        float[] r1 = a.rect(4000, 3000, vw, vh);
+        float[] r2 = a.gesture(0, 0, 1.6f, px, py, 4000, 3000, vw, vh).rect(4000, 3000, vw, vh);
+        float x1 = r1[0] + (r1[2] - r1[0]) * px / vw, x2 = r2[0] + (r2[2] - r2[0]) * px / vw;
+        float y1 = r1[1] + (r1[3] - r1[1]) * py / vh, y2 = r2[1] + (r2[3] - r2[1]) * py / vh;
+        check(Math.abs(x1 - x2) < 1.5f && Math.abs(y1 - y2) < 1.5f, "posisi: titik di antara jari tetap saat diperbesar");
+        PhotoCrop z = a.gesture(0, 0, 100, px, py, 4000, 3000, vw, vh);
+        check(z.zoom == PhotoCrop.ZOOM_MAX && a.gesture(0, 0, 0.01f, px, py, 4000, 3000, vw, vh).zoom == 1f, "posisi: batas perbesaran");
+        PhotoCrop b = PhotoCrop.decode(z.encode());
+        check(Math.abs(b.zoom - z.zoom) < 0.01f && Math.abs(b.cx - z.cx) < 0.001f && Math.abs(b.cy - z.cy) < 0.001f
+                && PhotoCrop.decode("x:1:2").zoom == 1f && PhotoCrop.decode(null) == PhotoCrop.DEFAULT, "posisi: simpan dan baca");
     }
 }

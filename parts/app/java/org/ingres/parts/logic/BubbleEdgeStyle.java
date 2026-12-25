@@ -90,8 +90,9 @@ public final class BubbleEdgeStyle {
     }
 
     public static final class Style {
+        /** Di bawah garis FileDock Lunaris (kanan, 35% dari atas, 96dp) supaya tidak bertumpuk. */
         public static final Style DEFAULT =
-                new Style(false, ToolboxPosition.END, 420, 110, 4, COLORS[0], 80, true, true);
+                new Style(false, ToolboxPosition.END, 600, 100, 4, COLORS[0], 80, true, true);
 
         public final boolean on;
         /** ToolboxPosition.START / END. */

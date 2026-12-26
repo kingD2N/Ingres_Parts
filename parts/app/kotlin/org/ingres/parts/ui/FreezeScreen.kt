@@ -105,7 +105,7 @@ private fun freezeSummary(ctx: Context, controller: PartsController): String {
 }
 
 /** Satu aplikasi di daftar. */
-private class FreezeApp(val pkg: String, val label: String, val icon: ImageBitmap?, val frozen: Boolean, val locked: Boolean)
+internal class FreezeApp(val pkg: String, val label: String, val icon: ImageBitmap?, val frozen: Boolean, val locked: Boolean)
 
 private fun loadIcon(pm: PackageManager, ai: ApplicationInfo, px: Int): ImageBitmap? =
     try {
@@ -115,7 +115,7 @@ private fun loadIcon(pm: PackageManager, ai: ApplicationInfo, px: Int): ImageBit
     }
 
 /** Lambat (label + ikon): panggil di luar thread utama. Aplikasi yang sudah dicopot dilewati. */
-private fun loadFreezeApps(ctx: Context, list: Map<String, Boolean>, px: Int): List<FreezeApp> {
+internal fun loadFreezeApps(ctx: Context, list: Map<String, Boolean>, px: Int): List<FreezeApp> {
     val pm = ctx.packageManager
     return list
         .mapNotNull { (pkg, locked) ->
@@ -141,7 +141,15 @@ internal fun FreezeScreen(controller: PartsController, onBack: () -> Unit) {
     var status by remember { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf<FreezeApp?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
 
+    if (adding) {
+        FreezeHomeScreen(controller) {
+            adding = false
+            reload++
+        }
+        return
+    }
     if (picking) {
         FreezePicker(controller) {
             picking = false
@@ -261,6 +269,11 @@ internal fun FreezeScreen(controller: PartsController, onBack: () -> Unit) {
                         color = bodyColor(),
                         modifier = Modifier.segmentStart().padding(horizontal = 16.dp, vertical = 10.dp),
                     )
+                    if (!apps.isNullOrEmpty()) {
+                        ClickRow(stringResource(R.string.freeze_home_many), stringResource(R.string.freeze_home_many_desc)) {
+                            adding = true
+                        }
+                    }
                     ClickRow(stringResource(R.string.freeze_home_all), stringResource(R.string.freeze_home_all_desc)) {
                         shortcut { HomeShortcuts.addFreezeAll(context) }
                     }

@@ -48,8 +48,23 @@
     <string name="freeze_skip_notif_desc">Sampai notifikasinya dihapus</string>
     <string name="freeze_skip_charging">Tidak saat dicas</string>
     <string name="section_freeze_home">Layar utama</string>
-    <string name="freeze_home_desc">Aplikasi beku hilang dari layar utama. Tahan ikonnya di atas lalu pilih Tambah ke layar utama: sekali ketuk, pintasan itu mengaktifkan sekaligus membuka aplikasinya. Ikon Ingres Parts ikut muncul di daftar aplikasi karena launcher membutuhkannya untuk pintasan ini.</string>
+    <string name="freeze_home_desc">Aplikasi beku hilang dari layar utama. Dengan pintasan, sekali ketuk aplikasinya aktif sekaligus terbuka. Tahan ikon di atas untuk menambah satu aplikasi, atau tambah banyak sekaligus di bawah. Ikon Ingres Parts ikut muncul di daftar aplikasi karena launcher membutuhkannya untuk pintasan ini.</string>
     <string name="freeze_home_wait">Menyiapkan pintasan…</string>
     <string name="freeze_home_all">Pintasan Bekukan semua</string>
     <string name="freeze_home_all_desc">Sekali ketuk, semua aplikasi di daftar yang tidak dikunci dibekukan</string>
+    <string name="freeze_home_many">Tambah banyak aplikasi</string>
+    <string name="freeze_home_many_desc">Tandai sebagian atau semua, lalu tambahkan ke layar utama</string>
+    <string name="freeze_home_mark_all">Tandai semua</string>
+    <string name="freeze_home_mark_new">%1$d belum ada di layar utama</string>
+    <string name="freeze_home_mark_again">Semuanya sudah ada di layar utama</string>
+    <string name="freeze_home_there">Sudah ada di layar utama</string>
+    <string name="freeze_home_add">Tambahkan %1$d</string>
+    <string name="freeze_home_note">Launcher meminta konfirmasi sekali untuk tiap aplikasi. Berikutnya dibuka sendiri oleh Ingres Parts.</string>
+    <string name="freeze_home_step">%1$d dari %2$d: %3$s</string>
+    <string name="freeze_home_confirm">Setujui kotak konfirmasi dari launcher. Aplikasi berikutnya menyusul otomatis.</string>
+    <string name="freeze_home_paused">%1$s belum ditambahkan.</string>
+    <string name="freeze_home_retry">Coba lagi</string>
+    <string name="freeze_home_skip">Lewati</string>
+    <string name="freeze_home_stop">Berhenti</string>
+    <string name="freeze_home_result">%1$d aplikasi ditambahkan ke layar utama</string>
 </resources>

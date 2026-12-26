@@ -47,6 +47,8 @@
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <!-- Tombol bahu di luar game: buka kamera dari latar belakang, getar. -->
     <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" />
+    <!-- Kembali ke Ingres Parts bila launcher pindah ke layar utama saat memasang banyak pintasan. -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Laporan bug: logcat. -->
     <uses-permission android:name="android.permission.READ_LOGS" />

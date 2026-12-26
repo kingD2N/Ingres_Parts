@@ -6,9 +6,11 @@
 package org.ingres.parts
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
@@ -34,6 +36,9 @@ object HomeShortcuts {
     const val EXTRA_PKG = "pkg"
     const val ACTION_OPEN = "org.ingres.parts.action.OPEN_FROZEN"
     const val ACTION_FREEZE_ALL = "org.ingres.parts.action.FREEZE_ALL"
+
+    /** Kabar dari sistem: launcher menyetujui pintasan [EXTRA_PKG] (lihat [addApp] dengan notify). */
+    const val ACTION_PINNED = "org.ingres.parts.action.SHORTCUT_PINNED"
 
     /** Launcher perlu waktu sebentar untuk mengenali ikon yang baru dinyalakan. */
     const val ICON_SETTLE_MS = 2500L
@@ -77,8 +82,42 @@ object HomeShortcuts {
         }
     }
 
-    /** Pintasan satu aplikasi. @return false bila launcher tidak mendukung */
-    fun addApp(ctx: Context, pkg: String, label: String): Boolean = request(ctx, appInfo(ctx, pkg, label))
+    /** Launcher yang sedang dipakai bisa menerima pintasan. */
+    fun isSupported(ctx: Context): Boolean =
+        try {
+            ctx.getSystemService(ShortcutManager::class.java)?.isRequestPinShortcutSupported == true
+        } catch (e: Exception) {
+            false
+        }
+
+    /** Aplikasi yang pintasannya sudah ada di layar utama. */
+    fun pinnedApps(ctx: Context): Set<String> =
+        try {
+            ctx.getSystemService(ShortcutManager::class.java)?.pinnedShortcuts.orEmpty()
+                .filter { it.id.startsWith(ID_APP) }
+                .map { it.id.removePrefix(ID_APP) }
+                .toSet()
+        } catch (e: Exception) {
+            emptySet()
+        }
+
+    /**
+     * Pintasan satu aplikasi.
+     *
+     * @param notify kirim [ACTION_PINNED] ke Ingres Parts sendiri begitu launcher menyetujui
+     * @return false bila launcher tidak mendukung
+     */
+    fun addApp(ctx: Context, pkg: String, label: String, notify: Boolean = false): Boolean =
+        request(ctx, appInfo(ctx, pkg, label), if (notify) pinnedSender(ctx, pkg) else null)
+
+    /** Satu PendingIntent per aplikasi (identifier), supaya kabar terlambat tidak tertukar. */
+    private fun pinnedSender(ctx: Context, pkg: String): IntentSender =
+        PendingIntent.getBroadcast(
+            ctx, 0,
+            Intent(ACTION_PINNED).setPackage(ctx.packageName).setIdentifier(pkg).putExtra(EXTRA_PKG, pkg)
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        ).intentSender
 
     fun addFreezeAll(ctx: Context): Boolean = request(ctx, freezeAllInfo(ctx))
 
@@ -107,7 +146,7 @@ object HomeShortcuts {
             .setActivity(homeIcon(ctx))
             .build()
 
-    private fun request(ctx: Context, info: ShortcutInfo?): Boolean =
+    private fun request(ctx: Context, info: ShortcutInfo?, done: IntentSender? = null): Boolean =
         try {
             val sm = ctx.getSystemService(ShortcutManager::class.java)
             if (info == null || sm == null || !sm.isRequestPinShortcutSupported) {
@@ -115,7 +154,7 @@ object HomeShortcuts {
             } else {
                 // Pintasan yang sudah pernah dibuat diminta ulang apa adanya: perbarui dulu isinya.
                 if (sm.pinnedShortcuts.any { it.id == info.id }) sm.updateShortcuts(listOf(info))
-                sm.requestPinShortcut(info, null)
+                sm.requestPinShortcut(info, done)
             }
         } catch (e: Exception) {
             Log.w(TAG, "Gagal meminta pintasan ${info?.id}", e)

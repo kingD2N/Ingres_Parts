@@ -58,6 +58,7 @@ public class HostTests {
         photoBlur();
         photoCrop();
         freezeList();
+        homeQueue();
         bubbleEdge();
         System.out.println("ALL PASS (" + pass + ")");
     }
@@ -1230,6 +1231,56 @@ public class HostTests {
         check(!FreezeList.shouldFreeze(true, false, false, false) && !FreezeList.shouldFreeze(true, true, false, false), "beku: yang dikunci dilewati");
         check(FreezeList.shouldFreeze(false, false, true, true), "beku: tombol Bekukan semua tidak melewati apa pun selain kunci");
         check(FreezeList.shouldFreeze(false, true, false, false) && !FreezeList.shouldFreeze(false, true, true, false) && !FreezeList.shouldFreeze(false, true, false, true), "beku: otomatis melewati yang dipakai dan bernotifikasi");
+    }
+
+    private static void homeQueue() {
+        HomeQueue.Act W = HomeQueue.Act.WAIT, R = HomeQueue.Act.REQUEST, P = HomeQueue.Act.PAUSED, D = HomeQueue.Act.DONE;
+        // Alur biasa: kotak muncul, disetujui, fokus kembali, lanjut ke berikutnya.
+        HomeQueue q = new HomeQueue(java.util.List.of("a", "b", "c"));
+        check(q.tick(0, true, true) == R && "a".equals(q.current()) && q.position() == 1, "layar utama: mulai dari yang pertama");
+        q.requested(0, false);
+        check(q.tick(100, true, true) == W && q.tick(300, false, true) == W && q.tick(9000, false, true) == W, "layar utama: menunggu selama kotak terbuka");
+        q.confirmed("a", 9100);
+        check(q.tick(9200, false, true) == W && q.tick(9300, true, true) == W && q.tick(9950, true, true) == R && "b".equals(q.current()) && q.added() == 1, "layar utama: lanjut setelah kotak tertutup");
+        // Dibatalkan: berhenti sampai dipilih, kotak berikutnya tidak muncul sendiri.
+        q.requested(10000, false);
+        q.tick(10300, false, true);
+        check(q.tick(12000, true, true) == W && q.tick(12700, true, true) == P && q.tick(99000, true, true) == P && q.isPaused(), "layar utama: batal = berhenti dulu");
+        q.retry();
+        check(q.tick(99100, true, true) == R && "b".equals(q.current()), "layar utama: coba lagi");
+        q.requested(99100, false);
+        q.tick(99400, false, true);
+        q.tick(99500, true, true);
+        check(q.tick(100200, true, true) == P, "layar utama: batal kedua kali");
+        q.confirmed("b", 100300);
+        check(!q.isPaused() && q.tick(100400, true, true) == R && "c".equals(q.current()) && q.added() == 2, "layar utama: kabar terlambat tetap dihitung");
+        // Launcher pindah ke layar utama setelah setuju: minta tampil lagi, sekali saja.
+        q.requested(200000, false);
+        check(q.tick(200300, false, false) == W && q.tick(209000, false, false) == W, "layar utama: kotak satu layar penuh tidak direbut");
+        q.confirmed("a", 209100);
+        check(q.added() == 2, "layar utama: kabar pintasan lain diabaikan");
+        q.confirmed("c", 209200);
+        q.confirmed("c", 209300);
+        check(q.added() == 3 && q.tick(209500, false, false) == W && q.tick(210500, false, false) == HomeQueue.Act.RETURN && q.tick(211000, false, false) == W, "layar utama: kembali sekali");
+        check(q.tick(211100, true, true) == W && q.tick(211800, true, true) == D && q.tick(211900, true, true) == D && q.current() == null, "layar utama: selesai");
+        // Pintasan lama: kabar datang sebelum kotak muncul, jadi kotaknya tetap ditunggu.
+        q = new HomeQueue(java.util.List.of("a", "b"));
+        q.requested(0, true);
+        q.confirmed("a", 10);
+        check(q.tick(100, true, true) == W && q.tick(3000, true, true) == W && q.tick(3400, false, false) == W && q.tick(5000, false, false) == W, "layar utama: pintasan lama menunggu kotaknya, tidak merebut layar");
+        check(q.tick(6000, true, true) == W && q.tick(6700, true, true) == R && "b".equals(q.current()), "layar utama: pintasan lama lanjut");
+        // Launcher tanpa kotak konfirmasi, dan launcher yang tidak menanggapi.
+        q.requested(7000, false);
+        q.confirmed("b", 7100);
+        check(q.tick(7200, true, true) == W && q.tick(8600, true, true) == D && q.added() == 2, "layar utama: launcher tanpa kotak");
+        q = new HomeQueue(java.util.List.of("a", "b"));
+        q.requested(0, false);
+        check(q.tick(3000, true, true) == W && q.tick(6100, true, true) == P, "layar utama: tidak ada tanggapan");
+        q.skip();
+        check(q.tick(6200, false, true) == W && q.tick(6300, true, true) == R && "b".equals(q.current()), "layar utama: lewati, tunggu fokus");
+        q.stop();
+        check(q.tick(6400, true, true) == D && q.added() == 0 && q.position() == 2, "layar utama: berhenti");
+        check(new HomeQueue(java.util.List.of()).tick(0, true, true) == D, "layar utama: kosong");
     }
 
     private static void bubbleEdge() {

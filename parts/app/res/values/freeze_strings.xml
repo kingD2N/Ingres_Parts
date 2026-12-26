@@ -48,8 +48,23 @@
     <string name="freeze_skip_notif_desc">Until the notification is cleared</string>
     <string name="freeze_skip_charging">Not while charging</string>
     <string name="section_freeze_home">Home screen</string>
-    <string name="freeze_home_desc">Frozen apps disappear from the home screen. Hold their icon above, then choose Add to home screen: the shortcut unfreezes and opens the app in one tap. The Ingres Parts icon also appears in your app list, because launchers need it for these shortcuts.</string>
+    <string name="freeze_home_desc">Frozen apps disappear from the home screen. A shortcut unfreezes and opens the app in one tap. Hold an app\'s icon above to add just that one, or add many at once below. The Ingres Parts icon also appears in your app list, because launchers need it for these shortcuts.</string>
     <string name="freeze_home_wait">Preparing the shortcut…</string>
     <string name="freeze_home_all">Shortcut: Freeze all</string>
     <string name="freeze_home_all_desc">One tap freezes every unlocked app in the list</string>
+    <string name="freeze_home_many">Add several apps</string>
+    <string name="freeze_home_many_desc">Select some or all, then add them to the home screen</string>
+    <string name="freeze_home_mark_all">Select all</string>
+    <string name="freeze_home_mark_new">%1$d not on the home screen yet</string>
+    <string name="freeze_home_mark_again">All of them are already on the home screen</string>
+    <string name="freeze_home_there">Already on the home screen</string>
+    <string name="freeze_home_add">Add %1$d</string>
+    <string name="freeze_home_note">Your launcher asks for confirmation once per app. Ingres Parts opens the next one by itself.</string>
+    <string name="freeze_home_step">%1$d of %2$d: %3$s</string>
+    <string name="freeze_home_confirm">Approve the launcher\'s confirmation. The next app follows automatically.</string>
+    <string name="freeze_home_paused">%1$s was not added.</string>
+    <string name="freeze_home_retry">Try again</string>
+    <string name="freeze_home_skip">Skip</string>
+    <string name="freeze_home_stop">Stop</string>
+    <string name="freeze_home_result">%1$d apps added to the home screen</string>
 </resources>

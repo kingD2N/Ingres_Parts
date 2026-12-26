@@ -40,10 +40,10 @@ class IngresAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         val app = application as? PartsApplication
-        setKeyFilter(app != null && app.isReady && app.parts.triggersOutsideGame)
+        setKeyFilter(app != null && app.isReady && app.parts.wantsTriggerKeys)
     }
 
-    /** Saring tombol hanya bila ada aksi tombol bahu (tanpa itu tombol lain tidak lewat layanan ini). */
+    /** Saring tombol hanya bila ada aksi atau cahaya tombol bahu (tanpa itu tombol lain tidak lewat layanan ini). */
     fun setKeyFilter(on: Boolean) {
         val info = serviceInfo ?: return
         val f = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
@@ -64,6 +64,13 @@ class IngresAccessibilityService : AccessibilityService() {
         if (!app.isReady) return false
         val c = app.parts
         val p = c.prefs
+        // Setelah aksinya, supaya menggambar cahaya tidak menunda tombol. Berlaku juga saat GameKeys memakainya.
+        // Nilainya disalin dulu: event didaur ulang begitu fungsi ini selesai.
+        if (event.repeatCount == 0) {
+            val key = event.keyCode
+            val down = event.action == KeyEvent.ACTION_DOWN
+            handler.post { c.triggerGlow.key(key, down) }
+        }
         if (c.gameKeysOwnsTriggers || !c.triggersOutsideGame) {
             gesture.reset()
             handler.removeCallbacks(tick)

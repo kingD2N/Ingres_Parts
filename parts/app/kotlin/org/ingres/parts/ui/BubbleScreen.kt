@@ -150,7 +150,7 @@ internal fun BubbleScreen(controller: PartsController, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
@@ -161,7 +161,7 @@ private fun Hint(text: String) {
 
 /** Judul dengan nilai, keterangan, dan slider; [onDone] dipanggil saat slider dilepas. */
 @Composable
-private fun BubbleSlider(text: String, desc: String?, value: Int, min: Int, max: Int, step: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
+internal fun BubbleSlider(text: String, desc: String?, value: Int, min: Int, max: Int, step: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
     Column(Modifier.segmentStart().fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         if (desc != null) TitleDesc(text, desc, Modifier.padding(top = 4.dp))
         else Text(text, style = MaterialTheme.typography.bodyLarge, color = titleColor())

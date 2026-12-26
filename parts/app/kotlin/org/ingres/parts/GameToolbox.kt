@@ -35,6 +35,7 @@ import android.widget.TextView
 import android.widget.Toast
 import org.ingres.parts.logic.BypassGuard
 import org.ingres.parts.logic.GlassStyle
+import org.ingres.parts.logic.GlowStyle
 import org.ingres.parts.logic.PhotoBlur
 import org.ingres.parts.logic.Readings
 import org.ingres.parts.logic.ThermalProfile
@@ -57,6 +58,9 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private var handle: View? = null
     private var handleLp: WindowManager.LayoutParams? = null
     private var bar: View? = null
+
+    /** Gaya tab yang sedang tampil; berubah di setelan = tab dibuat ulang. */
+    private var look: GlowStyle? = null
     private var panel: LinearLayout? = null
     private var panelRoot: View? = null
 
@@ -77,15 +81,28 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private fun tint(color: Int, alpha: Int) = (alpha shl 24) or (color and 0xFFFFFF)
 
     fun show() {
-        if (handle != null) return
+        val style = prefs.glow
+        if (handle != null) {
+            if (panel != null || !tabChanged(look, style)) return
+            hide()
+        }
+        look = style
         loadLook()
         val b =
-            View(ctx).apply {
-                background =
-                    GradientDrawable().apply {
-                        cornerRadius = dp(3).toFloat()
-                        setColor(tint(accent, 0xCC))
-                    }
+            if (style.toolbox) {
+                EdgeGlowView(ctx).apply {
+                    color = style.color
+                    strength = style.alpha / 100f
+                    level = GLOW_IDLE
+                }
+            } else {
+                View(ctx).apply {
+                    background =
+                        GradientDrawable().apply {
+                            cornerRadius = dp(3).toFloat()
+                            setColor(tint(accent, 0xCC))
+                        }
+                }
             }
         val touch =
             object : FrameLayout(ctx) {
@@ -95,13 +112,16 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
                     post { place() }
                 }
             }.apply {
-                addView(b, FrameLayout.LayoutParams(dp(5), dp(64), barGravity()))
+                if (style.toolbox) addView(b)
+                else addView(b, FrameLayout.LayoutParams(dp(5), dp(64), barGravity()))
                 setOnClickListener { if (panel == null) showPanel() else hidePanel() }
                 setOnTouchListener(DragListener())
                 contentDescription = ctx.getString(R.string.toolbox_title)
             }
-        val lp = overlayParams(dp(22), dp(72))
+        val lp =
+            if (style.toolbox) overlayParams(dp(GlowStyle.DEPTH_DP), dp(style.toolboxLength())) else overlayParams(dp(22), dp(72))
         applyPlacement(lp)
+        (b as? EdgeGlowView)?.edge = glowEdge()
         try {
             wm.addView(touch, lp)
             handle = touch
@@ -110,6 +130,17 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         } catch (e: Exception) {
             Log.e(TAG, "Gagal menampilkan Game Toolbox", e)
         }
+    }
+
+    /** Hanya yang terlihat di tab; setelan cahaya tombol bahu tidak ikut. */
+    private fun tabChanged(a: GlowStyle?, b: GlowStyle) =
+        a == null || a.toolbox != b.toolbox || (b.toolbox && (a.color != b.color || a.length != b.length || a.alpha != b.alpha))
+
+    private fun glowEdge() = if (startSide()) GlowStyle.LEFT else GlowStyle.RIGHT
+
+    /** Tab bercahaya: terang penuh selama disentuh. */
+    private fun glow(on: Boolean) {
+        (bar as? EdgeGlowView)?.animateTo(if (on) 1f else GLOW_IDLE, if (on) 110L else 320L)
     }
 
     private fun startSide() = prefs.toolboxSide == ToolboxPosition.START
@@ -135,7 +166,9 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
         applyPlacement(lp)
         val b = bar
         val blp = b?.layoutParams as? FrameLayout.LayoutParams
-        if (b != null && blp != null) {
+        if (b is EdgeGlowView) {
+            b.edge = glowEdge()
+        } else if (b != null && blp != null) {
             blp.gravity = barGravity()
             b.layoutParams = blp
         }
@@ -163,6 +196,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             val lp = handleLp ?: return false
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    glow(true)
                     downX = ev.rawX
                     downY = ev.rawY
                     dragging = false
@@ -186,6 +220,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
                     }
                 }
                 MotionEvent.ACTION_UP -> {
+                    glow(false)
                     if (dragging) {
                         val (w, h) = screenSize()
                         prefs.toolboxSide = ToolboxPosition.sideFor(lp.x + v.width / 2, w)
@@ -195,7 +230,10 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
                         v.performClick()
                     }
                 }
-                MotionEvent.ACTION_CANCEL -> if (dragging) place()
+                MotionEvent.ACTION_CANCEL -> {
+                    glow(false)
+                    if (dragging) place()
+                }
             }
             return true
         }
@@ -730,6 +768,8 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
     private companion object {
         const val TAG = "IngresParts"
         const val STATS_MS = 1000L
+        /** Terang tab bercahaya saat tidak disentuh. */
+        const val GLOW_IDLE = 0.72f
         /** Jeda sebelum status bypass diperbarui setelah ubinnya diketuk. */
         const val BYPASS_REFRESH_MS = 6000L
         /** Lebar satu ubin (dp) dan jumlah kolom ubin alat. */

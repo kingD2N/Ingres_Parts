@@ -59,6 +59,7 @@ public class HostTests {
         photoCrop();
         freezeList();
         homeQueue();
+        glowStyle();
         bubbleEdge();
         System.out.println("ALL PASS (" + pass + ")");
     }
@@ -1281,6 +1282,23 @@ public class HostTests {
         q.stop();
         check(q.tick(6400, true, true) == D && q.added() == 0 && q.position() == 2, "layar utama: berhenti");
         check(new HomeQueue(java.util.List.of()).tick(0, true, true) == D, "layar utama: kosong");
+    }
+
+    private static void glowStyle() {
+        GlowStyle d = GlowStyle.DEFAULT;
+        check(GlowStyle.decode(d.encode()).equals(d) && GlowStyle.decode(null) == d && GlowStyle.decode("") == d, "cahaya: simpan dan baca");
+        GlowStyle g = d.withTrigger(false).withToolbox(false).withColor(0xFF4ADE2E).withLength(999).withAlpha(1).withUpper(-5).withLower(2000);
+        check(g.encode().equals("trig=0;tool=0;rgb=4ADE2E;len=260;a=20;up=0;low=1000") && GlowStyle.decode(g.encode()).equals(g), "cahaya: nilai dibatasi");
+        check(GlowStyle.decode("rgb=zz;len=x;baru=1").equals(d) && d.toolboxLength() == 120, "cahaya: isi rusak memakai bawaan");
+        check(d.pos(TriggerAction.KEY_UPPER) == 250 && d.pos(TriggerAction.KEY_LOWER) == 750, "cahaya: letak tombol");
+        // Tegak: sisi kanan, tombol atas di 25%.
+        check(GlowStyle.place(0, 1080, 2400, 250, 540, 60).toString().equals("2:1020,330 60x540"), "cahaya: tegak");
+        // Miring: sisi yang sama jadi atas (tombol atas di kiri) atau bawah (tombol atas di kanan).
+        check(GlowStyle.place(1, 2400, 1080, 250, 540, 60).toString().equals("1:330,0 540x60"), "cahaya: miring kiri");
+        check(GlowStyle.place(3, 2400, 1080, 250, 540, 60).toString().equals("3:1530,1020 540x60"), "cahaya: miring kanan");
+        check(GlowStyle.place(2, 1080, 2400, 250, 540, 60).toString().equals("0:0,1530 60x540"), "cahaya: terbalik");
+        check(GlowStyle.place(0, 1080, 2400, 0, 540, 60).y == 0 && GlowStyle.place(0, 1080, 2400, 1000, 540, 60).y == 1860, "cahaya: tetap di dalam layar");
+        check(GlowStyle.place(1, 400, 300, 500, 540, 60).toString().equals("1:0,0 400x60"), "cahaya: layar kecil");
     }
 
     private static void bubbleEdge() {

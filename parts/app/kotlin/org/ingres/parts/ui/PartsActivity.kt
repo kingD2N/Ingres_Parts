@@ -296,6 +296,10 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             PerAppDpiScreen(onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_GLOW -> {
+            BackHandler { screen = SCREEN_MAIN }
+            GlowScreen(controller, onBack = { screen = SCREEN_MAIN })
+        }
         SCREEN_BUBBLE -> {
             BackHandler { screen = SCREEN_MAIN }
             BubbleScreen(controller, onBack = { screen = SCREEN_MAIN })
@@ -334,6 +338,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenFreeze = { screen = SCREEN_FREEZE },
                 onOpenAbout = { screen = SCREEN_ABOUT },
                 onOpenBubble = { screen = SCREEN_BUBBLE },
+                onOpenGlow = { screen = SCREEN_GLOW },
                 onOpenCrosshair = {
                     crosshairFromProfile = false
                     screen = SCREEN_CROSSHAIR
@@ -369,6 +374,7 @@ private const val SCREEN_LOOK = "appearance"
 private const val SCREEN_FREEZE = "freeze"
 private const val SCREEN_ABOUT = "about"
 private const val SCREEN_BUBBLE = "bubble"
+private const val SCREEN_GLOW = "glow"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
@@ -406,6 +412,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
             SearchEntry(R.string.reports_title, g, SCREEN_REPORTS),
             SearchEntry(R.string.section_triggers, GROUP_TRIGGERS),
             SearchEntry(R.string.trigger_outside_title, GROUP_TRIGGERS),
+            SearchEntry(R.string.glow_title, GROUP_TRIGGERS, SCREEN_GLOW, R.string.glow_trigger_desc),
             SearchEntry(R.string.look_title, d, SCREEN_LOOK, R.string.look_desc),
             SearchEntry(R.string.mc_title, d, SCREEN_MATERIAL),
             SearchEntry(R.string.so_title, d, SCREEN_SCREEN_OFF),
@@ -469,6 +476,7 @@ private fun MainScreen(
     onOpenFreeze: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenBubble: () -> Unit = {},
+    onOpenGlow: () -> Unit = {},
 ) {
     val prefs = controller.prefs
     val context = LocalContext.current
@@ -604,6 +612,7 @@ private fun MainScreen(
                                         SCREEN_FREEZE -> onOpenFreeze()
                                         SCREEN_ABOUT -> onOpenAbout()
                                         SCREEN_BUBBLE -> onOpenBubble()
+                                        SCREEN_GLOW -> onOpenGlow()
                                         SCREEN_CROSSHAIR -> onOpenCrosshair()
                                         SCREEN_GAMES -> onOpenPicker()
                                         else -> onOpenGroup(e.group)
@@ -895,7 +904,7 @@ private fun MainScreen(
                             onDismiss = { breakDialog = false },
                         )
                     }
-                    GameExtraRows(controller)
+                    GameExtraRows(controller, onOpenGlow)
                     SwitchRow(stringResource(R.string.game_report), stringResource(R.string.game_report_desc), gameReport) {
                         gameReport = it; prefs.gameReport = it; applied()
                     }
@@ -918,7 +927,7 @@ private fun MainScreen(
                             )
                         }
                     }
-                    TriggerActionRows(controller, gameKeysOn = hasGameKeys && gameKeys, onPickApp = onPickApp)
+                    TriggerActionRows(controller, gameKeysOn = hasGameKeys && gameKeys, onPickApp = onPickApp, onOpenGlow = onOpenGlow)
                 }
             }
 

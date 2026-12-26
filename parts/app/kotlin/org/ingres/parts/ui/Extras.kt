@@ -149,7 +149,7 @@ private fun triggerDesc(action: String, pkg: String): String =
  * @param onPickApp buka pemilih aplikasi untuk slot "upper" / "lower" / "combo"
  */
 @Composable
-internal fun TriggerActionRows(controller: PartsController, gameKeysOn: Boolean, onPickApp: (String) -> Unit) {
+internal fun TriggerActionRows(controller: PartsController, gameKeysOn: Boolean, onPickApp: (String) -> Unit, onOpenGlow: () -> Unit) {
     val prefs = controller.prefs
     var upper by remember { mutableStateOf(prefs.triggerUpper) }
     var lower by remember { mutableStateOf(prefs.triggerLower) }
@@ -177,6 +177,7 @@ internal fun TriggerActionRows(controller: PartsController, gameKeysOn: Boolean,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
+    ClickRow(stringResource(R.string.glow_title), stringResource(R.string.glow_trigger_desc), onOpenGlow)
     val which = editing
     if (which != null) {
         // Volume (tekan/tahan) hanya untuk satu tombol, bukan kombinasi.
@@ -220,7 +221,7 @@ internal fun TriggerActionRows(controller: PartsController, gameKeysOn: Boolean,
 
 /** Tambahan Mode game: Game Toolbox, notifikasi pop-up, kunci kecerahan, mode warna saat game. */
 @Composable
-internal fun GameExtraRows(controller: PartsController) {
+internal fun GameExtraRows(controller: PartsController, onOpenGlow: () -> Unit) {
     val prefs = controller.prefs
     val context = LocalContext.current
     var toolbox by remember { mutableStateOf(prefs.toolboxEnabled) }
@@ -233,6 +234,7 @@ internal fun GameExtraRows(controller: PartsController) {
     SwitchRow(stringResource(R.string.toolbox_title), stringResource(R.string.toolbox_desc), toolbox) {
         toolbox = it; prefs.toolboxEnabled = it; controller.applyAll()
     }
+    if (toolbox) ClickRow(stringResource(R.string.glow_toolbox), stringResource(R.string.glow_toolbox_row), onOpenGlow)
     SwitchRow(stringResource(R.string.game_headsup), stringResource(R.string.game_headsup_desc), headsUp) {
         headsUp = it; prefs.gameHideHeadsUp = it; controller.applyAll()
     }

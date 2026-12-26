@@ -180,7 +180,7 @@ public final class BubbleEdgeStyle {
                     number(m, "game", d.hideInGame ? 1 : 0, 10) == 1);
         }
 
-        private static int number(Map<String, String> m, String key, int def, int radix) {
+        static int number(Map<String, String> m, String key, int def, int radix) {
             final String v = m.get(key);
             if (v == null) return def;
             try {

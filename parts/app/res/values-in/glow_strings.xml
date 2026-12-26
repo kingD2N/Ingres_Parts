@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="glow_title">Efek cahaya</string>
+    <string name="glow_trigger">Saat tombol bahu ditekan</string>
+    <string name="glow_trigger_desc">Cahaya di tepi layar, tepat di sebelah tombolnya</string>
+    <string name="glow_needs_action">Beri aksi ke salah satu tombol bahu, atau nyalakan Game Toolbox, supaya Ingres Parts tahu kapan tombolnya ditekan.</string>
+    <string name="glow_upper">Tombol atas di %1$d%%</string>
+    <string name="glow_lower">Tombol bawah di %1$d%%</string>
+    <string name="glow_pos_desc">Dihitung dari atas saat HP tegak. Geser sampai cahayanya sejajar dengan tombol</string>
+    <string name="glow_toolbox">Tab bercahaya</string>
+    <string name="glow_toolbox_desc">Tab di tepi layar saat main game bercahaya, dan makin terang saat disentuh. Mati = tab kecil seperti dulu</string>
+    <string name="glow_toolbox_row">Warna, panjang, dan terangnya</string>
+    <string name="glow_color">Warna cahaya</string>
+    <string name="glow_length">Panjang %1$d dp</string>
+    <string name="glow_alpha">Terang %1$d%%</string>
+    <string name="glow_test">Coba</string>
+    <string name="glow_test_desc">Kedua cahaya menyala sebentar. Tombol bahu juga bisa langsung ditekan</string>
+</resources>

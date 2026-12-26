@@ -12,6 +12,7 @@ import org.ingres.parts.logic.Calibration
 import org.ingres.parts.logic.IdleRules
 import org.ingres.parts.logic.CacheClean
 import org.ingres.parts.logic.FreezeList
+import org.ingres.parts.logic.GlowStyle
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.ChargeCurrent
 import org.ingres.parts.logic.ColorModes
@@ -563,6 +564,11 @@ class PartsPrefs(context: Context) {
         get() = BubbleEdgeStyle.Style.decode(prefs.getString(K_BUBBLE_EDGE, null))
         set(v) = prefs.edit().putString(K_BUBBLE_EDGE, v.encode()).apply()
 
+    /** Efek cahaya di tepi layar: tombol bahu dan tab Game Toolbox. */
+    var glow: GlowStyle
+        get() = GlowStyle.decode(prefs.getString(K_GLOW, null))
+        set(v) = prefs.edit().putString(K_GLOW, v.encode()).apply()
+
     /** Palet kustom (Monet): dipakai atau tidak, dan isinya. */
     var monetEnabled: Boolean
         get() = prefs.getBoolean(K_MONET, false)
@@ -678,6 +684,7 @@ class PartsPrefs(context: Context) {
                 "status_bar_rows" to 's',
                 "bubble_count" to 'i',
                 "bubble_edge" to 's',
+                "glow" to 's',
                 "monet" to 'b',
                 "monet_config" to 's',
                 "game_tuning" to 's',
@@ -771,6 +778,7 @@ class PartsPrefs(context: Context) {
         const val K_STATUS_BAR_ROWS = "status_bar_rows"
         const val K_BUBBLE_COUNT = "bubble_count"
         const val K_BUBBLE_EDGE = "bubble_edge"
+        const val K_GLOW = "glow"
         const val K_MONET = "monet"
         const val K_MONET_CONFIG = "monet_config"
         const val K_MONET_APPLIED = "monet_applied"

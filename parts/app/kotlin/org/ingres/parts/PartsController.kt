@@ -52,6 +52,9 @@ class PartsController(private val ctx: Context) {
     private var infoPreview: InfoOverlayStyle.Style? = null
     /** Garis tepi untuk gelembung, dan gayanya yang sedang dipratinjau (null = tidak). */
     private val bubbleEdge = BubbleEdge(ctx, prefs)
+
+    /** Cahaya di tepi layar saat tombol bahu ditekan. */
+    val triggerGlow = TriggerGlow(ctx, prefs)
     private var bubblePreview: BubbleEdgeStyle.Style? = null
     /** Riwayat baterai (dibaca halaman Riwayat dan laporan bug). */
     val history = BatteryHistory(ctx, prefs, battery)
@@ -538,12 +541,23 @@ class PartsController(private val ctx: Context) {
         if (gameActive && prefs.toolboxEnabled) toolbox.show() else toolbox.hide()
     }
 
+    /**
+     * Cahaya tombol bahu butuh layanan aksesibilitas untuk mengetahui tombolnya ditekan, tetapi tidak
+     * menyalakannya sendiri: hanya ikut bila sudah menyala untuk fitur lain.
+     */
+    val glowHasKeys: Boolean
+        get() = prefs.a11yAlways || prefs.toolboxEnabled || triggersOutsideGame
+
     /** Ada aksi tombol bahu di luar game. */
     val triggersOutsideGame: Boolean
         get() =
             prefs.triggerUpper != TriggerAction.NONE ||
                 prefs.triggerLower != TriggerAction.NONE ||
                 prefs.triggerCombo != TriggerAction.NONE
+
+    /** Tombol bahu perlu disaring: ada aksinya, atau cahayanya menyala. */
+    val wantsTriggerKeys: Boolean
+        get() = triggersOutsideGame || prefs.glow.trigger
 
     /**
      * Layanan aksesibilitas menyala bawaan (a11yAlways), dan selalu menyala bila tombol bahu di luar
@@ -558,7 +572,8 @@ class PartsController(private val ctx: Context) {
         val want = prefs.a11yAlways || prefs.toolboxEnabled || triggersOutsideGame
         IngresAccessibilityService.update(ctx, want)
         prefs.a11yLastSet = want
-        IngresAccessibilityService.instance?.setKeyFilter(triggersOutsideGame)
+        IngresAccessibilityService.instance?.setKeyFilter(wantsTriggerKeys)
+        if (!prefs.glow.trigger) triggerGlow.hide()
     }
 
     /** Kalibrasi baterai sedang berjalan: batas cas dan bypass biasa ditunda. */

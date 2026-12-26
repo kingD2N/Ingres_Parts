@@ -712,6 +712,7 @@ class GameToolbox(ctx: Context, private val controller: PartsController) {
             PixelFormat.TRANSLUCENT,
         ).apply {
             title = "IngresPartsToolbox"
+            trusted()
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
 

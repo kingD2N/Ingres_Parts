@@ -69,6 +69,7 @@ class BubbleEdge(ctx: Context, private val prefs: PartsPrefs) {
                 PixelFormat.TRANSLUCENT,
             ).apply {
                 title = "IngresPartsBubbleEdge"
+                trusted()
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 fitInsetsTypes = 0
             }

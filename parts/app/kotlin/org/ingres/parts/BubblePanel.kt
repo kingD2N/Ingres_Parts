@@ -91,6 +91,7 @@ internal class BubblePanel(private val ctx: Context, private val prefs: PartsPre
                 PixelFormat.TRANSLUCENT,
             ).apply {
                 title = "IngresPartsBubblePanel"
+                trusted()
                 gravity = (if (side == ToolboxPosition.START) Gravity.LEFT else Gravity.RIGHT) or Gravity.CENTER_VERTICAL
                 x = dp(12)
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS

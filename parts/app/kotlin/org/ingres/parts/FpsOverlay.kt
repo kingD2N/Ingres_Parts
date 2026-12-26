@@ -115,6 +115,7 @@ class FpsOverlay(private val ctx: Context, private val prefs: PartsPrefs) {
             ).apply {
                 gravity = Gravity.TOP or Gravity.START
                 title = "IngresPartsOverlay"
+                trusted()
             }
         applyPlacement(tv, lp)
         try {

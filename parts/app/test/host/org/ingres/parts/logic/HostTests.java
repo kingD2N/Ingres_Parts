@@ -1287,10 +1287,27 @@ public class HostTests {
     private static void glowStyle() {
         GlowStyle d = GlowStyle.DEFAULT;
         check(GlowStyle.decode(d.encode()).equals(d) && GlowStyle.decode(null) == d && GlowStyle.decode("") == d, "cahaya: simpan dan baca");
-        GlowStyle g = d.withTrigger(false).withToolbox(false).withColor(0xFF4ADE2E).withLength(999).withAlpha(1).withUpper(-5).withLower(2000);
-        check(g.encode().equals("trig=0;tool=0;rgb=4ADE2E;len=260;a=20;up=0;low=1000") && GlowStyle.decode(g.encode()).equals(g), "cahaya: nilai dibatasi");
+        GlowStyle g = d.withTrigger(false).withToolbox(false).withColor(0xFF4ADE2E).withLength(999).withAlpha(1).withLock(false).withUpper(-5).withLower(2000);
+        check(g.encode().equals("trig=0;tool=0;rgb=4ADE2E;len=260;a=20;lock=0;up=0;low=1000") && GlowStyle.decode(g.encode()).equals(g), "cahaya: nilai dibatasi");
         check(GlowStyle.decode("rgb=zz;len=x;baru=1").equals(d) && d.toolboxLength() == 120, "cahaya: isi rusak memakai bawaan");
         check(d.pos(TriggerAction.KEY_UPPER) == 250 && d.pos(TriggerAction.KEY_LOWER) == 750, "cahaya: letak tombol");
+        // Terkunci di tombol bahu HP: letak atur sendiri tidak dipakai, tetapi tetap tersimpan.
+        GlowStyle own = d.withUpper(100).withLower(900);
+        check(own.pos(TriggerAction.KEY_UPPER) == 250 && own.pos(TriggerAction.KEY_LOWER) == 750, "cahaya: terkunci di tombol HP");
+        check(own.withLock(false).pos(TriggerAction.KEY_UPPER) == 100 && own.withLock(false).pos(TriggerAction.KEY_LOWER) == 900, "cahaya: atur sendiri");
+        check(GlowStyle.decode("trig=1;up=100;low=900").lock, "cahaya: simpanan lama ikut terkunci");
+        // Di semua putaran cahayanya menempel ke bagian layar yang sama, walau ukuran layar belum ikut berganti.
+        for (int key : new int[] {TriggerAction.KEY_UPPER, TriggerAction.KEY_LOWER}) {
+            int top = key == TriggerAction.KEY_UPPER ? 330 : 1530;
+            for (int rot = 0; rot < 4; rot++) {
+                for (boolean swap : new boolean[] {false, true}) {
+                    GlowStyle.Place at = d.placeKey(key, rot, swap ? 2400 : 1080, swap ? 1080 : 2400);
+                    int along = rot == 0 ? at.y : rot == 1 ? at.x : rot == 2 ? 2400 - at.y - at.h : 2400 - at.x - at.w;
+                    check(along == top && Math.max(at.w, at.h) == 540 && Math.min(at.w, at.h) == 66 && at.edge == new int[] {2, 1, 0, 3}[rot],
+                            "cahaya: menempel di tombol, putaran " + rot);
+                }
+            }
+        }
         // Tegak: sisi kanan, tombol atas di 25%.
         check(GlowStyle.place(0, 1080, 2400, 250, 540, 60).toString().equals("2:1020,330 60x540"), "cahaya: tegak");
         // Miring: sisi yang sama jadi atas (tombol atas di kiri) atau bawah (tombol atas di kanan).

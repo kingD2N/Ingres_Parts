@@ -8,6 +8,8 @@
     <string name="glow_trigger">When a shoulder button is pressed</string>
     <string name="glow_trigger_desc">A glow on the screen edge, right next to the button</string>
     <string name="glow_needs_action">Give one of the shoulder buttons an action, or turn on Game Toolbox, so Ingres Parts can tell when they are pressed.</string>
+    <string name="glow_lock">Fit the POCO F4 GT buttons</string>
+    <string name="glow_lock_desc">The glow stays next to the shoulder buttons, also in landscape games. Off = set the position yourself</string>
     <string name="glow_upper">Upper button at %1$d%%</string>
     <string name="glow_lower">Lower button at %1$d%%</string>
     <string name="glow_pos_desc">Measured from the top with the phone upright. Drag until the glow lines up with the button</string>
@@ -15,7 +17,7 @@
     <string name="glow_toolbox_desc">The tab on the screen edge during games glows, and gets brighter when touched. Off = the small tab from before</string>
     <string name="glow_toolbox_row">Color, length, and brightness</string>
     <string name="glow_color">Glow color</string>
-    <string name="glow_length">Length %1$d dp</string>
+    <string name="glow_length">Length %1$d%%</string>
     <string name="glow_alpha">Brightness %1$d%%</string>
     <string name="glow_test">Try it</string>
     <string name="glow_test_desc">Lights up both sides for a moment. You can also press the shoulder buttons</string>

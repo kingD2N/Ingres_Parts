@@ -12,7 +12,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
-import android.util.TypedValue
 import android.view.Display
 import android.view.Gravity
 import android.view.Surface
@@ -29,6 +28,27 @@ class TriggerGlow(private val ctx: Context, private val prefs: PartsPrefs) {
     private val wm = ctx.getSystemService(WindowManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private val slots = mapOf(TriggerAction.KEY_UPPER to Slot(), TriggerAction.KEY_LOWER to Slot())
+
+    /** Layar diputar selagi cahayanya menyala: pindahkan supaya tetap di sebelah tombolnya. */
+    private val turned =
+        object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+
+            override fun onDisplayRemoved(displayId: Int) = Unit
+
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == Display.DEFAULT_DISPLAY) slots.values.forEach { it.follow() }
+            }
+        }
+    private var listening = false
+
+    private fun listen() {
+        val want = slots.values.any { it.shown }
+        if (want == listening) return
+        val dm = ctx.getSystemService(DisplayManager::class.java) ?: return
+        listening = want
+        if (want) dm.registerDisplayListener(turned, main) else dm.unregisterDisplayListener(turned)
+    }
 
     /** Tombol bahu ditekan atau dilepas. */
     fun key(keyCode: Int, down: Boolean) {
@@ -50,6 +70,10 @@ class TriggerGlow(private val ctx: Context, private val prefs: PartsPrefs) {
     private inner class Slot {
         private var view: EdgeGlowView? = null
         private var pressedAt = 0L
+        private var last: Pair<GlowStyle, Int>? = null
+        val shown
+            get() = view != null
+
         private val removeLater = Runnable { remove() }
         /** Kabar "dilepas" hilang (mis. layanan dimatikan saat ditekan). */
         private val timeout = Runnable { release() }
@@ -72,11 +96,27 @@ class TriggerGlow(private val ctx: Context, private val prefs: PartsPrefs) {
                 return
             }
             v.edge = lp.second
+            last = s to keyCode
+            listen()
             v.color = s.color
             v.strength = s.alpha / 100f
             pressedAt = android.os.SystemClock.uptimeMillis()
             v.animateTo(1f, GROW_MS)
             main.postDelayed(timeout, TIMEOUT_MS)
+        }
+
+        /** Layar diputar: letakkan lagi di sebelah tombol yang sama. */
+        fun follow() {
+            val v = view ?: return
+            val (s, keyCode) = last ?: return
+            val lp = params(s, keyCode)
+            if (v.edge == lp.second && same(v.layoutParams as WindowManager.LayoutParams, lp.first)) return
+            try {
+                wm.updateViewLayout(v, lp.first)
+                v.edge = lp.second
+            } catch (e: Exception) {
+                Log.w(TAG, "Cahaya tombol bahu tidak bisa dipindah", e)
+            }
         }
 
         /** @param hold cahaya bertahan paling tidak selama ini sejak ditekan */
@@ -95,6 +135,7 @@ class TriggerGlow(private val ctx: Context, private val prefs: PartsPrefs) {
             main.removeCallbacks(timeout)
             val v = view ?: return
             view = null
+            listen()
             try {
                 wm.removeViewImmediate(v)
             } catch (e: Exception) {
@@ -110,7 +151,7 @@ class TriggerGlow(private val ctx: Context, private val prefs: PartsPrefs) {
         val b = wm.maximumWindowMetrics.bounds
         val rotation =
             ctx.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
-        val at = GlowStyle.place(rotation, b.width(), b.height(), s.pos(keyCode), dp(s.length), dp(GlowStyle.DEPTH_DP))
+        val at = s.placeKey(keyCode, rotation, b.width(), b.height())
         val lp =
             WindowManager.LayoutParams(
                 at.w,
@@ -132,9 +173,6 @@ class TriggerGlow(private val ctx: Context, private val prefs: PartsPrefs) {
             }
         return lp to at.edge
     }
-
-    private fun dp(v: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics).toInt()
 
     private companion object {
         const val TAG = "IngresParts"

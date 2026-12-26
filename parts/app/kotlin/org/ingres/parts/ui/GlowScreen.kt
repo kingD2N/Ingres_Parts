@@ -60,16 +60,21 @@ internal fun GlowScreen(controller: PartsController, onBack: () -> Unit) {
                     }
                     if (style.trigger) {
                         if (!controller.glowHasKeys) Hint(stringResource(R.string.glow_needs_action))
-                        BubbleSlider(
-                            stringResource(R.string.glow_upper, style.upper / 10), stringResource(R.string.glow_pos_desc),
-                            style.upper / 10, 0, 100, 1,
-                            { style = style.withUpper(it * 10); preview(TriggerAction.KEY_UPPER) }, ::save,
-                        )
-                        BubbleSlider(
-                            stringResource(R.string.glow_lower, style.lower / 10), null,
-                            style.lower / 10, 0, 100, 1,
-                            { style = style.withLower(it * 10); preview(TriggerAction.KEY_LOWER) }, ::save,
-                        )
+                        SwitchRow(stringResource(R.string.glow_lock), stringResource(R.string.glow_lock_desc), style.lock) {
+                            set(style.withLock(it), *BOTH)
+                        }
+                        if (!style.lock) {
+                            BubbleSlider(
+                                stringResource(R.string.glow_upper, style.upper / 10), stringResource(R.string.glow_pos_desc),
+                                style.upper / 10, 0, 100, 1,
+                                { style = style.withUpper(it * 10); preview(TriggerAction.KEY_UPPER) }, ::save,
+                            )
+                            BubbleSlider(
+                                stringResource(R.string.glow_lower, style.lower / 10), null,
+                                style.lower / 10, 0, 100, 1,
+                                { style = style.withLower(it * 10); preview(TriggerAction.KEY_LOWER) }, ::save,
+                            )
+                        }
                     }
                 }
             }
@@ -85,7 +90,7 @@ internal fun GlowScreen(controller: PartsController, onBack: () -> Unit) {
                     ColorRow(stringResource(R.string.glow_color), style.color, BubbleEdgeStyle.COLORS) { set(style.withColor(it), *BOTH) }
                     ClickRow(stringResource(R.string.sb_tint_custom), "#" + MonetPalette.hex(style.color)) { colorDialog = true }
                     BubbleSlider(
-                        stringResource(R.string.glow_length, style.length), null,
+                        stringResource(R.string.glow_length, style.length * 100 / GlowStyle.LENGTH_FULL), null,
                         style.length, GlowStyle.LENGTH_MIN, GlowStyle.LENGTH_MAX, 10,
                         { style = style.withLength(it); preview(*BOTH) }, ::save,
                     )

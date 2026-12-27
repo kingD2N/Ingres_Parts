@@ -10,7 +10,10 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.res.TypedArray;
+import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Window;
@@ -78,6 +81,17 @@ public final class IngresGlass {
             Log.w(TAG, "Aplikasi transparan dilewati", e);
             return false;
         }
+    }
+
+    /**
+     * Latar tema untuk jendela transparan. Warna gelap polos dipertahankan: hwui yang menghapusnya
+     * dan mengingatnya sebagai warna halaman, supaya bilah yang sewarna ikut menyatu. Latar lain
+     * (gambar, warna terang) dibuang.
+     */
+    static Drawable pageBackground(Drawable original) {
+        return original instanceof ColorDrawable
+                && IngresGlassConfig.isDarkFill(((ColorDrawable) original).getColor())
+                ? original : new ColorDrawable(Color.TRANSPARENT);
     }
 
     private static boolean isLightTheme(Context context) {

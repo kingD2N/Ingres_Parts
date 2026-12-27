@@ -40,6 +40,10 @@ public final class HostTests {
         check(IngresGlassConfig.forceDarkType(0) == 100 && IngresGlassConfig.forceDarkType(140) == 200
                 && IngresGlassConfig.forceDarkType(-5) == 100, "nilai hwui");
 
+        check(IngresGlassConfig.isDarkFill(0xFF000000) && IngresGlassConfig.isDarkFill(0xFF454545)
+                && !IngresGlassConfig.isDarkFill(0xFF464545) && !IngresGlassConfig.isDarkFill(0xFE000000)
+                && !IngresGlassConfig.isDarkFill(0) && !IngresGlassConfig.isDarkFill(0xFFFFFFFF), "latar gelap polos");
+
         for (String bad : new String[] {null, "", "0;20;35;1;1;1", "1;20", "x;20;35;1;1;1"}) {
             check(!IngresGlassConfig.Dialogs.parse(bad).on && !IngresGlassConfig.Dialogs.parse(bad).spring, "dialog mati");
         }

@@ -1,3 +1,4 @@
+// g++ -std=c++17 -Wall -Wextra -Werror -I../hwui IngresGlassTest.cpp && ./a.out
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -5,20 +6,50 @@
 using android::uirenderer::IngresGlass;
 static bool eq(float a, float b) { return std::fabs(a - b) < 1e-4f; }
 int main() {
-  IngresGlass g{1080, 2400, 1080, 2400, 0.4f};
-  float d = 0.07f;                                  // #121212
-  assert(eq(g.alphaFor(d,d,d,1,1080,2400), 0));     // latar halaman
-  assert(eq(g.alphaFor(d,d,d,1,1080,2200), 0));     // latar daftar
-  assert(eq(g.alphaFor(.12f,.12f,.12f,1,1024,130), .4f)); // kartu Setelan
-  assert(eq(g.alphaFor(d,d,d,1,1080,220), .65f));   // bilah atas
-  assert(eq(g.alphaFor(d,d,d,1,1080,1100), .75f));  // lembar bawah
-  assert(eq(g.alphaFor(d,d,d,1,860,2400), .8f));    // laci
-  assert(g.alphaFor(d,d,d,1,340,100) < 0);          // tombol
-  assert(g.alphaFor(d,d,d,1,1080,3) < 0);           // garis
-  assert(g.alphaFor(1,1,1,1,1080,2400) < 0);        // latar terang
-  assert(g.alphaFor(0,.45f,0,1,900,200) < 0);       // tombol hijau terang
-  assert(g.alphaFor(0,0,0,.6f,1080,2400) < 0);      // scrim
-  IngresGlass z{0, 0, 0, 0, .4f}; assert(z.alphaFor(d,d,d,1,1080,2400) < 0);
-  IngresGlass p{1080, 2400, 1080, 2400, 1.0f}; assert(eq(p.alphaFor(d,d,d,1,1080,220), 1));
-  assert(!IngresGlass::isGlass(0) && !IngresGlass::isGlass(1) && !IngresGlass::isGlass(2) && IngresGlass::isGlass(100) && IngresGlass::isGlass(200) && !IngresGlass::isGlass(201));
-  puts("alpha LULUS"); }
+    int w1, w2, w3;
+    const IngresGlass g{1080, 2400, 1080, 2400, 0.4f, &w1};
+    const float d = 0.07f;  // #121212, warna halaman
+    const float n = 0.13f;  // #212121, bilah berwarna lain
+    // Warna halaman belum dikenal: bilah diperlakukan seperti kartu.
+    assert(eq(g.alphaFor(d, d, d, 1, 1080, 220), .4f));
+    assert(eq(g.alphaFor(d, d, d, 1, 1080, 2400), 0));        // latar halaman
+    assert(eq(g.alphaFor(d, d, d, 1, 1080, 2200), 0));        // latar daftar
+    assert(eq(g.alphaFor(d, d, d, 1, 1080, 220), 0));         // bilah atas sewarna halaman
+    assert(eq(g.alphaFor(d, d, d, 1, 1080, 70), 0));          // judul kelompok (Vector)
+    assert(eq(g.alphaFor(d + .008f, d, d, 1, 1080, 70), 0));  // beda pembulatan warna
+    assert(eq(g.alphaFor(n, n, n, 1, 1080, 220), .4f));       // bilah bawah berwarna lain
+    assert(eq(g.alphaFor(n, n, n, 1, 1024, 130), .4f));       // kartu
+    assert(eq(g.alphaFor(n, n, n, 1, 1024, 1900), .4f));      // kartu panjang bukan halaman
+    assert(eq(g.alphaFor(n, n, n, 1, 1024, 130), .4f));       // kartu lain tidak ikut hilang
+    assert(eq(g.alphaFor(n, n, n, 1, 1080, 1100), .5f));      // lembar bawah
+    assert(eq(g.alphaFor(n, n, n, 1, 860, 2400), .6f));       // laci
+    assert(g.alphaFor(d, d, d, 1, 340, 100) < 0);             // tombol
+    assert(g.alphaFor(d, d, d, 1, 1080, 3) < 0);              // garis
+    assert(g.alphaFor(1, 1, 1, 1, 1080, 2400) < 0);           // latar terang
+    assert(g.alphaFor(0, .45f, 0, 1, 900, 200) < 0);          // tombol hijau terang
+    assert(g.alphaFor(0, 0, 0, .6f, 1080, 2400) < 0);         // scrim
+    // Tiap jendela punya warna halaman sendiri.
+    const IngresGlass g2{1080, 2400, 1080, 2400, 0.4f, &w2};
+    assert(eq(g2.alphaFor(d, d, d, 1, 1080, 220), .4f));
+    assert(eq(g2.alphaFor(n, n, n, 1, 1080, 2400), 0));
+    assert(eq(g2.alphaFor(n, n, n, 1, 1080, 220), 0));
+    assert(eq(g.alphaFor(n, n, n, 1, 1080, 220), .4f));
+    // Halaman berganti warna: yang terakhir yang dipakai.
+    assert(eq(g2.alphaFor(d, d, d, 1, 1080, 2400), 0));
+    assert(eq(g2.alphaFor(n, n, n, 1, 1080, 220), .4f));
+    // Banyak jendela: yang lama dilupakan, tidak ada yang tertukar.
+    char many[20];
+    for (char& c : many) {
+        const IngresGlass x{1080, 2400, 1080, 2400, 0.4f, &c};
+        assert(eq(x.alphaFor(d, d, d, 1, 1080, 220), .4f));
+        assert(eq(x.alphaFor(d, d, d, 1, 1080, 2400), 0));
+        assert(eq(x.alphaFor(d, d, d, 1, 1080, 220), 0));
+    }
+    const IngresGlass z{0, 0, 0, 0, .4f, &w3};
+    assert(z.alphaFor(d, d, d, 1, 1080, 2400) < 0);
+    const IngresGlass p{1080, 2400, 1080, 2400, 1.0f, &w3};
+    assert(eq(p.alphaFor(n, n, n, 1, 1080, 220), 1));
+    assert(!IngresGlass::isGlass(0) && !IngresGlass::isGlass(1) && !IngresGlass::isGlass(2));
+    assert(IngresGlass::isGlass(100) && IngresGlass::isGlass(200) && !IngresGlass::isGlass(201));
+    puts("alpha LULUS");
+}

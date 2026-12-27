@@ -234,7 +234,7 @@ INSERTS = [
         """\
         if (getContainer() == null && !mIsFloating && !mIsTranslucent
                 && IngresGlass.applyToActivity(this, decor)) {
-            mBackgroundDrawable = new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
+            mBackgroundDrawable = IngresGlass.pageBackground(mBackgroundDrawable);
             mBackgroundFallbackDrawable = null;
         }
 """,
@@ -287,7 +287,8 @@ INSERTS = [
                 static_cast<float>(info->screenSize.height()),
                 static_cast<float>(properties().getWidth()),
                 static_cast<float>(properties().getHeight()),
-                (static_cast<int>(info->forceDarkType) - IngresGlass::kGlassBase) / 100.0f};
+                (static_cast<int>(info->forceDarkType) - IngresGlass::kGlassBase) / 100.0f,
+                &info->canvasContext};
         mDisplayList.applyIngresGlass(glass);
         return;
     }
@@ -348,7 +349,9 @@ static void applyGlassToPaint(const IngresGlass& glass, SkPaint& paint, float w,
         seen = paint.getColorFilter()->filterColor4f(color, srgb.get(), srgb.get());
     }
     const float alpha = glass.alphaFor(seen.fR, seen.fG, seen.fB, seen.fA, w, h);
-    if (alpha >= 0) paint.setAlphaf(color.fA * alpha);
+    if (alpha < 0) return;
+    paint.setAlphaf(color.fA * alpha);
+    paint.setBlendMode(SkBlendMode::kSrc);
 }
 
 template <class T>

@@ -43,6 +43,9 @@ public final class IngresGlassConfig {
      */
     public static final int GLASS_BASE = 100;
 
+    /** Komponen warna paling terang yang dianggap gelap (0..255). Sama dengan kMaxDark di hwui. */
+    public static final int MAX_DARK = 69;
+
     /** Tidak pernah dibuat transparan: menggambar jendelanya sendiri atau punya tema kaca sendiri. */
     private static final Set<String> NEVER =
             new LinkedHashSet<>(Arrays.asList("android", "com.android.systemui", "org.ingres.parts"));
@@ -96,6 +99,12 @@ public final class IngresGlassConfig {
 
     public static int forceDarkType(int card) {
         return GLASS_BASE + Math.max(0, Math.min(100, card));
+    }
+
+    /** Warna polos dan gelap: hwui menghapusnya dan memakainya sebagai acuan warna halaman. */
+    public static boolean isDarkFill(int argb) {
+        return (argb >>> 24) == 0xFF && ((argb >> 16) & 0xFF) <= MAX_DARK
+                && ((argb >> 8) & 0xFF) <= MAX_DARK && (argb & 0xFF) <= MAX_DARK;
     }
 
     private static int num(String s, int min, int max, int def) {

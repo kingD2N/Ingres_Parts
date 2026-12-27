@@ -22,7 +22,8 @@ int main() {
     assert(eq(g.alphaFor(n, n, n, 1, 1024, 1900), .4f));      // kartu panjang bukan halaman
     assert(eq(g.alphaFor(n, n, n, 1, 1024, 130), .4f));       // kartu lain tidak ikut hilang
     assert(eq(g.alphaFor(n, n, n, 1, 1080, 1100), .5f));      // lembar bawah
-    assert(eq(g.alphaFor(n, n, n, 1, 860, 2400), .6f));       // laci
+    assert(eq(g.alphaFor(n, n, n, 1, 860, 2400), .4f));       // laci
+    assert(g.alphaFor(n, n, n, 1, 30, 2400) < 0);             // garis tegak, penggulir
     assert(g.alphaFor(d, d, d, 1, 340, 100) < 0);             // tombol
     assert(g.alphaFor(d, d, d, 1, 1080, 3) < 0);              // garis
     assert(g.alphaFor(1, 1, 1, 1, 1080, 2400) < 0);           // latar terang
@@ -45,6 +46,23 @@ int main() {
         assert(eq(x.alphaFor(d, d, d, 1, 1080, 2400), 0));
         assert(eq(x.alphaFor(d, d, d, 1, 1080, 220), 0));
     }
+    // Tata letak lebar (aplikasi Claude satu layar penuh, DPI kecil): bilah menu 140 px di kiri,
+    // area isi 940 px, panel 919 px. Ukuran dan warna dari tangkapan layar HP.
+    const float pg = 11 / 255.0f, pn = 28 / 255.0f;
+    int w4, w5;
+    const IngresGlass c{1080, 2400, 1080, 2400, 0.4f, &w4};
+    assert(eq(c.alphaFor(pg, pg, pg, 1, 1080, 2400), 0));
+    assert(eq(c.alphaFor(pg, pg, pg, 1, 140, 2400), 0));
+    assert(eq(c.alphaFor(pg, pg, pg, 1, 940, 2400), 0));
+    assert(eq(c.alphaFor(pg, pg, pg, 1, 919, 286), 0));
+    assert(eq(c.alphaFor(pn, pn, pn, 1, 919, 2092), .4f));
+    assert(eq(c.alphaFor(pn, pn, pn, 1, 140, 2400), .4f));    // bilah menu berwarna lain
+    // Sama, tapi tidak ada isian selebar jendela: area isi jadi acuan halaman.
+    const IngresGlass e{1080, 2400, 1080, 2400, 0.4f, &w5};
+    assert(eq(e.alphaFor(pn, pn, pn, 1, 919, 2092), .4f));    // panel saja belum dianggap halaman
+    assert(eq(e.alphaFor(pg, pg, pg, 1, 940, 2400), 0));
+    assert(eq(e.alphaFor(pg, pg, pg, 1, 140, 2400), 0));
+    assert(eq(e.alphaFor(pn, pn, pn, 1, 919, 2092), .4f));
     const IngresGlass z{0, 0, 0, 0, .4f, &w3};
     assert(z.alphaFor(d, d, d, 1, 1080, 2400) < 0);
     const IngresGlass p{1080, 2400, 1080, 2400, 1.0f, &w3};

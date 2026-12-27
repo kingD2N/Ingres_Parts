@@ -47,8 +47,10 @@ struct IngresGlass {
         const void* window = nullptr;
         float r = -1, g = -1, b = -1;
 
+        bool known() const { return r >= 0; }
+
         bool sameAs(float r2, float g2, float b2) const {
-            return r >= 0 && std::fabs(r - r2) < 0.012f && std::fabs(g - g2) < 0.012f &&
+            return known() && std::fabs(r - r2) < 0.012f && std::fabs(g - g2) < 0.012f &&
                    std::fabs(b - b2) < 0.012f;
         }
     };
@@ -76,11 +78,14 @@ struct IngresGlass {
         if (std::max(r, std::max(g, b)) > kMaxDark) return -1;
         const float fw = w / windowWidth;
         const float fh = h / windowHeight;
-        // Tombol, chip, ikon, garis pemisah.
-        if (fw < 0.35f || fh < 0.02f) return -1;
+        const bool tall = fh > 0.6f;
+        // Tombol, chip, ikon, garis pemisah. Yang sempit tapi setinggi layar adalah bilah menu
+        // samping (tata letak lebar, mis. DPI kecil atau tablet).
+        if (fw < (tall ? 0.05f : 0.35f) || fh < 0.02f) return -1;
         Page& page = pageOf(window);
-        // Latar halaman: hilang, warna dasarnya dari peredup di belakang jendela.
-        if (fw > 0.97f && fh > 0.6f) {
+        // Latar halaman: hilang, warna dasarnya dari peredup di belakang jendela. Bila tidak ada
+        // yang selebar jendela, area isi di sebelah bilah menu samping yang dianggap halaman.
+        if (tall && (fw > 0.97f || (!page.known() && fw > 0.6f && fh > 0.9f))) {
             page.r = r;
             page.g = g;
             page.b = b;
@@ -88,8 +93,8 @@ struct IngresGlass {
         }
         // Bilah atau judul berwarna sama dengan halaman: menyatu dengan halaman seperti aslinya.
         if (page.sameAs(r, g, b)) return 0;
-        // Laci samping dan lembar yang menutupi isi lain sedikit lebih pekat dari kartu.
-        if (fw <= 0.9f && fh > 0.6f) return std::max(card, 0.6f);
+        // Lembar bawah yang menutupi isi lain sedikit lebih pekat dari kartu. Panel setinggi layar
+        // tidak: di tata letak lebar itu isi halamannya sendiri, bukan laci.
         if (fw > 0.97f && fh >= 0.16f) return std::max(card, 0.5f);
         return card;
     }

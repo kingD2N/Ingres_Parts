@@ -15,6 +15,10 @@
     <string name="gx_dialog_blur">Blur behind dialogs: %1$d</string>
     <string name="gx_dialog_blur_desc">0 = no blur, only dimmed</string>
     <string name="gx_dialog_dim">Dim behind dialogs: %1$d%%</string>
+    <string name="gx_corner">Set dialog corners</string>
+    <string name="gx_corner_desc">Off = keep the shape the app chose. Applies to dialogs and menus with the glass look</string>
+    <string name="gx_corner_value">Corner roundness: %1$d</string>
+    <string name="gx_corner_value_desc">0 = square, higher = rounder</string>
     <string name="gx_dialog_all">Glass dialogs in every app</string>
     <string name="gx_dialog_all_desc">The ROM only does this in system apps</string>
     <string name="gx_popup">Glass pop-up menus</string>

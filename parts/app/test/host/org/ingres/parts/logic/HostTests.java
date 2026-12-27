@@ -1351,9 +1351,9 @@ public class HostTests {
         GlassFx.Dialogs d = GlassFx.Dialogs.DEFAULT;
         check(!d.on && d.forSystem() == null && GlassFx.Dialogs.decode(null) == d && GlassFx.Dialogs.decode("1;2") == d, "kaca: dialog bawaan mati");
         d = d.withOn(true).withBlur(99).withDim(1).withAllApps(false).withPopups(false);
-        check("1;60;10;0;0;1".equals(d.forSystem()) && GlassFx.Dialogs.decode(d.encode()).encode().equals(d.encode()), "kaca: dialog simpan dan baca");
-        check("0;60;10;0;0;1".equals(d.withOn(false).encode()) && d.withOn(false).forSystem() == null, "kaca: dialog mati, angka tetap tersimpan");
-        check("1;20;35;1;1;1".equals(GlassFx.Dialogs.decode("1;x;;1;1;1").encode()), "kaca: dialog isi rusak");
+        check("1;60;10;0;0;1;-1".equals(d.forSystem()) && GlassFx.Dialogs.decode(d.encode()).encode().equals(d.encode()), "kaca: dialog simpan dan baca");
+        check("0;60;10;0;0;1;-1".equals(d.withOn(false).encode()) && d.withOn(false).forSystem() == null, "kaca: dialog mati, angka tetap tersimpan");
+        check("1;20;35;1;1;1;-1".equals(GlassFx.Dialogs.decode("1;x;;1;1;1").encode()), "kaca: dialog isi rusak");
 
         GlassFx.Apps a = GlassFx.Apps.DEFAULT;
         check(a.mode == GlassFx.Apps.MODE_OFF && a.forSystem() == null && GlassFx.Apps.decode("") == a, "kaca: aplikasi bawaan mati");

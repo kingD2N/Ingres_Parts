@@ -15,7 +15,7 @@ import java.util.Set;
  *
  * <pre>
  * Settings.Secure ingres_glass_apps  = "mode;redup;blur;kartu;paket,paket;selalu,selalu"
- * Settings.Secure ingres_dialog_fx   = "nyala;blur;redup;semua;popup;pegas"
+ * Settings.Secure ingres_dialog_fx   = "nyala;blur;redup;semua;popup;pegas;sudut"
  * </pre>
  *
  * Kosong atau rusak = mati, jadi ROM tampil persis seperti bawaannya.
@@ -126,7 +126,8 @@ public final class IngresGlassConfig {
 
     /** Efek dialog dan pop-up. */
     public static final class Dialogs {
-        public static final Dialogs OFF = new Dialogs(false, 0, 100, false, false, false);
+        public static final Dialogs OFF = new Dialogs(false, 0, 100, false, false, false, -1);
+        public static final int MAX_CORNER_DP = 40;
 
         public final boolean on;
         /** Blur layar di belakang dialog, dp (0 = tanpa). */
@@ -139,14 +140,18 @@ public final class IngresGlassConfig {
         public final boolean popups;
         /** Dialog muncul dengan gerakan pegas. */
         public final boolean spring;
+        /** Sudut permukaan dialog, dp (0 = kotak); -1 = bentuk dari aplikasinya. */
+        public final int cornerDp;
 
-        private Dialogs(boolean on, int blurDp, int maxDim, boolean allApps, boolean popups, boolean spring) {
+        private Dialogs(boolean on, int blurDp, int maxDim, boolean allApps, boolean popups, boolean spring,
+                int cornerDp) {
             this.on = on;
             this.blurDp = blurDp;
             this.maxDim = maxDim;
             this.allApps = allApps;
             this.popups = popups;
             this.spring = spring;
+            this.cornerDp = cornerDp;
         }
 
         public static Dialogs parse(String raw) {
@@ -154,7 +159,8 @@ public final class IngresGlassConfig {
             final String[] p = raw.split(";", -1);
             if (p.length < 6 || !"1".equals(p[0].trim())) return OFF;
             return new Dialogs(true, num(p[1], 0, MAX_BLUR_DP, 20), num(p[2], 0, 100, 35),
-                    "1".equals(p[3].trim()), "1".equals(p[4].trim()), "1".equals(p[5].trim()));
+                    "1".equals(p[3].trim()), "1".equals(p[4].trim()), "1".equals(p[5].trim()),
+                    p.length > 6 ? num(p[6], -1, MAX_CORNER_DP, -1) : -1);
         }
     }
 }

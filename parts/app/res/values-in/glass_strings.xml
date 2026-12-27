@@ -15,6 +15,10 @@
     <string name="gx_dialog_blur">Blur di belakang dialog: %1$d</string>
     <string name="gx_dialog_blur_desc">0 = tanpa blur, hanya diredupkan</string>
     <string name="gx_dialog_dim">Redup di belakang dialog: %1$d%%</string>
+    <string name="gx_corner">Atur sudut dialog</string>
+    <string name="gx_corner_desc">Mati = ikut bentuk dari aplikasinya. Berlaku di dialog dan menu yang berkaca</string>
+    <string name="gx_corner_value">Kelengkungan sudut: %1$d</string>
+    <string name="gx_corner_value_desc">0 = kotak, makin besar makin membulat</string>
     <string name="gx_dialog_all">Dialog berkaca di semua aplikasi</string>
     <string name="gx_dialog_all_desc">Bawaan ROM hanya di aplikasi sistem</string>
     <string name="gx_popup">Menu pop-up berkaca</string>

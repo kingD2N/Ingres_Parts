@@ -210,6 +210,50 @@ INSERTS = [
 """,
     ),
     (
+        POLICY + "AxDialogBlurController.java",
+        "        if (mWindow != null && hadBackgrounds != hasBlurBackgrounds()) {\n",
+        BEFORE,
+        """\
+        // Beberapa permukaan sekaligus (kepala dan isi terpisah) tidak dibulatkan satu per satu.
+        if (mBackgrounds.size() == 1 && (mToastParams == null
+                || mToastParams.type != WindowManager.LayoutParams.TYPE_TOAST)) {
+            mBackgrounds.valueAt(0).applyIngresCorner();
+        }
+""",
+    ),
+    (
+        POLICY + "AxDialogBlurController.java",
+        "        public BackgroundRenderer copyForView(View view) {\n",
+        BEFORE,
+        """\
+        // Sudut pilihan pengguna, -1 = bentuk dari aplikasinya.
+        private float mIngresCorner = -1f;
+        private boolean mIngresCornerDone;
+
+        void applyIngresCorner() {
+            if (mIngresCornerDone || mView.getWidth() == 0 || mView.getHeight() == 0) return;
+            mIngresCornerDone = true;
+            final float radius = IngresGlass.dialogCorner(mView.getContext());
+            if (radius < 0) return;
+            mBackground.mutate();
+            mBackground.setBounds(0, 0, mView.getWidth(), mView.getHeight());
+            mIngresCorner = IngresGlass.roundSurface(mView, surfaceDrawable(mBackground), radius);
+        }
+
+""",
+    ),
+    (
+        POLICY + "AxDialogBlurController.java",
+        "            if (drawBlur) {\n",
+        BEFORE,
+        """\
+            if (mIngresCorner > 0 && !(surface instanceof GradientDrawable)) {
+                cornerRadius = Math.min(mIngresCorner,
+                        Math.min(surfaceBounds.width(), surfaceBounds.height()) / 2f);
+            }
+""",
+    ),
+    (
         WM + "WindowStateAnimator.java",
         "                    a = mWin.mDisplayContent.mTransitionAnimation.loadAnimationAttr(\n"
         "                            mWin.mAttrs, attr);\n",

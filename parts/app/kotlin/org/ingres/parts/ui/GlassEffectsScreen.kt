@@ -98,6 +98,16 @@ internal fun GlassEffectsScreen(controller: PartsController, onBack: () -> Unit)
                             stringResource(R.string.gx_dialog_dim, dialogs.dim), null,
                             dialogs.dim, GlassFx.Dialogs.DIM_MIN, GlassFx.Dialogs.DIM_MAX, 1, { dialogs = dialogs.withDim(it) }, ::saveDialogs,
                         )
+                        val shaped = dialogs.corner != GlassFx.Dialogs.CORNER_APP
+                        SwitchRow(stringResource(R.string.gx_corner), stringResource(R.string.gx_corner_desc), shaped) {
+                            dialogs = dialogs.withCorner(if (it) GlassFx.Dialogs.CORNER_START else GlassFx.Dialogs.CORNER_APP); saveDialogs()
+                        }
+                        if (shaped) {
+                            BubbleSlider(
+                                stringResource(R.string.gx_corner_value, dialogs.corner), stringResource(R.string.gx_corner_value_desc),
+                                dialogs.corner, 0, GlassFx.Dialogs.CORNER_MAX, 1, { dialogs = dialogs.withCorner(it) }, ::saveDialogs,
+                            )
+                        }
                         SwitchRow(stringResource(R.string.gx_dialog_all), stringResource(R.string.gx_dialog_all_desc), dialogs.allApps) {
                             dialogs = dialogs.withAllApps(it); saveDialogs()
                         }

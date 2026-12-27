@@ -43,8 +43,12 @@ public final class GlassFx {
     public static final class Dialogs {
         public static final int DIM_MIN = 10;
         public static final int DIM_MAX = 60;
+        /** Sudut dari aplikasinya; angka lain = dp, 0 kotak. */
+        public static final int CORNER_APP = -1;
+        public static final int CORNER_MAX = 40;
+        public static final int CORNER_START = 24;
         /** Bawaan ROM; angka lain dipakai saat pertama kali dinyalakan. */
-        public static final Dialogs DEFAULT = new Dialogs(false, 20, 35, true, true, true);
+        public static final Dialogs DEFAULT = new Dialogs(false, 20, 35, true, true, true, CORNER_APP);
 
         public final boolean on;
         public final int blur;
@@ -52,43 +56,49 @@ public final class GlassFx {
         public final boolean allApps;
         public final boolean popups;
         public final boolean spring;
+        public final int corner;
 
-        private Dialogs(boolean on, int blur, int dim, boolean allApps, boolean popups, boolean spring) {
+        private Dialogs(boolean on, int blur, int dim, boolean allApps, boolean popups, boolean spring, int corner) {
             this.on = on;
             this.blur = clamp(blur, 0, BLUR_MAX);
             this.dim = clamp(dim, DIM_MIN, DIM_MAX);
             this.allApps = allApps;
             this.popups = popups;
             this.spring = spring;
+            this.corner = clamp(corner, CORNER_APP, CORNER_MAX);
         }
 
         public Dialogs withOn(boolean v) {
-            return new Dialogs(v, blur, dim, allApps, popups, spring);
+            return new Dialogs(v, blur, dim, allApps, popups, spring, corner);
         }
 
         public Dialogs withBlur(int v) {
-            return new Dialogs(on, v, dim, allApps, popups, spring);
+            return new Dialogs(on, v, dim, allApps, popups, spring, corner);
         }
 
         public Dialogs withDim(int v) {
-            return new Dialogs(on, blur, v, allApps, popups, spring);
+            return new Dialogs(on, blur, v, allApps, popups, spring, corner);
         }
 
         public Dialogs withAllApps(boolean v) {
-            return new Dialogs(on, blur, dim, v, popups, spring);
+            return new Dialogs(on, blur, dim, v, popups, spring, corner);
         }
 
         public Dialogs withPopups(boolean v) {
-            return new Dialogs(on, blur, dim, allApps, v, spring);
+            return new Dialogs(on, blur, dim, allApps, v, spring, corner);
         }
 
         public Dialogs withSpring(boolean v) {
-            return new Dialogs(on, blur, dim, allApps, popups, v);
+            return new Dialogs(on, blur, dim, allApps, popups, v, corner);
+        }
+
+        public Dialogs withCorner(int v) {
+            return new Dialogs(on, blur, dim, allApps, popups, spring, v);
         }
 
         public String encode() {
             return (on ? 1 : 0) + ";" + blur + ";" + dim + ";" + (allApps ? 1 : 0) + ";" + (popups ? 1 : 0)
-                    + ";" + (spring ? 1 : 0);
+                    + ";" + (spring ? 1 : 0) + ";" + corner;
         }
 
         public static Dialogs decode(String raw) {
@@ -96,7 +106,8 @@ public final class GlassFx {
             String[] p = raw.split(";", -1);
             if (p.length < 6) return DEFAULT;
             return new Dialogs("1".equals(p[0]), num(p[1], DEFAULT.blur), num(p[2], DEFAULT.dim),
-                    "1".equals(p[3]), "1".equals(p[4]), "1".equals(p[5]));
+                    "1".equals(p[3]), "1".equals(p[4]), "1".equals(p[5]),
+                    p.length > 6 ? num(p[6], CORNER_APP) : CORNER_APP);
         }
 
         /** Nilai untuk framework, null = bawaan ROM. */

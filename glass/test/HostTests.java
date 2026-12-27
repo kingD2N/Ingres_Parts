@@ -57,7 +57,18 @@ public final class HostTests {
         d = IngresGlassConfig.Dialogs.parse("1;900;900;0;1;0");
         check(d.blurDp == 60 && d.maxDim == 100 && !d.allApps && d.popups && !d.spring, "dialog batas");
 
+        check(d.cornerDp == -1 && IngresGlassConfig.Dialogs.parse("1;24;30;1;0;1;0").cornerDp == 0
+                && IngresGlassConfig.Dialogs.parse("1;24;30;1;0;1;99").cornerDp == 40
+                && IngresGlassConfig.Dialogs.parse("1;24;30;1;0;1;x").cornerDp == -1, "sudut dialog");
+
         // Yang ditulis Ingres Parts harus terbaca sama.
+        for (int corner : new int[] {-1, 0, 24, 40}) {
+            GlassFx.Dialogs w = GlassFx.Dialogs.DEFAULT.withOn(true).withCorner(corner).withBlur(5).withSpring(false);
+            check(IngresGlassConfig.Dialogs.parse(w.forSystem()).cornerDp == corner
+                    && GlassFx.Dialogs.decode(w.encode()).corner == corner, "sudut dari Ingres Parts " + corner);
+        }
+        check(GlassFx.Dialogs.decode("1;14;31;1;1;1").corner == -1 && GlassFx.Dialogs.decode("1;14;31;1;1;1").blur == 14
+                && GlassFx.Dialogs.CORNER_MAX == IngresGlassConfig.Dialogs.MAX_CORNER_DP, "setelan lama tetap terbaca");
         check(GlassFx.KEY_APPS.equals(IngresGlassConfig.KEY_APPS) && GlassFx.KEY_DIALOGS.equals(IngresGlassConfig.KEY_DIALOGS), "kunci");
         check(GlassFx.Apps.MODE_SELECTED == IngresGlassConfig.MODE_SELECTED && GlassFx.Apps.MODE_ALL == IngresGlassConfig.MODE_ALL
                 && GlassFx.Apps.DIM_MAX == IngresGlassConfig.MAX_DIM && GlassFx.BLUR_MAX == IngresGlassConfig.MAX_BLUR_DP, "batas sama");

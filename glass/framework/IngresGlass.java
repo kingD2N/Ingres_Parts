@@ -11,11 +11,16 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -158,6 +163,58 @@ public final class IngresGlass {
     public static boolean popups(Context context) {
         final IngresGlassConfig.Dialogs fx = dialogs(context);
         return fx.on && fx.popups;
+    }
+
+    /** Sudut dialog dan menu pilihan pengguna, piksel. -1 = bentuk dari aplikasinya. */
+    static float dialogCorner(Context context) {
+        final IngresGlassConfig.Dialogs fx = dialogs(context);
+        if (!fx.on || fx.cornerDp < 0 || "com.android.systemui".equals(context.getPackageName())) return -1;
+        return px(context, fx.cornerDp);
+    }
+
+    /**
+     * Ganti sudut permukaan dialog: latar, isi, dan bayangannya ikut bentuk yang sama.
+     *
+     * @param surface permukaan di dalam latar view, sudah punya ukuran dan boleh diubah (mutate)
+     * @return sudut yang dipakai, -1 bila dibiarkan: selebar layar (lembar bawah), sudutnya sengaja
+     *         berbeda-beda, atau aplikasinya sudah membentuk sudutnya sendiri
+     */
+    static float roundSurface(View view, Drawable surface, float radius) {
+        if (surface == null || view.getOutlineProvider() != ViewOutlineProvider.BACKGROUND) return -1;
+        final Rect bounds = surface.getBounds();
+        if (bounds.isEmpty()
+                || bounds.width() >= view.getResources().getDisplayMetrics().widthPixels * 0.98f) {
+            return -1;
+        }
+        final float corner = Math.min(radius, Math.min(bounds.width(), bounds.height()) / 2f);
+        if (surface instanceof GradientDrawable) {
+            final GradientDrawable shape = (GradientDrawable) surface;
+            if (!isUniform(shape.getCornerRadii())) return -1;
+            shape.setCornerRadius(corner);
+            view.invalidateOutline();
+        } else if (corner > 0) {
+            // Warna polos tidak punya sudut: view-nya yang dipotong.
+            view.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View v, Outline outline) {
+                    BACKGROUND.getOutline(v, outline);
+                    final float alpha = outline.getAlpha();
+                    final Rect r = surface.getBounds();
+                    outline.setRoundRect(r, Math.min(corner, Math.min(r.width(), r.height()) / 2f));
+                    outline.setAlpha(alpha);
+                }
+            });
+        }
+        if (corner > 0) view.setClipToOutline(true);
+        return corner;
+    }
+
+    private static boolean isUniform(float[] radii) {
+        if (radii == null) return true;
+        for (float r : radii) {
+            if (r != radii[0]) return false;
+        }
+        return true;
     }
 
     private static int px(Context context, int dp) {

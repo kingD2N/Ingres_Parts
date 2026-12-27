@@ -57,6 +57,16 @@ int main() {
     assert(eq(c.alphaFor(pg, pg, pg, 1, 919, 286), 0));
     assert(eq(c.alphaFor(pn, pn, pn, 1, 919, 2092), .4f));
     assert(eq(c.alphaFor(pn, pn, pn, 1, 140, 2400), .4f));    // bilah menu berwarna lain
+    // Penutup sudut panel 48 px sewarna halaman ikut hilang; tombol membulat dan warna lain tidak.
+    assert(eq(c.alphaFor(pg, pg, pg, 1, 48, 48, true), 0) && c.alphaFor(pg, pg, pg, 1, 48, 48) < 0);
+    assert(c.alphaFor(pn, pn, pn, 1, 48, 48, true) < 0 && c.alphaFor(0, 0, 0, 1, 48, 48, true) < 0);
+    assert(eq(c.alphaForMask(pg, pg, pg, 1), 0) && c.alphaForMask(pg, pg, pg, .5f) < 0);
+    assert(c.alphaForMask(1, 1, 1, 1) < 0 && c.alphaForMask(pn, pn, pn, 1) < 0);
+    // Halaman hitam murni: potongan hitam kecil (kode QR, ikon) dibiarkan.
+    int w6;
+    const IngresGlass k{1080, 2400, 1080, 2400, 0.4f, &w6};
+    assert(k.alphaForMask(0, 0, 0, 1) < 0 && eq(k.alphaFor(0, 0, 0, 1, 1080, 2400), 0));
+    assert(k.alphaFor(0, 0, 0, 1, 12, 12, true) < 0 && k.alphaForMask(0, 0, 0, 1) < 0);
     // Sama, tapi tidak ada isian selebar jendela: area isi jadi acuan halaman.
     const IngresGlass e{1080, 2400, 1080, 2400, 0.4f, &w5};
     assert(eq(e.alphaFor(pn, pn, pn, 1, 919, 2092), .4f));    // panel saja belum dianggap halaman

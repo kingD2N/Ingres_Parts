@@ -68,9 +68,20 @@ struct IngresGlass {
     }
 
     /**
-     * Pengali alpha untuk isian berukuran w x h, atau -1 bila isiannya dibiarkan.
+     * Pengali alpha untuk potongan kecil atau bingkai (persegi, path, selisih dua persegi membulat):
+     * 0 bila sewarna halaman, selain itu -1. Aplikasi memakainya untuk menutup sudut panel dengan
+     * warna halaman. Halaman hitam murni dilewati: potongan hitam bisa berarti kode QR atau ikon.
      */
-    float alphaFor(float r, float g, float b, float a, float w, float h) const {
+    float alphaForMask(float r, float g, float b, float a) const {
+        if (a < 0.98f || std::max(r, std::max(g, b)) <= 0.02f) return -1;
+        return pageOf(window).sameAs(r, g, b) ? 0 : -1;
+    }
+
+    /**
+     * Pengali alpha untuk isian berukuran w x h, atau -1 bila isiannya dibiarkan. mask: bentuknya
+     * bisa jadi penutup sudut (bukan tombol atau chip yang membulat).
+     */
+    float alphaFor(float r, float g, float b, float a, float w, float h, bool mask = false) const {
         if (windowWidth <= 0 || windowHeight <= 0) return -1;
         // Hanya warna pekat; lapisan yang sudah tembus pandang (scrim) tetap.
         if (a < 0.98f) return -1;
@@ -81,7 +92,9 @@ struct IngresGlass {
         const bool tall = fh > 0.6f;
         // Tombol, chip, ikon, garis pemisah. Yang sempit tapi setinggi layar adalah bilah menu
         // samping (tata letak lebar, mis. DPI kecil atau tablet).
-        if (fw < (tall ? 0.05f : 0.35f) || fh < 0.02f) return -1;
+        if (fw < (tall ? 0.05f : 0.35f) || fh < 0.02f) {
+            return mask ? alphaForMask(r, g, b, a) : -1;
+        }
         Page& page = pageOf(window);
         // Latar halaman: hilang, warna dasarnya dari peredup di belakang jendela. Bila tidak ada
         // yang selebar jendela, area isi di sebelah bilah menu samping yang dianggap halaman.

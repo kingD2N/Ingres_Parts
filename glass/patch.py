@@ -333,7 +333,10 @@ INSERTS = [
         """\
 typedef void (*ingres_glass_fn)(const void*, const IngresGlass*);
 
-static void applyGlassToPaint(const IngresGlass& glass, SkPaint& paint, float w, float h) {
+enum class GlassShape { Fill, Mask, Frame };
+
+static void applyGlassToPaint(const IngresGlass& glass, SkPaint& paint, float w, float h,
+                              GlassShape shape) {
     if (paint.getStyle() != SkPaint::kFill_Style || paint.getShader() || paint.getImageFilter() ||
         paint.getMaskFilter()) {
         return;
@@ -348,7 +351,9 @@ static void applyGlassToPaint(const IngresGlass& glass, SkPaint& paint, float w,
         sk_sp<SkColorSpace> srgb = SkColorSpace::MakeSRGB();
         seen = paint.getColorFilter()->filterColor4f(color, srgb.get(), srgb.get());
     }
-    const float alpha = glass.alphaFor(seen.fR, seen.fG, seen.fB, seen.fA, w, h);
+    const float alpha = shape == GlassShape::Frame
+            ? glass.alphaForMask(seen.fR, seen.fG, seen.fB, seen.fA)
+            : glass.alphaFor(seen.fR, seen.fG, seen.fB, seen.fA, w, h, shape == GlassShape::Mask);
     if (alpha < 0) return;
     paint.setAlphaf(color.fA * alpha);
     paint.setBlendMode(SkBlendMode::kSrc);
@@ -361,7 +366,7 @@ constexpr ingres_glass_fn ingresGlassForOp() {
         return [](const void* opRaw, const IngresGlass* glass) {
             const T* op = reinterpret_cast<const T*>(opRaw);
             applyGlassToPaint(*glass, const_cast<SkPaint&>(op->paint), glass->nodeWidth,
-                              glass->nodeHeight);
+                              glass->nodeHeight, GlassShape::Fill);
         };
     } else if constexpr (std::is_same_v<T, DrawRect> || std::is_same_v<T, DrawRRect> ||
                          std::is_same_v<T, DrawPath>) {
@@ -370,7 +375,13 @@ constexpr ingres_glass_fn ingresGlassForOp() {
             const std::optional<SkRect> bounds = op->getConservativeBounds();
             if (!bounds) return;
             applyGlassToPaint(*glass, const_cast<SkPaint&>(op->paint), bounds->width(),
-                              bounds->height());
+                              bounds->height(),
+                              std::is_same_v<T, DrawRRect> ? GlassShape::Fill : GlassShape::Mask);
+        };
+    } else if constexpr (std::is_same_v<T, DrawDRRect>) {
+        return [](const void* opRaw, const IngresGlass* glass) {
+            const T* op = reinterpret_cast<const T*>(opRaw);
+            applyGlassToPaint(*glass, const_cast<SkPaint&>(op->paint), 0, 0, GlassShape::Frame);
         };
     } else {
         return nullptr;

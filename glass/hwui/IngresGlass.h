@@ -46,6 +46,8 @@ struct IngresGlass {
     struct Page {
         const void* window = nullptr;
         float r = -1, g = -1, b = -1;
+        // Layar mendatar berlatar hitam murni (video atau foto layar penuh): dibiarkan hitam.
+        bool solid = false;
 
         bool known() const { return r >= 0; }
 
@@ -90,6 +92,7 @@ struct IngresGlass {
         const float fw = w / windowWidth;
         const float fh = h / windowHeight;
         const bool tall = fh > 0.6f;
+        const bool landscape = windowWidth > windowHeight;
         // Tombol, chip, ikon, garis pemisah. Yang sempit tapi setinggi layar adalah bilah menu
         // samping (tata letak lebar, mis. DPI kecil atau tablet).
         if (fw < (tall ? 0.05f : 0.35f) || fh < 0.02f) {
@@ -102,8 +105,10 @@ struct IngresGlass {
             page.r = r;
             page.g = g;
             page.b = b;
-            return 0;
+            page.solid = std::max(r, std::max(g, b)) <= 0.004f;
+            return page.solid && landscape ? -1 : 0;
         }
+        if (page.solid && landscape) return -1;
         // Bilah atau judul berwarna sama dengan halaman: menyatu dengan halaman seperti aslinya.
         if (page.sameAs(r, g, b)) return 0;
         // Lembar bawah yang menutupi isi lain sedikit lebih pekat dari kartu. Panel setinggi layar

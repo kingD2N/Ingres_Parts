@@ -67,6 +67,15 @@ int main() {
     const IngresGlass k{1080, 2400, 1080, 2400, 0.4f, &w6};
     assert(k.alphaForMask(0, 0, 0, 1) < 0 && eq(k.alphaFor(0, 0, 0, 1, 1080, 2400), 0));
     assert(k.alphaFor(0, 0, 0, 1, 12, 12, true) < 0 && k.alphaForMask(0, 0, 0, 1) < 0);
+    assert(eq(k.alphaFor(n, n, n, 1, 1024, 130), .4f));
+    // Mendatar dan hitam murni (video, foto layar penuh): tetap hitam, isinya juga tidak disentuh.
+    // Diputar tegak lagi: kembali tembus pandang walau latarnya belum digambar ulang.
+    const IngresGlass kl{2400, 1080, 2400, 1080, 0.4f, &w6};
+    assert(kl.alphaFor(0, 0, 0, 1, 2400, 1080) < 0 && kl.alphaFor(n, n, n, 1, 2300, 130) < 0);
+    assert(kl.alphaFor(0, 0, 0, 1, 2400, 200) < 0);
+    assert(eq(k.alphaFor(n, n, n, 1, 1024, 130), .4f) && eq(k.alphaFor(0, 0, 0, 1, 1080, 200), 0));
+    // Mendatar dengan halaman abu-abu gelap: tetap berkaca.
+    assert(eq(kl.alphaFor(d, d, d, 1, 2400, 1080), 0) && eq(kl.alphaFor(n, n, n, 1, 2300, 130), .4f));
     // Sama, tapi tidak ada isian selebar jendela: area isi jadi acuan halaman.
     const IngresGlass e{1080, 2400, 1080, 2400, 0.4f, &w5};
     assert(eq(e.alphaFor(pn, pn, pn, 1, 919, 2092), .4f));    // panel saja belum dianggap halaman

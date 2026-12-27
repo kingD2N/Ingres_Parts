@@ -47,7 +47,7 @@ public final class IngresGlass {
      */
     static boolean applyToActivity(Window window, DecorView decor, Drawable background) {
         try {
-            if (!(window.getCallback() instanceof Activity)) return false;
+            if (!isActivityWindow(window)) return false;
             final Context context = window.getContext();
             final IngresGlassConfig config = IngresGlassConfig.parse(
                     Settings.Secure.getString(context.getContentResolver(), IngresGlassConfig.KEY_APPS));
@@ -84,6 +84,15 @@ public final class IngresGlass {
             Log.w(TAG, "Aplikasi transparan dilewati", e);
             return false;
         }
+    }
+
+    /**
+     * Jendela utama milik activity, bukan dialog. Tidak dilihat dari callback jendelanya: AppCompat
+     * (dipakai sebagian besar aplikasi) menggantinya dengan pembungkus sebelum jendela disusun.
+     */
+    private static boolean isActivityWindow(Window window) {
+        final Context context = window.getContext();
+        return context instanceof Activity && ((Activity) context).getWindow() == window;
     }
 
     /**

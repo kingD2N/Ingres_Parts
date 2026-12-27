@@ -179,7 +179,9 @@ public final class GlassFx {
         /** Nilai untuk framework, null = mati. */
         public String forSystem() {
             if (mode == MODE_OFF || (mode == MODE_SELECTED && selected.isEmpty())) return null;
-            return mode + ";" + dim + ";" + blur + ";" + card + ";" + String.join(",", list());
+            final String base = mode + ";" + dim + ";" + blur + ";" + card + ";" + String.join(",", list());
+            // Aplikasi pilihan tetap transparan di mode semua, walau temanya mengaku terang.
+            return mode == MODE_ALL ? base + ";" + String.join(",", selected) : base;
         }
 
         private static Set<String> names(String s) {

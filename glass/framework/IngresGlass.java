@@ -42,9 +42,10 @@ public final class IngresGlass {
      * ditampilkan di belakang jendela, diburamkan dan diredupkan window manager; latar gelap di
      * dalam aplikasi dibuat tembus pandang oleh hwui (lihat DecorView.getIngresGlassType).
      *
+     * @param background latar jendela dari tema
      * @return true bila jendela ini jadi transparan (latar tema harus dibuang)
      */
-    static boolean applyToActivity(Window window, DecorView decor) {
+    static boolean applyToActivity(Window window, DecorView decor, Drawable background) {
         try {
             if (!(window.getCallback() instanceof Activity)) return false;
             final Context context = window.getContext();
@@ -64,7 +65,9 @@ public final class IngresGlass {
             final boolean skipInAll = app.category == ApplicationInfo.CATEGORY_GAME
                     || (app.flags & ApplicationInfo.FLAG_IS_GAME) != 0
                     || pkg.toLowerCase(Locale.ROOT).contains("camera");
-            if (!config.matches(pkg, isLightTheme(context), skipInAll)) return false;
+            // Banyak aplikasi Compose menandai temanya terang padahal latarnya gelap di mode gelap.
+            final boolean light = !isDarkFill(background) && isLightTheme(context);
+            if (!config.matches(pkg, light, skipInAll)) return false;
 
             window.setFormat(PixelFormat.TRANSLUCENT);
             int flags = WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER
@@ -89,9 +92,12 @@ public final class IngresGlass {
      * (gambar, warna terang) dibuang.
      */
     static Drawable pageBackground(Drawable original) {
-        return original instanceof ColorDrawable
-                && IngresGlassConfig.isDarkFill(((ColorDrawable) original).getColor())
-                ? original : new ColorDrawable(Color.TRANSPARENT);
+        return isDarkFill(original) ? original : new ColorDrawable(Color.TRANSPARENT);
+    }
+
+    private static boolean isDarkFill(Drawable d) {
+        return d instanceof ColorDrawable
+                && IngresGlassConfig.isDarkFill(((ColorDrawable) d).getColor());
     }
 
     private static boolean isLightTheme(Context context) {

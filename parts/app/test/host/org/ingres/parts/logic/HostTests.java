@@ -1362,10 +1362,10 @@ public class HostTests {
         check(a.toggle("a.b", false).toggle("com.android.settings", false).forSystem() == null, "kaca: tanpa pilihan = mati");
         // Dua daftar terpisah: pilihan tidak berubah jadi pengecualian.
         GlassFx.Apps all = a.withMode(GlassFx.Apps.MODE_ALL).toggle("c.d", true).withDim(200).withBlur(-1).withCard(101);
-        check("2;90;0;100;c.d".equals(all.forSystem()) && all.selected.equals(a.selected), "kaca: semua kecuali");
+        check("2;90;0;100;c.d;com.android.settings,a.b".equals(all.forSystem()) && all.selected.equals(a.selected), "kaca: semua kecuali");
         check(GlassFx.Apps.decode(all.encode()).encode().equals(all.encode()), "kaca: aplikasi simpan dan baca");
         check(GlassFx.Apps.decode(all.encode()).withMode(1).forSystem().endsWith(";com.android.settings,a.b"), "kaca: kembali ke pilihan");
-        check("2;90;0;100;".equals(all.toggle("c.d", false).forSystem()), "kaca: semua tanpa pengecualian");
+        check("2;90;0;100;;com.android.settings,a.b".equals(all.toggle("c.d", false).forSystem()), "kaca: semua tanpa pengecualian");
     }
 
     private static void bubbleEdge() {

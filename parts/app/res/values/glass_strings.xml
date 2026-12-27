@@ -26,7 +26,7 @@
     <string name="gx_apps_selected">Chosen apps</string>
     <string name="gx_apps_selected_desc">Start here: try Settings first</string>
     <string name="gx_apps_all">All dark apps</string>
-    <string name="gx_apps_all_desc">Every app with a dark theme, except games, cameras, and the ones you exclude</string>
+    <string name="gx_apps_all_desc">Every app with a dark theme, except games, cameras, and the ones you exclude. Apps ticked under Chosen apps are always included</string>
     <string name="gx_apps_pick">Choose transparent apps</string>
     <string name="gx_apps_excluded">Apps that stay as they are</string>
     <string name="gx_apps_count">%1$d apps</string>

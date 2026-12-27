@@ -26,7 +26,7 @@
     <string name="gx_apps_selected">Aplikasi pilihan</string>
     <string name="gx_apps_selected_desc">Mulai dari sini: coba Setelan dulu</string>
     <string name="gx_apps_all">Semua aplikasi gelap</string>
-    <string name="gx_apps_all_desc">Semua aplikasi bertema gelap, kecuali game, kamera, dan yang kamu kecualikan</string>
+    <string name="gx_apps_all_desc">Semua aplikasi bertema gelap, kecuali game, kamera, dan yang kamu kecualikan. Yang dicentang di Aplikasi pilihan selalu ikut</string>
     <string name="gx_apps_pick">Pilih aplikasi transparan</string>
     <string name="gx_apps_excluded">Aplikasi yang dibiarkan biasa</string>
     <string name="gx_apps_count">%1$d aplikasi</string>

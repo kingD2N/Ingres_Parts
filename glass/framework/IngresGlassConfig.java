@@ -14,7 +14,7 @@ import java.util.Set;
  * Setelan efek kaca Ingres Parts (tanpa ketergantungan Android, diuji di glass/test).
  *
  * <pre>
- * Settings.Secure ingres_glass_apps  = "mode;redup;blur;kartu;paket,paket"
+ * Settings.Secure ingres_glass_apps  = "mode;redup;blur;kartu;paket,paket;selalu,selalu"
  * Settings.Secure ingres_dialog_fx   = "nyala;blur;redup;semua;popup;pegas"
  * </pre>
  *
@@ -57,18 +57,23 @@ public final class IngresGlassConfig {
     public final int blurDp;
     /** Kepekatan kartu dan panel gelap di dalam aplikasi, 0..100 persen. */
     public final int card;
+    /** Mode pilihan: aplikasi yang transparan. Mode semua: aplikasi yang dikecualikan. */
     public final Set<String> packages;
+    /** Mode semua: tetap transparan walau temanya terang (aplikasi yang menggambar gelap sendiri). */
+    public final Set<String> always;
 
-    private IngresGlassConfig(int mode, int dim, int blurDp, int card, Set<String> packages) {
+    private IngresGlassConfig(int mode, int dim, int blurDp, int card, Set<String> packages,
+            Set<String> always) {
         this.mode = mode;
         this.dim = dim;
         this.blurDp = blurDp;
         this.card = card;
         this.packages = packages;
+        this.always = always;
     }
 
     public static final IngresGlassConfig OFF =
-            new IngresGlassConfig(MODE_OFF, 0, 0, 100, Collections.emptySet());
+            new IngresGlassConfig(MODE_OFF, 0, 0, 100, Collections.emptySet(), Collections.emptySet());
 
     public static IngresGlassConfig parse(String raw) {
         if (raw == null || raw.isEmpty()) return OFF;
@@ -76,25 +81,29 @@ public final class IngresGlassConfig {
         if (p.length < 4) return OFF;
         final int mode = num(p[0], MODE_OFF, MODE_ALL, MODE_OFF);
         if (mode == MODE_OFF) return OFF;
-        final Set<String> packages = new LinkedHashSet<>();
-        if (p.length > 4) {
-            for (String s : p[4].split(",")) {
-                final String name = s.trim();
-                if (!name.isEmpty()) packages.add(name);
-            }
-        }
         return new IngresGlassConfig(mode, num(p[1], 0, MAX_DIM, 45), num(p[2], 0, MAX_BLUR_DP, 20),
-                num(p[3], 0, 100, 40), packages);
+                num(p[3], 0, 100, 40), names(p, 4), names(p, 5));
+    }
+
+    private static Set<String> names(String[] p, int i) {
+        final Set<String> out = new LinkedHashSet<>();
+        if (i >= p.length) return out;
+        for (String s : p[i].split(",")) {
+            final String name = s.trim();
+            if (!name.isEmpty()) out.add(name);
+        }
+        return out;
     }
 
     /**
-     * @param lightTheme tema jendela terang (aplikasi tanpa mode gelap)
+     * @param lightTheme tema dan latar jendelanya terang (biasanya aplikasi tanpa mode gelap)
      * @param skipInAll game atau kamera: menggambar seluruh layarnya sendiri
      */
     public boolean matches(String pkg, boolean lightTheme, boolean skipInAll) {
         if (mode == MODE_OFF || pkg == null || NEVER.contains(pkg)) return false;
         if (mode == MODE_SELECTED) return packages.contains(pkg);
-        return !packages.contains(pkg) && !lightTheme && !skipInAll;
+        if (packages.contains(pkg)) return false;
+        return always.contains(pkg) || (!lightTheme && !skipInAll);
     }
 
     public static int forceDarkType(int card) {

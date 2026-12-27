@@ -233,7 +233,7 @@ INSERTS = [
         BEFORE,
         """\
         if (getContainer() == null && !mIsFloating && !mIsTranslucent
-                && IngresGlass.applyToActivity(this, decor)) {
+                && IngresGlass.applyToActivity(this, decor, mBackgroundDrawable)) {
             mBackgroundDrawable = IngresGlass.pageBackground(mBackgroundDrawable);
             mBackgroundFallbackDrawable = null;
         }

@@ -37,6 +37,11 @@ public final class HostTests {
             check(!IngresGlassConfig.parse("1;1;1;1;" + never).matches(never, false, false), "tidak pernah: " + never);
         }
         check(IngresGlassConfig.parse("2;45;20;40").matches("x", false, false), "tanpa daftar");
+        c = IngresGlassConfig.parse("2;45;20;40;a.b,c.d; e.f,c.d,");
+        check(c.matches("e.f", true, false) && c.matches("e.f", true, true) && !c.matches("lain", true, false), "selalu ikut");
+        check(!c.matches("c.d", false, false) && !c.matches("a.b", true, false), "dikecualikan menang");
+        check(!IngresGlassConfig.parse("2;1;1;1;;com.android.systemui").matches("com.android.systemui", false, false)
+                && IngresGlassConfig.parse("2;1;1;1;;x").packages.isEmpty(), "selalu ikut: batas");
         check(IngresGlassConfig.forceDarkType(0) == 100 && IngresGlassConfig.forceDarkType(140) == 200
                 && IngresGlassConfig.forceDarkType(-5) == 100, "nilai hwui");
 
@@ -64,6 +69,7 @@ public final class HostTests {
         check(c.dim == 50 && c.blurDp == 12 && c.card == 70 && c.packages.equals(a.selected) && c.matches("a.b", false, false), "aplikasi dari Ingres Parts");
         c = IngresGlassConfig.parse(a.withMode(GlassFx.Apps.MODE_ALL).toggle("x.y", true).forSystem());
         check(c.mode == 2 && !c.matches("x.y", false, false) && c.matches("a.b", false, false), "semua kecuali dari Ingres Parts");
+        check(c.matches("a.b", true, false) && !c.matches("lain", true, false) && c.always.equals(a.selected), "pilihan ikut di mode semua");
         System.out.println("ALL PASS (" + sChecks + ")");
     }
 }

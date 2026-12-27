@@ -74,7 +74,7 @@ object PerAppDpiStore {
     }
 
     /** Paksa aplikasi mulai ulang agar override Configuration langsung dipakai. */
-    private fun forceStop(ctx: Context, pkg: String) {
+    fun forceStop(ctx: Context, pkg: String) {
         try {
             ctx.getSystemService(ActivityManager::class.java)?.forceStopPackage(pkg)
         } catch (e: Exception) {

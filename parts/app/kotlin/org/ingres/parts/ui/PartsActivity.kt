@@ -91,6 +91,7 @@ import org.ingres.parts.NetCombo
 import org.ingres.parts.RomAnimations
 import org.ingres.parts.PartsApplication
 import org.ingres.parts.PartsController
+import org.ingres.parts.GlassEffects
 import org.ingres.parts.PerAppDpiStore
 import org.ingres.parts.MaterialColor
 import org.ingres.parts.MonetColors
@@ -296,6 +297,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
             BackHandler { screen = SCREEN_MAIN }
             PerAppDpiScreen(onBack = { screen = SCREEN_MAIN })
         }
+        SCREEN_GLASS -> GlassEffectsScreen(controller, onBack = { screen = SCREEN_MAIN })
         SCREEN_GLOW -> {
             BackHandler { screen = SCREEN_MAIN }
             GlowScreen(controller, onBack = { screen = SCREEN_MAIN })
@@ -334,6 +336,7 @@ private fun PartsNav(controller: PartsController, speaker: SpeakerCleaner, start
                 onOpenInfoOverlay = { screen = SCREEN_INFO },
                 onOpenStatusBar = { screen = SCREEN_STATUS_BAR },
                 onOpenPerAppDpi = { screen = SCREEN_PER_APP_DPI },
+                onOpenGlass = { screen = SCREEN_GLASS },
                 onOpenAppearance = { screen = SCREEN_LOOK },
                 onOpenFreeze = { screen = SCREEN_FREEZE },
                 onOpenAbout = { screen = SCREEN_ABOUT },
@@ -375,6 +378,7 @@ private const val SCREEN_FREEZE = "freeze"
 private const val SCREEN_ABOUT = "about"
 private const val SCREEN_BUBBLE = "bubble"
 private const val SCREEN_GLOW = "glow"
+private const val SCREEN_GLASS = "glass"
 
 /** Entri pencarian fitur: judul, keterangan (untuk pencocokan), kelompok, dan halaman yang dibuka. */
 private class SearchEntry(val title: Int, val group: String, val screen: String? = null, val desc: Int? = null)
@@ -434,6 +438,7 @@ private fun searchEntries(ctx: Context): List<SearchEntry> {
     if (!RomAnimations.romHasChargeAnim) list += SearchEntry(R.string.charge_anim_title, b, SCREEN_CHARGE_ANIM)
     if (MonetColors.isSupported(ctx)) list += SearchEntry(R.string.mp_title, d, SCREEN_PALETTE, R.string.mp_desc)
     if (PerAppDpiStore.isSupported(ctx)) list += SearchEntry(R.string.dpi_title, d, SCREEN_PER_APP_DPI, R.string.dpi_desc)
+    if (GlassEffects.isSupported) list += SearchEntry(R.string.gx_title, d, SCREEN_GLASS, R.string.gx_desc)
     if (BubbleLink.isSupported(ctx)) list += SearchEntry(R.string.bubble_title, d, SCREEN_BUBBLE, R.string.bubble_edge_desc)
     if (StatusBarTwoRows.isSupported(ctx)) list += SearchEntry(R.string.sb_title, d, SCREEN_STATUS_BAR, R.string.sb_desc)
     return list
@@ -472,6 +477,7 @@ private fun MainScreen(
     onOpenInfoOverlay: () -> Unit = {},
     onOpenStatusBar: () -> Unit = {},
     onOpenPerAppDpi: () -> Unit = {},
+    onOpenGlass: () -> Unit = {},
     onOpenAppearance: () -> Unit = {},
     onOpenFreeze: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
@@ -608,6 +614,7 @@ private fun MainScreen(
                                         SCREEN_INFO -> onOpenInfoOverlay()
                                         SCREEN_STATUS_BAR -> onOpenStatusBar()
                                         SCREEN_PER_APP_DPI -> onOpenPerAppDpi()
+                                        SCREEN_GLASS -> onOpenGlass()
                                         SCREEN_LOOK -> onOpenAppearance()
                                         SCREEN_FREEZE -> onOpenFreeze()
                                         SCREEN_ABOUT -> onOpenAbout()
@@ -940,6 +947,9 @@ private fun MainScreen(
                         onOpenMaterialColor,
                     )
                     ClickRow(stringResource(R.string.so_title), screenOffSummary(controller), onOpenScreenOff)
+                    if (GlassEffects.isSupported) {
+                        ClickRow(stringResource(R.string.gx_title), glassEffectsSummary(controller), onOpenGlass)
+                    }
                     ClickRow(stringResource(R.string.io_title), infoOverlaySummary(context, controller), onOpenInfoOverlay)
                     if (remember { BubbleLink.isSupported(context) }) {
                         ClickRow(stringResource(R.string.bubble_title), bubbleSummary(context, controller), onOpenBubble)

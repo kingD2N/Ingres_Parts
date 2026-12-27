@@ -62,6 +62,7 @@ public class HostTests {
         homeQueue();
         glowStyle();
         bubbleEdge();
+        glassFx();
         System.out.println("ALL PASS (" + pass + ")");
     }
 
@@ -1344,6 +1345,27 @@ public class HostTests {
         check(GlowStyle.place(2, 1080, 2400, 250, 540, 60).toString().equals("0:0,1530 60x540"), "cahaya: terbalik");
         check(GlowStyle.place(0, 1080, 2400, 0, 540, 60).y == 0 && GlowStyle.place(0, 1080, 2400, 1000, 540, 60).y == 1860, "cahaya: tetap di dalam layar");
         check(GlowStyle.place(1, 400, 300, 500, 540, 60).toString().equals("1:0,0 400x60"), "cahaya: layar kecil");
+    }
+
+    private static void glassFx() {
+        GlassFx.Dialogs d = GlassFx.Dialogs.DEFAULT;
+        check(!d.on && d.forSystem() == null && GlassFx.Dialogs.decode(null) == d && GlassFx.Dialogs.decode("1;2") == d, "kaca: dialog bawaan mati");
+        d = d.withOn(true).withBlur(99).withDim(1).withAllApps(false).withPopups(false);
+        check("1;60;10;0;0;1".equals(d.forSystem()) && GlassFx.Dialogs.decode(d.encode()).encode().equals(d.encode()), "kaca: dialog simpan dan baca");
+        check("0;60;10;0;0;1".equals(d.withOn(false).encode()) && d.withOn(false).forSystem() == null, "kaca: dialog mati, angka tetap tersimpan");
+        check("1;20;35;1;1;1".equals(GlassFx.Dialogs.decode("1;x;;1;1;1").encode()), "kaca: dialog isi rusak");
+
+        GlassFx.Apps a = GlassFx.Apps.DEFAULT;
+        check(a.mode == GlassFx.Apps.MODE_OFF && a.forSystem() == null && GlassFx.Apps.decode("") == a, "kaca: aplikasi bawaan mati");
+        a = a.withMode(GlassFx.Apps.MODE_SELECTED).toggle("a.b", true);
+        check("1;45;20;40;com.android.settings,a.b".equals(a.forSystem()), "kaca: aplikasi pilihan");
+        check(a.toggle("a.b", false).toggle("com.android.settings", false).forSystem() == null, "kaca: tanpa pilihan = mati");
+        // Dua daftar terpisah: pilihan tidak berubah jadi pengecualian.
+        GlassFx.Apps all = a.withMode(GlassFx.Apps.MODE_ALL).toggle("c.d", true).withDim(200).withBlur(-1).withCard(101);
+        check("2;90;0;100;c.d".equals(all.forSystem()) && all.selected.equals(a.selected), "kaca: semua kecuali");
+        check(GlassFx.Apps.decode(all.encode()).encode().equals(all.encode()), "kaca: aplikasi simpan dan baca");
+        check(GlassFx.Apps.decode(all.encode()).withMode(1).forSystem().endsWith(";com.android.settings,a.b"), "kaca: kembali ke pilihan");
+        check("2;90;0;100;".equals(all.toggle("c.d", false).forSystem()), "kaca: semua tanpa pengecualian");
     }
 
     private static void bubbleEdge() {

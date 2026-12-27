@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Efek kaca sistem: dialog, aplikasi transparan, dan animasi layar hidup (glass/patch.py).
+-->
+<resources>
+    <string name="gx_title">System glass &amp; blur</string>
+    <string name="gx_desc">Glass dialogs and pop-ups, transparent apps</string>
+    <string name="gx_intro">Applied by the system itself, on top of what the ROM already does. Blur is switched off by Android while battery saver is on.</string>
+    <string name="gx_dialog_section">Dialogs and pop-ups</string>
+    <string name="gx_dialog_rom_desc">Look and animation exactly as the ROM ships them</string>
+    <string name="gx_dialog_parts_desc">Blurred screen behind dialogs, glass surfaces, and a springy entrance</string>
+    <string name="gx_dialog_blur">Blur behind dialogs: %1$d</string>
+    <string name="gx_dialog_blur_desc">0 = no blur, only dimmed</string>
+    <string name="gx_dialog_dim">Dim behind dialogs: %1$d%%</string>
+    <string name="gx_dialog_all">Glass dialogs in every app</string>
+    <string name="gx_dialog_all_desc">The ROM only does this in system apps</string>
+    <string name="gx_popup">Glass pop-up menus</string>
+    <string name="gx_popup_desc">Menus opened from a button or a long press</string>
+    <string name="gx_spring">Springy entrance</string>
+    <string name="gx_spring_desc">Dialogs grow slightly past their size, then settle</string>
+    <string name="gx_apps_section">Transparent apps</string>
+    <string name="gx_apps_off">Off</string>
+    <string name="gx_apps_selected">Chosen apps</string>
+    <string name="gx_apps_selected_desc">Start here: try Settings first</string>
+    <string name="gx_apps_all">All dark apps</string>
+    <string name="gx_apps_all_desc">Every app with a dark theme, except games, cameras, and the ones you exclude</string>
+    <string name="gx_apps_pick">Choose transparent apps</string>
+    <string name="gx_apps_excluded">Apps that stay as they are</string>
+    <string name="gx_apps_count">%1$d apps</string>
+    <string name="gx_apps_dim">Wallpaper dim: %1$d%%</string>
+    <string name="gx_apps_dim_desc">Raise it if text is hard to read</string>
+    <string name="gx_apps_blur">Wallpaper blur: %1$d</string>
+    <string name="gx_apps_card">Card density: %1$d%%</string>
+    <string name="gx_apps_card_desc">0 = clear, 100 = solid as usual</string>
+    <string name="gx_apps_note">Works in dark mode only and takes effect the next time an app is opened. Apps that draw their own screen (games, Flutter, web pages) keep a solid background. Uses a little more battery, because the wallpaper is blurred behind the app.</string>
+    <string name="gx_apps_restart">Close the chosen apps now</string>
+    <string name="gx_summary_dialogs">Glass dialogs</string>
+    <string name="gx_summary_all">all dark apps transparent</string>
+    <string name="gx_summary_selected">%1$d transparent apps</string>
+    <string name="on_section">When the screen turns on</string>
+    <string name="on_none">ROM default</string>
+    <string name="on_none_desc">No extra animation</string>
+    <string name="on_same">Same as screen off</string>
+    <string name="on_same_desc">The screen-off style played backwards</string>
+    <string name="on_other">Another style</string>
+    <string name="on_note">Played over the lock screen when the screen was fully off. Not used with always-on display or when the phone leaves your ear during a call.</string>
+</resources>

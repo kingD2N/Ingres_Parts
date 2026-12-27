@@ -24,9 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.ingres.parts.GlassEffects
 import org.ingres.parts.PartsController
 import org.ingres.parts.R
 import org.ingres.parts.RomAnimations
+import org.ingres.parts.logic.GlassFx
 
 /**
  * Animasi layar mati: sumber (bawaan ROM atau Ingres Parts) dan gayanya. Animasinya digambar
@@ -96,6 +98,9 @@ internal fun ScreenOffAnimScreen(controller: PartsController, onBack: () -> Unit
                         }
                     }
                 }
+                if (GlassEffects.isSupported) {
+                    item { ScreenOnSection(controller, styles) }
+                }
                 item {
                     OutlinedButton(
                         onClick = { controller.tryScreenOff() },
@@ -104,6 +109,35 @@ internal fun ScreenOffAnimScreen(controller: PartsController, onBack: () -> Unit
                         Text(stringResource(R.string.so_try))
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Animasi layar hidup: pasangan animasi layar mati, gaya yang sama diputar mundur. */
+@Composable
+private fun ScreenOnSection(controller: PartsController, styles: List<RomAnimations.ScreenOffStyle>) {
+    val prefs = controller.prefs
+    var style by remember { mutableIntStateOf(prefs.screenOnStyle) }
+
+    fun pick(id: Int) {
+        style = id
+        prefs.screenOnStyle = id
+        controller.applyGlass()
+    }
+
+    val own = styles.any { it.id == style }
+    Section(stringResource(R.string.on_section)) {
+        RadioRow(stringResource(R.string.on_none), stringResource(R.string.on_none_desc), !own && style != GlassFx.SCREEN_ON_SAME) {
+            pick(GlassFx.SCREEN_ON_OFF)
+        }
+        RadioRow(stringResource(R.string.on_same), stringResource(R.string.on_same_desc), style == GlassFx.SCREEN_ON_SAME) {
+            pick(GlassFx.SCREEN_ON_SAME)
+        }
+        RadioRow(stringResource(R.string.on_other), stringResource(R.string.on_note), own) { if (!own) pick(styles.first().id) }
+        if (own) {
+            for (s in styles) {
+                RadioRow(stringResource(s.title), null, style == s.id) { pick(s.id) }
             }
         }
     }

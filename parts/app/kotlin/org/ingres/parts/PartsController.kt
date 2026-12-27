@@ -169,6 +169,7 @@ class PartsController(private val ctx: Context) {
         Notifier.ensure(ctx)
         applyAll()
         applyRomAnimations()
+        applyGlass()
         applyCacheSchedule()
         NetCombo.applySaved(ctx, prefs)
         StatusBarTwoRows.applySaved(ctx, prefs)
@@ -191,6 +192,7 @@ class PartsController(private val ctx: Context) {
     fun applyRestored(oldTunings: Map<String, GameTuning.Tuning>, oldCombo: Boolean) {
         applyAll()
         applyRomAnimations()
+        applyGlass()
         applyCacheSchedule()
         val combo = NetCombo.isOn(ctx, prefs)
         if (combo != oldCombo) NetCombo.set(ctx, prefs, combo)
@@ -207,6 +209,7 @@ class PartsController(private val ctx: Context) {
         booted = true
         applyAll()
         applyRomAnimations()
+        applyGlass()
         // Akses notifikasi aplikasi Dolby (berjalan di latar + profil otomatis) selalu menyala:
         // diberikan lagi tiap boot bila mati (mis. setelah aplikasi Dolby dimatikan lalu dinyalakan).
         DefaultAccess.grantDolbyListener(ctx)
@@ -248,6 +251,9 @@ class PartsController(private val ctx: Context) {
             Log.w(TAG, "Gagal mengatur animasi bawaan ROM", e)
         }
     }
+
+    /** Efek kaca sistem dan animasi layar hidup (hanya ROM yang framework-nya sudah ditambal). */
+    fun applyGlass() = GlassEffects.apply(ctx, prefs)
 
     /** Coba animasi layar mati: layar dimatikan seperti menekan tombol daya. */
     fun tryScreenOff() {

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 kingD2N
+    SPDX-License-Identifier: Apache-2.0
+
+    Efek kaca sistem: dialog, aplikasi transparan, dan animasi layar hidup (glass/patch.py).
+-->
+<resources>
+    <string name="gx_title">Kaca &amp; blur sistem</string>
+    <string name="gx_desc">Dialog dan pop-up berkaca, aplikasi transparan</string>
+    <string name="gx_intro">Dikerjakan sistem langsung, di atas efek yang sudah ada di ROM. Blur dimatikan Android selama penghemat baterai menyala.</string>
+    <string name="gx_dialog_section">Dialog dan pop-up</string>
+    <string name="gx_dialog_rom_desc">Tampilan dan animasi persis bawaan ROM</string>
+    <string name="gx_dialog_parts_desc">Layar di belakang dialog blur, permukaan berkaca, dan muncul membal seperti pegas</string>
+    <string name="gx_dialog_blur">Blur di belakang dialog: %1$d</string>
+    <string name="gx_dialog_blur_desc">0 = tanpa blur, hanya diredupkan</string>
+    <string name="gx_dialog_dim">Redup di belakang dialog: %1$d%%</string>
+    <string name="gx_dialog_all">Dialog berkaca di semua aplikasi</string>
+    <string name="gx_dialog_all_desc">Bawaan ROM hanya di aplikasi sistem</string>
+    <string name="gx_popup">Menu pop-up berkaca</string>
+    <string name="gx_popup_desc">Menu yang muncul dari tombol atau tekan lama</string>
+    <string name="gx_spring">Muncul membal</string>
+    <string name="gx_spring_desc">Dialog membesar sedikit melewati ukurannya, lalu mengendap</string>
+    <string name="gx_apps_section">Aplikasi transparan</string>
+    <string name="gx_apps_off">Mati</string>
+    <string name="gx_apps_selected">Aplikasi pilihan</string>
+    <string name="gx_apps_selected_desc">Mulai dari sini: coba Setelan dulu</string>
+    <string name="gx_apps_all">Semua aplikasi gelap</string>
+    <string name="gx_apps_all_desc">Semua aplikasi bertema gelap, kecuali game, kamera, dan yang kamu kecualikan</string>
+    <string name="gx_apps_pick">Pilih aplikasi transparan</string>
+    <string name="gx_apps_excluded">Aplikasi yang dibiarkan biasa</string>
+    <string name="gx_apps_count">%1$d aplikasi</string>
+    <string name="gx_apps_dim">Redup wallpaper: %1$d%%</string>
+    <string name="gx_apps_dim_desc">Naikkan kalau tulisan sulit dibaca</string>
+    <string name="gx_apps_blur">Blur wallpaper: %1$d</string>
+    <string name="gx_apps_card">Kepekatan kartu: %1$d%%</string>
+    <string name="gx_apps_card_desc">0 = bening, 100 = pekat seperti biasa</string>
+    <string name="gx_apps_note">Hanya di mode gelap, dan berlaku saat aplikasi dibuka lagi. Aplikasi yang menggambar layarnya sendiri (game, Flutter, halaman web) tetap berlatar pekat. Sedikit lebih boros baterai, karena wallpaper diburamkan di belakang aplikasi.</string>
+    <string name="gx_apps_restart">Tutup aplikasi pilihan sekarang</string>
+    <string name="gx_summary_dialogs">Dialog berkaca</string>
+    <string name="gx_summary_all">semua aplikasi gelap transparan</string>
+    <string name="gx_summary_selected">%1$d aplikasi transparan</string>
+    <string name="on_section">Saat layar hidup</string>
+    <string name="on_none">Bawaan ROM</string>
+    <string name="on_none_desc">Tanpa animasi tambahan</string>
+    <string name="on_same">Sama dengan layar mati</string>
+    <string name="on_same_desc">Gaya layar mati diputar mundur</string>
+    <string name="on_other">Gaya lain</string>
+    <string name="on_note">Diputar di atas layar kunci bila layar tadinya benar-benar mati. Tidak dipakai kalau AOD menyala atau saat HP dijauhkan dari telinga ketika menelepon.</string>
+</resources>

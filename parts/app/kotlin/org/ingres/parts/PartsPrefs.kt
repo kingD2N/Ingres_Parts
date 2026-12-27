@@ -7,33 +7,34 @@ package org.ingres.parts
 
 import android.content.Context
 import android.content.SharedPreferences
-import org.ingres.parts.logic.TempWarning
-import org.ingres.parts.logic.Calibration
-import org.ingres.parts.logic.IdleRules
+import org.ingres.parts.logic.BreakReminder
+import org.ingres.parts.logic.BubbleEdgeStyle
 import org.ingres.parts.logic.CacheClean
-import org.ingres.parts.logic.FreezeList
-import org.ingres.parts.logic.GlowStyle
-import org.ingres.parts.logic.HotBypass
+import org.ingres.parts.logic.Calibration
 import org.ingres.parts.logic.ChargeCurrent
-import org.ingres.parts.logic.ColorModes
-import org.ingres.parts.logic.Crosshair
-import org.ingres.parts.logic.InfoOverlayStyle
-import org.ingres.parts.logic.MonetPalette
-import org.ingres.parts.logic.OverlayPosition
-import org.ingres.parts.logic.StatusBarRows
-import org.ingres.parts.logic.ToolboxPosition
-import org.ingres.parts.logic.TriggerAction
 import org.ingres.parts.logic.ChargePolicy
+import org.ingres.parts.logic.ColorModes
 import org.ingres.parts.logic.CoolCharge
+import org.ingres.parts.logic.Crosshair
+import org.ingres.parts.logic.FreezeList
 import org.ingres.parts.logic.GameList
 import org.ingres.parts.logic.GameProfiles
 import org.ingres.parts.logic.GameTuning
-import org.ingres.parts.logic.BreakReminder
-import org.ingres.parts.logic.BubbleEdgeStyle
 import org.ingres.parts.logic.GestureLock
+import org.ingres.parts.logic.GlassFx
 import org.ingres.parts.logic.GlassStyle
+import org.ingres.parts.logic.GlowStyle
+import org.ingres.parts.logic.HotBypass
+import org.ingres.parts.logic.IdleRules
+import org.ingres.parts.logic.InfoOverlayStyle
+import org.ingres.parts.logic.MonetPalette
+import org.ingres.parts.logic.OverlayPosition
 import org.ingres.parts.logic.PhotoCrop
+import org.ingres.parts.logic.StatusBarRows
+import org.ingres.parts.logic.TempWarning
 import org.ingres.parts.logic.ThermalProfile
+import org.ingres.parts.logic.ToolboxPosition
+import org.ingres.parts.logic.TriggerAction
 import org.ingres.parts.charging.ChargingStyles
 
 /**
@@ -339,6 +340,20 @@ class PartsPrefs(context: Context) {
     var screenOffStyle: Int
         get() = prefs.getInt(K_SCREEN_OFF_STYLE, -1)
         set(v) = prefs.edit().putInt(K_SCREEN_OFF_STYLE, v).apply()
+
+    /** Animasi layar hidup: GlassFx.SCREEN_ON_OFF, SCREEN_ON_SAME, atau nomor gaya layar mati. */
+    var screenOnStyle: Int
+        get() = prefs.getInt(K_SCREEN_ON_STYLE, GlassFx.SCREEN_ON_OFF)
+        set(v) = prefs.edit().putInt(K_SCREEN_ON_STYLE, v).apply()
+
+    /** Efek kaca sistem (GlassEffects). */
+    var glassDialogs: GlassFx.Dialogs
+        get() = GlassFx.Dialogs.decode(prefs.getString(K_GLASS_DIALOGS, null))
+        set(v) = prefs.edit().putString(K_GLASS_DIALOGS, v.encode()).apply()
+
+    var glassApps: GlassFx.Apps
+        get() = GlassFx.Apps.decode(prefs.getString(K_GLASS_APPS, null))
+        set(v) = prefs.edit().putString(K_GLASS_APPS, v.encode()).apply()
 
     /** Nilai asli setelan ROM yang diubah RomAnimations (null = kunci belum ada di ROM). */
     fun hasRomSaved(key: String): Boolean = prefs.contains(K_ROM_SAVED + key)
@@ -670,6 +685,9 @@ class PartsPrefs(context: Context) {
                 "charge_anim_wake" to 'b',
                 "screen_off_source" to 's',
                 "screen_off_style" to 'i',
+                "screen_on_style" to 'i',
+                "glass_dialogs" to 's',
+                "glass_apps" to 's',
                 "net_combo" to 'b',
                 "a11y_always" to 'b',
                 "ui_color_system" to 'b',
@@ -769,6 +787,9 @@ class PartsPrefs(context: Context) {
         const val K_CHARGE_ANIM_SOURCE = "charge_anim_source"
         const val K_SCREEN_OFF_SOURCE = "screen_off_source"
         const val K_SCREEN_OFF_STYLE = "screen_off_style"
+        const val K_SCREEN_ON_STYLE = "screen_on_style"
+        const val K_GLASS_DIALOGS = "glass_dialogs"
+        const val K_GLASS_APPS = "glass_apps"
         const val K_ROM_SAVED = "rom_saved."
         const val K_A11Y_LAST = "a11y_last_set"
         const val K_TOOLBOX_SIDE = "toolbox_side"

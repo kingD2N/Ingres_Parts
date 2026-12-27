@@ -21,6 +21,8 @@ import android.graphics.Shader
 import android.net.Uri
 import android.util.Log
 import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
 import org.ingres.parts.logic.PhotoCrop
 
 /**
@@ -44,9 +46,27 @@ object UiPhoto {
 
     /** Salin foto pilihan dari galeri; false bila tidak terbaca. */
     fun importFrom(ctx: Context, uri: Uri): Boolean =
+        importSource(ctx, ImageDecoder.createSource(ctx.contentResolver, uri))
+
+    /** Foto dari file cadangan; diperiksa dan disalin ulang seperti foto dari galeri. */
+    fun importBytes(ctx: Context, jpeg: ByteArray): Boolean =
+        importSource(ctx, ImageDecoder.createSource(ByteBuffer.wrap(jpeg)))
+
+    /** Foto latar untuk file cadangan (JPEG), null bila tidak ada. */
+    fun exportBytes(ctx: Context): ByteArray? {
+        if (!exists(ctx)) return null
+        return try {
+            file(ctx, if (hasSource(ctx)) SRC else BG).readBytes()
+        } catch (e: IOException) {
+            Log.w(TAG, "Foto latar tidak terbaca", e)
+            null
+        }
+    }
+
+    private fun importSource(ctx: Context, source: ImageDecoder.Source): Boolean =
         try {
             val bmp =
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, uri)) { d, info, _ ->
+                ImageDecoder.decodeBitmap(source) { d, info, _ ->
                     d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                     d.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
                     val longest = maxOf(info.size.width, info.size.height)

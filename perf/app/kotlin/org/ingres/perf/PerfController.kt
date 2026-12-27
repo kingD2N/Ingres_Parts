@@ -12,6 +12,7 @@ import android.util.Log
 import java.util.function.Predicate
 import java.util.function.Supplier
 import org.ingres.perf.logic.Limits
+import org.ingres.perf.logic.PerfBackup
 import org.ingres.perf.logic.PerfStateMachine
 import org.ingres.perf.logic.Profile
 import org.ingres.perf.logic.ProfileCodec
@@ -51,12 +52,16 @@ class PerfController(context: Context) {
             Predicate { pkg -> isInstalled(pkg) },
         )
 
+    /** Aplikasi dari cadangan yang belum terpasang (lihat [importBackup]). */
+    private var pending: Set<String> = store.pending
+
     /** Memuat sakelar dan profil tersimpan. Tidak menulis apa pun sebelum boot selesai. */
     fun load() {
         guarded("load") {
             machine.setEnabled(store.enabled)
             machine.setProfiles(store.load())
         }
+        pickUpInstalled()
     }
 
     // ---- API untuk UI ----
@@ -72,7 +77,10 @@ class PerfController(context: Context) {
     }
 
     /** Profil tersimpan (paket yang sudah dihapus tidak ikut). Kunci "*" = Default. */
-    fun profiles(): Map<String, Profile> = machine.profiles()
+    fun profiles(): Map<String, Profile> {
+        pickUpInstalled()
+        return machine.profiles()
+    }
 
     /** Menyimpan profil paket (atau "*"). Profil kosong = hapus. */
     fun saveProfile(pkg: String, profile: Profile): Boolean = edit { m ->
@@ -92,13 +100,45 @@ class PerfController(context: Context) {
     fun resetAll(): Boolean {
         guarded("resetAll") { machine.setProfiles(emptyMap()) }
         guarded("resetAll") { machine.setEnabled(true) }
+        pending = emptySet()
         // store.resetAll() menghapus semua preferensi, termasuk snapshot.
         return store.resetAll()
     }
 
+    // ---- cadangan (BackupProvider) ----
+
+    fun exportBackup(): String = PerfBackup.encode(store.enabled, store.load())
+
+    /**
+     * Mengganti sakelar dan semua profil dengan isi cadangan. Profil aplikasi yang belum terpasang
+     * (pulih sesudah clean flash) tetap disimpan dan berlaku begitu aplikasinya dipasang.
+     */
+    fun importBackup(data: String): Boolean {
+        val b = PerfBackup.decode(data) ?: return false
+        if (!store.save(b.profiles)) return false
+        pending = PerfBackup.missing(b.profiles) { pkg -> isInstalled(pkg) }
+        store.pending = pending
+        guarded("importBackup") { machine.setProfiles(b.profiles) }
+        setEnabled(b.enabled)
+        return true
+    }
+
+    /** Aplikasi yang ditunggu sudah dipasang: profilnya mulai dipakai. */
+    private fun pickUpInstalled() {
+        if (pending.isEmpty()) return
+        val left = pending.filterNot { isInstalled(it) }.toSet()
+        if (left.size == pending.size) return
+        pending = left
+        store.pending = left
+        guarded("pickUpInstalled") { machine.setProfiles(store.load()) }
+    }
+
     // ---- peristiwa ----
 
-    fun onForeground(pkg: String) = guarded("onForeground") { machine.onForeground(pkg) }
+    fun onForeground(pkg: String) {
+        if (pkg in pending) pickUpInstalled()
+        guarded("onForeground") { machine.onForeground(pkg) }
+    }
 
     fun onScreenOff() = guarded("onScreenOff") { machine.onScreenOff() }
 
@@ -108,11 +148,13 @@ class PerfController(context: Context) {
 
     private fun edit(change: (MutableMap<String, Profile>) -> Unit): Boolean {
         return try {
+            pickUpInstalled()
             val m = LinkedHashMap<String, Profile>(machine.profiles())
             change(m)
             guarded("setProfiles") { machine.setProfiles(m) }
-            // Simpan versi state machine: paket yang sudah dihapus ikut dibersihkan.
-            store.save(machine.profiles())
+            // Simpan versi state machine: paket yang sudah dihapus ikut dibersihkan, kecuali
+            // profil dari cadangan yang aplikasinya belum dipasang.
+            store.save(PerfBackup.keep(machine.profiles(), store.load(), pending))
         } catch (e: Exception) {
             Log.e(TAG, "Gagal mengubah profil", e)
             false

@@ -93,6 +93,23 @@ object MaterialColor {
         return write(ctx, o)
     }
 
+    /** Untuk cadangan: "RRGGBB:GAYA", atau ":GAYA" bila ikut wallpaper. */
+    fun export(ctx: Context): String {
+        val s = read(ctx)
+        val hex = if (s.color == null) "" else String.format(Locale.ROOT, "%06X", s.color and 0xFFFFFF)
+        return "$hex:${s.style}"
+    }
+
+    /** Kebalikan [export]; tidak menulis apa pun bila warnanya sudah sama. */
+    fun import(ctx: Context, raw: String) {
+        val style = normalizeStyle(raw.substringAfter(':', ""))
+        val hex = raw.substringBefore(':')
+        val color = if (hex.isEmpty()) null else parse(hex) ?: return
+        val now = read(ctx)
+        if (now.color == color && now.style == style) return
+        if (color == null) applyWallpaper(ctx, style) else applyColor(ctx, color, style)
+    }
+
     fun normalizeStyle(style: String?): String = if (style != null && style in STYLES) style else STYLE_TONAL_SPOT
 
     private fun json(ctx: Context): JSONObject =

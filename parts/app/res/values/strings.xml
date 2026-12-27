@@ -205,10 +205,16 @@
 
     <string name="section_backup">Backup &amp; report</string>
     <string name="backup_title">Back up settings</string>
-    <string name="backup_desc">Save settings to a file, e.g. before a clean flash</string>
+    <string name="backup_desc">Everything in one file: all Ingres Parts settings, DPI and CPU/GPU per app, LED, colors, and your background photo</string>
     <string name="restore_title">Restore settings</string>
-    <string name="restore_desc">Pick an Ingres Parts backup file</string>
-    <string name="backup_done">Settings saved</string>
+    <string name="restore_desc">Pick an Ingres Parts backup file; apps with a different DPI are closed</string>
+    <string name="backup_done">Saved: %1$s</string>
+    <string name="restore_done">Restored: %1$s</string>
+    <string name="backup_part_settings">%1$d settings</string>
+    <string name="backup_part_dpi">per-app DPI (%1$d)</string>
+    <string name="backup_part_perf">per-app CPU/GPU (%1$d)</string>
+    <string name="backup_part_leds">LED</string>
+    <string name="backup_part_photo">background photo</string>
     <string name="backup_failed">Could not save the backup</string>
     <string name="restore_failed">Not an Ingres Parts backup file</string>
     <string name="report_title">Report a bug</string>

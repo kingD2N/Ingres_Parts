@@ -6,7 +6,9 @@
 package org.ingres.parts.logic;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * DPI, lebar-dp minimal, dan skala font per aplikasi (seperti DPIs). Tiap aplikasi bisa punya
@@ -134,6 +136,18 @@ public final class PerAppDpi {
         if (s == null || s.isStock()) map.remove(pkg);
         else map.put(pkg, s);
         return map;
+    }
+
+    /** Paket yang pilihannya berbeda di antara dua daftar (harus dimulai ulang). */
+    public static Set<String> changed(Map<String, Setting> a, Map<String, Setting> b) {
+        Set<String> out = new LinkedHashSet<>();
+        for (Map.Entry<String, Setting> e : a.entrySet()) {
+            if (!e.getValue().equals(b.get(e.getKey()))) out.add(e.getKey());
+        }
+        for (String k : b.keySet()) {
+            if (!a.containsKey(k)) out.add(k);
+        }
+        return out;
     }
 
     private static int num(String[] a, int i) {

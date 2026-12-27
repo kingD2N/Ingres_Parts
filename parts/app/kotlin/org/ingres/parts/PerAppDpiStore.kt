@@ -44,6 +44,20 @@ object PerAppDpiStore {
 
     fun get(ctx: Context, pkg: String): PerAppDpi.Setting = read(ctx)[pkg] ?: PerAppDpi.Setting.NONE
 
+    /** Mengganti seluruh daftar (pulihkan cadangan); hanya aplikasi yang berubah dihentikan paksa. */
+    fun replaceAll(ctx: Context, map: Map<String, PerAppDpi.Setting>) {
+        val old = read(ctx)
+        val changed = PerAppDpi.changed(old, map)
+        if (changed.isEmpty()) return
+        try {
+            Settings.Secure.putString(ctx.contentResolver, PerAppDpi.KEY, PerAppDpi.encode(map))
+        } catch (e: Exception) {
+            Log.e(TAG, "Gagal memulihkan DPI per aplikasi", e)
+            return
+        }
+        for (pkg in changed) if (pkg != ctx.packageName) forceStop(ctx, pkg)
+    }
+
     /** Menyetel satu paket (bawaan = hapus), menulis Settings.Secure, lalu menghentikan paksa aplikasinya. */
     fun set(ctx: Context, pkg: String, s: PerAppDpi.Setting) {
         val value = PerAppDpi.encode(PerAppDpi.put(read(ctx), pkg, s))
@@ -56,7 +70,11 @@ object PerAppDpiStore {
             Log.e(TAG, "Gagal menyimpan DPI per aplikasi", e)
             return
         }
-        // Paksa aplikasi mulai ulang agar override Configuration langsung dipakai.
+        forceStop(ctx, pkg)
+    }
+
+    /** Paksa aplikasi mulai ulang agar override Configuration langsung dipakai. */
+    private fun forceStop(ctx: Context, pkg: String) {
         try {
             ctx.getSystemService(ActivityManager::class.java)?.forceStopPackage(pkg)
         } catch (e: Exception) {

@@ -184,6 +184,25 @@ class PartsController(private val ctx: Context) {
         CacheCleaner.applySchedule(ctx, prefs.cacheSchedule)
     }
 
+    /**
+     * Sesudah cadangan dipulihkan (thread utama): semua yang biasanya diterapkan saat app mulai,
+     * supaya berlaku tanpa reboot. [oldTunings] dan [oldCombo] = keadaan sebelum dipulihkan.
+     */
+    fun applyRestored(oldTunings: Map<String, GameTuning.Tuning>, oldCombo: Boolean) {
+        applyAll()
+        applyRomAnimations()
+        applyCacheSchedule()
+        val combo = NetCombo.isOn(ctx, prefs)
+        if (combo != oldCombo) NetCombo.set(ctx, prefs, combo)
+        StatusBarTwoRows.applyRestored(ctx, prefs)
+        BubbleLink.applyCount(ctx, prefs)
+        MonetColors.applySaved(ctx, prefs)
+        val tunings = prefs.gameTunings
+        // Game yang tidak ada lagi di setelan yang dipulihkan kembali ke bawaan.
+        val changed = tunings + (oldTunings - tunings.keys).mapValues { GameTuning.Tuning.DEFAULT }
+        if (changed.isNotEmpty()) Thread({ GameModeControl.applyAll(ctx, changed) }, "ingres-pulih").start()
+    }
+
     fun onBootCompleted() {
         booted = true
         applyAll()

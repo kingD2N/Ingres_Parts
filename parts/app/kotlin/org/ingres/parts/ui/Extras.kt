@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -59,18 +60,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ingres.parts.BugReport
 import org.ingres.parts.ColorModeControl
-import org.ingres.parts.MonetColors
+import org.ingres.parts.NetCombo
 import org.ingres.parts.ScreenOffDrain
-import org.ingres.parts.StatusBarTwoRows
+import org.ingres.parts.SettingsBackup
 import org.ingres.parts.logic.DailyUsage
 import org.ingres.parts.logic.DrainReport
 import org.ingres.parts.logic.HotBypass
 import org.ingres.parts.logic.TempWarning
 import androidx.compose.material3.Slider
 import org.ingres.parts.PartsController
-import org.ingres.parts.PartsPrefs
 import org.ingres.parts.R
-import org.ingres.parts.logic.BackupCodec
 import org.ingres.parts.logic.BatteryInfo
 import org.ingres.parts.logic.BypassGuard
 import org.ingres.parts.logic.BatteryLog
@@ -294,27 +293,35 @@ internal fun ColorModeRow() {
 internal fun BackupReportSection(controller: PartsController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf<String?>(null) }
+    // Bertahan saat halaman dimuat ulang sesudah pulih.
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     val backupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
-                val ok = withContext(Dispatchers.IO) { writeBackup(context, uri, controller.prefs) }
-                status = context.getString(if (ok) R.string.backup_done else R.string.backup_failed)
+                val done = withContext(Dispatchers.IO) { SettingsBackup.write(context, uri, controller.prefs) }
+                status =
+                    if (done == null) context.getString(R.string.backup_failed)
+                    else context.getString(R.string.backup_done, backupSummary(context, done))
             }
         }
     val restoreLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
-                val n = withContext(Dispatchers.IO) { readBackup(context, uri, controller.prefs) }
-                if (n < 0) {
+                val prefs = controller.prefs
+                val tunings = prefs.gameTunings
+                val combo = NetCombo.isOn(context, prefs)
+                val size = screenSize(context)
+                val done = withContext(Dispatchers.IO) { SettingsBackup.read(context, uri, prefs, size.width, size.height) }
+                if (done == null) {
                     status = context.getString(R.string.restore_failed)
                 } else {
-                    controller.applyAll()
-                    controller.applyCacheSchedule()
+                    status = context.getString(R.string.restore_done, backupSummary(context, done))
+                    controller.applyRestored(tunings, combo)
+                    UiTheme.photoVersion++
                     (context as? Activity)?.recreate()
                 }
             }
@@ -359,31 +366,15 @@ internal fun BackupReportSection(controller: PartsController) {
     }
 }
 
-private fun writeBackup(ctx: Context, uri: Uri, prefs: PartsPrefs): Boolean =
-    try {
-        ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(BackupCodec.encode(prefs.exportable()).toByteArray()) } != null
-    } catch (e: Exception) {
-        Log.e(TAG, "Gagal mencadangkan setelan", e)
-        false
-    }
-
-/** @return jumlah setelan yang dipulihkan, -1 bila file tidak cocok */
-private fun readBackup(ctx: Context, uri: Uri, prefs: PartsPrefs): Int =
-    try {
-        val text = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-        val map = BackupCodec.decode(text, PartsPrefs.BACKUP_TYPES.mapValues { it.value })
-        if (map == null) {
-            -1
-        } else {
-            prefs.import(map)
-            StatusBarTwoRows.applySaved(ctx, prefs)
-            MonetColors.applySaved(ctx, prefs)
-            map.size
-        }
-    } catch (e: Exception) {
-        Log.e(TAG, "Gagal memulihkan setelan", e)
-        -1
-    }
+/** Isi cadangan dalam satu baris, mis. "74 setelan, DPI per aplikasi (4), LED, foto latar". */
+private fun backupSummary(ctx: Context, r: SettingsBackup.Result): String {
+    val parts = mutableListOf(ctx.getString(R.string.backup_part_settings, r.settings))
+    if (r.dpiApps >= 0) parts += ctx.getString(R.string.backup_part_dpi, r.dpiApps)
+    if (r.perfApps >= 0) parts += ctx.getString(R.string.backup_part_perf, r.perfApps)
+    if (r.leds) parts += ctx.getString(R.string.backup_part_leds)
+    if (r.photo) parts += ctx.getString(R.string.backup_part_photo)
+    return parts.joinToString(", ")
+}
 
 /** Satu sesi layar mati siap tampil: nama pelaku sudah dibaca di luar thread utama. */
 private class DrainRow(val session: DrainReport.Session, val who: List<Pair<String, Double>>)

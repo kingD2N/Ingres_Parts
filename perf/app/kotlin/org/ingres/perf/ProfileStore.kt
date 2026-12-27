@@ -42,6 +42,16 @@ class ProfileStore(ctx: Context) {
             }
         }
 
+    /** Aplikasi dari cadangan yang belum terpasang; profilnya disimpan sampai aplikasinya dipasang. */
+    var pending: Set<String>
+        get() = prefs.getStringSet(KEY_PENDING, null)?.toSet() ?: emptySet()
+        set(value) {
+            if (value == pending) return
+            val e = prefs.edit()
+            if (value.isEmpty()) e.remove(KEY_PENDING) else e.putStringSet(KEY_PENDING, value)
+            if (!e.commit()) Log.e(TAG, "Gagal menyimpan daftar tunggu")
+        }
+
     /**
      * Snapshot nilai dasar (ProfileCodec) selama sesi tersetel, supaya proses yang mulai
      * ulang tidak mengambil nilai yang sedang disetel sebagai nilai dasar.
@@ -78,6 +88,7 @@ class ProfileStore(ctx: Context) {
         const val PREFS = "perf"
         const val KEY_PROFILES = "profiles"
         const val KEY_ENABLED = "enabled"
+        const val KEY_PENDING = "pending"
         const val KEY_SNAPSHOT = "snapshot"
     }
 }

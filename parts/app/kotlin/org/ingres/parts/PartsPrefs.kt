@@ -366,7 +366,7 @@ class PartsPrefs(context: Context) {
         get() = GlassStyle.Config.decode(prefs.getString(K_UI_GLASS, null))
         set(v) = prefs.edit().putString(K_UI_GLASS, v.encode()).apply()
 
-    /** Posisi dan perbesaran foto latar (PhotoCrop). Tidak ikut cadangan, begitu juga fotonya. */
+    /** Posisi dan perbesaran foto latar (PhotoCrop); dicadangkan bersama fotonya (SettingsBackup). */
     var uiPhotoCrop: PhotoCrop
         get() = PhotoCrop.decode(prefs.getString(K_UI_PHOTO_CROP, null))
         set(v) = prefs.edit().putString(K_UI_PHOTO_CROP, v.encode()).apply()
@@ -621,7 +621,10 @@ class PartsPrefs(context: Context) {
         set(v) = prefs.edit().putInt(K_DISCHARGE_SIGN, v.coerceIn(-1, 1)).apply()
 
     companion object {
-        /** Kunci yang ikut dicadangkan dan tipenya. */
+        /**
+         * Kunci yang ikut dicadangkan dan tipenya. Setelan baru yang bisa diubah pengguna wajib
+         * ditambahkan di sini; yang di luar "parts" (DPI, CPU/GPU, LED, foto) ada di SettingsBackup.
+         */
         val BACKUP_TYPES: Map<String, Char> =
             mapOf(
                 "charge_mode" to 's',
@@ -662,6 +665,15 @@ class PartsPrefs(context: Context) {
                 "trigger_app_upper" to 's',
                 "trigger_app_lower" to 's',
                 "trigger_app_combo" to 's',
+                "charge_anim_source" to 's',
+                "charge_anim_style" to 's',
+                "charge_anim_wake" to 'b',
+                "screen_off_source" to 's',
+                "screen_off_style" to 'i',
+                "net_combo" to 'b',
+                "a11y_always" to 'b',
+                "ui_color_system" to 'b',
+                "ui_photo_crop" to 's',
                 "ui_glass" to 's',
                 "ui_accent_photo" to 'b',
                 "toolbox_glass" to 'b',

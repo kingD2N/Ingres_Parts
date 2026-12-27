@@ -43,6 +43,25 @@ public class HostTests {
         return Limits.read(fake(m));
     }
 
+    static void backup() {
+        Map<String, Profile> m = new LinkedHashMap<>();
+        m.put("*", new Profile.Builder().gpu(0, 500000000L).build());
+        m.put("com.game", new Profile.Builder().cluster(0, 0, 1804800, "walt").build());
+        m.put("com.later", new Profile.Builder().gpu(285000000L, 0).build());
+        PerfBackup b = PerfBackup.decode(PerfBackup.encode(false, m));
+        check("backupRoundTrip", b != null && !b.enabled && b.profiles.equals(m));
+        check("backupEnabled", PerfBackup.decode(PerfBackup.encode(true, m)).enabled);
+        check("backupEmpty", PerfBackup.decode(PerfBackup.encode(true, new HashMap<>())).profiles.isEmpty());
+        check("backupReject", PerfBackup.decode(null) == null && PerfBackup.decode("com.game=gmax=1") == null);
+        java.util.Set<String> miss = PerfBackup.missing(m, p -> p.equals("com.game"));
+        check("backupMissing", miss.size() == 1 && miss.contains("com.later"));
+        Map<String, Profile> now = new LinkedHashMap<>();
+        now.put("com.game", m.get("com.game"));
+        Map<String, Profile> kept = PerfBackup.keep(now, m, miss);
+        check("backupKeepPending", kept.size() == 2 && kept.containsKey("com.later") && !kept.containsKey("*"));
+        check("backupKeepNone", PerfBackup.keep(now, m, new java.util.HashSet<>()).equals(now));
+    }
+
     static void codecRoundTrip() {
         Profile p = new Profile.Builder()
                 .cluster(0, 691200, 1804800, "schedutil")
@@ -819,6 +838,7 @@ public class HostTests {
 
     public static void main(String[] args) {
         codecRoundTrip();
+        backup();
         codecGarbageGivesEmpty();
         decodeAllSkipsBadLines();
         validatorDropsValueNotInList();

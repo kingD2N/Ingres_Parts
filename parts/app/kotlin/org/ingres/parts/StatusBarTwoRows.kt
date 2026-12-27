@@ -112,6 +112,13 @@ object StatusBarTwoRows {
         if (isSupported(ctx)) write(ctx, prefs.statusBarRows)
     }
 
+    /** Sesudah cadangan dipulihkan: 2 baris bawaan ROM ikut dimatikan bila pilihannya Ingres Parts. */
+    fun applyRestored(ctx: Context, prefs: PartsPrefs) {
+        if (!isSupported(ctx)) return
+        val style = prefs.statusBarRows
+        if (style.on && isNativeOn(ctx)) select(ctx, prefs, style, true) else write(ctx, style)
+    }
+
     private fun write(ctx: Context, style: StatusBarRows.Style) {
         // Mati dan jam ukuran bawaan = kunci dihapus, SystemUI memakai status bar bawaan ROM.
         val value = if (style.isStock) null else style.encode()

@@ -204,10 +204,16 @@
 
     <string name="section_backup">Cadangan &amp; laporan</string>
     <string name="backup_title">Cadangkan setelan</string>
-    <string name="backup_desc">Simpan setelan ke file, misalnya sebelum clean flash</string>
+    <string name="backup_desc">Semua dalam satu file: seluruh setelan Ingres Parts, DPI dan CPU/GPU per aplikasi, LED, warna, dan foto latar</string>
     <string name="restore_title">Pulihkan setelan</string>
-    <string name="restore_desc">Pilih file cadangan Ingres Parts</string>
-    <string name="backup_done">Setelan tersimpan</string>
+    <string name="restore_desc">Pilih file cadangan Ingres Parts; aplikasi yang DPI-nya berubah ditutup</string>
+    <string name="backup_done">Tersimpan: %1$s</string>
+    <string name="restore_done">Dipulihkan: %1$s</string>
+    <string name="backup_part_settings">%1$d setelan</string>
+    <string name="backup_part_dpi">DPI per aplikasi (%1$d)</string>
+    <string name="backup_part_perf">CPU/GPU per aplikasi (%1$d)</string>
+    <string name="backup_part_leds">LED</string>
+    <string name="backup_part_photo">foto latar</string>
     <string name="backup_failed">Cadangan gagal disimpan</string>
     <string name="restore_failed">Bukan file cadangan Ingres Parts</string>
     <string name="report_title">Laporkan bug</string>

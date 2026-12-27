@@ -29,6 +29,7 @@ public class HostTests {
         triggers();
         batteryLog();
         backup();
+        backupParts();
         colorModes();
         gestures();
         gameSpace();
@@ -339,6 +340,33 @@ public class HostTests {
         check(!BackupCodec.decode(txt, allow).containsKey("cool_charge"), "cadangan: tipe salah diabaikan");
         check(BackupCodec.decode("bukan cadangan", allow) == null, "cadangan: file lain ditolak");
         check(BackupCodec.decode(BackupCodec.HEADER + "\r\ni:cool_charge_temp=40\r\ni:x=\n".replace("\\r","\r"), allow) != null, "cadangan: baris CRLF");
+    }
+
+    /** Bagian di luar setelan Ingres Parts: DPI, CPU/GPU, LED, warna, foto. */
+    private static void backupParts() {
+        java.util.Map<String, Character> allow = new java.util.HashMap<>();
+        allow.put("games", 's');
+        java.util.Map<String, Character> all = BackupParts.allowed(allow);
+        check(all.size() == 6 && all.get(BackupParts.DPI) == 's' && all.get("games") == 's' && allow.size() == 1, "cadangan: kunci bagian lain");
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("games", "a.b");
+        m.put(BackupParts.DPI, "com.android.chrome=280:600:100;a.b=0:0:110");
+        m.put(BackupParts.PERF, "#enabled=1\ncom.x=c0max=1804800;gmax=500\n");
+        m.put(BackupParts.PHOTO, "/9j/4AAQ+w==");
+        String txt = BackupCodec.encode(m);
+        java.util.Map<String, Object> back = BackupCodec.decode(txt, all);
+        check(back.equals(m), "cadangan: semua bagian utuh");
+        check(BackupParts.settingsOnly(back).size() == 1 && back.size() == 4, "cadangan: setelan saja");
+        check(BackupParts.part(back, BackupParts.LEDS) == null, "cadangan: bagian tidak ada = null");
+        check("com.android.chrome=280:600:100;a.b=0:0:110".equals(PerAppDpi.encode(PerAppDpi.decode(BackupParts.part(back, BackupParts.DPI)))), "cadangan: DPI utuh");
+        check(BackupCodec.decode(txt, allow).size() == 1, "cadangan: versi lama mengabaikan bagian baru");
+        // DPI kosong tetap tertulis: pulih = hapus semua.
+        m.put(BackupParts.DPI, "");
+        check("".equals(BackupParts.part(BackupCodec.decode(BackupCodec.encode(m), all), BackupParts.DPI)), "cadangan: DPI kosong");
+        java.util.Map<String, PerAppDpi.Setting> a = PerAppDpi.decode("x=280:0:0;y=300:0:0;z=0:0:110");
+        java.util.Map<String, PerAppDpi.Setting> b = PerAppDpi.decode("x=280:0:0;y=320:0:0;w=0:600:0");
+        check(PerAppDpi.changed(a, b).equals(new java.util.HashSet<>(java.util.Arrays.asList("y", "z", "w"))), "DPI: paket yang berubah");
+        check(PerAppDpi.changed(a, a).isEmpty(), "DPI: tidak ada yang berubah");
     }
 
     private static void colorModes() {

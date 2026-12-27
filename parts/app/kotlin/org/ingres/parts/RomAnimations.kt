@@ -15,9 +15,10 @@ import android.util.Log
  *
  * Charger: bila animasi charger Ingres Parts dipakai (atau semua dimatikan), animasi cas ROM
  * dimatikan lewat setelannya sendiri supaya tidak tampil bertumpuk:
- *  - Lunaris: Settings.System charging_animation (0 = mati, juga untuk "91% ⚡" dari Notifier),
- *    EvoX ingres memakai kunci yang sama lewat tambalan build-evox.sh;
- *  - Lunaris/EvoX: charging_animation_enabled (animasi cas di layar kunci/AOD);
+ *  - Lunaris: Settings.System charging_animation (0 = mati, juga untuk "91% ⚡" dari Notifier);
+ *    semua ROM A17 memakai kunci yang sama lewat tambalan SystemUI (chargeanim/patch.py, di EvoX
+ *    build-evox.sh);
+ *  - Lunaris/EvoX/Infinity X/Mist/RROS: charging_animation_enabled (animasi di layar kunci/AOD);
  *  - RROS: rr_charging_animation ("none" = mati).
  * Kunci yang tidak dikenal ROM hanya tersimpan tanpa efek.
  *
@@ -43,19 +44,19 @@ object RomAnimations {
     /** Nilai "mati" setiap kunci animasi cas ROM. */
     private val CHARGE_OFF = linkedMapOf(KEY_CHARGE to "0", KEY_CHARGE_VIEW to "0", KEY_RR_CHARGE to "none")
 
-    /** Nilai bawaan ROM saat kunci belum pernah diisi (dipakai saat mengembalikan). */
+    /** Cadangan nilai bawaan ROM bila kunci yang belum pernah diisi tidak bisa dikosongkan lagi. */
     private val DEFAULTS =
         mapOf(KEY_CHARGE to "1", KEY_CHARGE_VIEW to "0", KEY_RR_CHARGE to "", KEY_SCREEN_OFF to "0", KEY_RR_SHUFFLE to "0")
 
     /**
-     * ROM punya animasi charger sendiri (RROS, AxionOS, Infinity X, crDroid, AlphaDroid: diset
-     * device tree lewat sys.ingres.parts.rom_charge_anim=1). Animasi charger Ingres Parts
-     * disembunyikan dan sumbernya selalu "Bawaan ROM", supaya tidak tumpang tindih.
+     * ROM punya animasi charger sendiri yang tidak bisa dimatikan dari sini (AxionOS, AlphaDroid
+     * A16: diset device tree lewat sys.ingres.parts.rom_charge_anim=1). Animasi charger Ingres
+     * Parts disembunyikan dan sumbernya selalu "Bawaan ROM", supaya tidak tumpang tindih.
      * Tidak termasuk: Lunaris (animasi bawaannya mati sejak awal dan hanya tampil di layar
-     * kunci) dan EvoX (animasi bawaannya bisa dimatikan lewat tambalan build-evox.sh).
+     * kunci) dan semua ROM A17 (animasi bawaannya bisa dimatikan, lihat chargeanim/patch.py).
      */
     val romHasChargeAnim: Boolean by lazy {
-        SystemProperties.get(PROP_ROM_CHARGE_ANIM, "0") == "1" || engine == Engine.RROS
+        SystemProperties.get(PROP_ROM_CHARGE_ANIM, "0") == "1"
     }
     const val PROP_ROM_CHARGE_ANIM = "sys.ingres.parts.rom_charge_anim"
 
@@ -150,11 +151,18 @@ object RomAnimations {
 
     private fun restoreRom(ctx: Context, prefs: PartsPrefs, key: String) {
         if (!prefs.hasRomSaved(key)) return
-        val orig = prefs.romSaved(key) ?: DEFAULTS[key]
-        if (orig == null || put(ctx, key, orig)) prefs.clearRomSaved(key)
+        val orig = prefs.romSaved(key)
+        val done =
+            if (orig != null) {
+                put(ctx, key, orig)
+            } else {
+                // Belum pernah diisi: dikosongkan lagi, jadi ROM memakai bawaannya sendiri.
+                put(ctx, key, null) || DEFAULTS[key]?.let { put(ctx, key, it) } ?: true
+            }
+        if (done) prefs.clearRomSaved(key)
     }
 
-    private fun put(ctx: Context, key: String, value: String): Boolean =
+    private fun put(ctx: Context, key: String, value: String?): Boolean =
         try {
             Settings.System.putString(ctx.contentResolver, key, value)
         } catch (e: Exception) {

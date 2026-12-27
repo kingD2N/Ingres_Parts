@@ -11,7 +11,7 @@
     <string name="charge_anim_source_rom_desc">Animasi cas milik ROM; Ingres Parts tidak ikut tampil</string>
     <string name="charge_anim_source_parts">Ingres Parts</string>
     <string name="charge_anim_source_parts_desc">Gaya yang dipilih di bawah; animasi cas ROM dimatikan supaya tidak tumpang tindih</string>
-    <string name="charge_anim_rom_note">Animasi cas ROM dimatikan otomatis di Lunaris, EvoX, dan RROS, dan dinyalakan lagi saat memilih Bawaan ROM. Angka persen menghitung naik dari 0 selama animasi mengisi.</string>
+    <string name="charge_anim_rom_note">Animasi cas ROM dimatikan otomatis, dan dinyalakan lagi saat memilih Bawaan ROM. Angka persen menghitung naik dari 0 selama animasi mengisi.</string>
     <string name="charge_anim_section_style">Gaya</string>
     <string name="charge_anim_none">Mati</string>
     <string name="charge_anim_none_desc">Tanpa animasi cas sama sekali, termasuk milik ROM</string>

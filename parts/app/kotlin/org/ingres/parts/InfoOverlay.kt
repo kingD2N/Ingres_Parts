@@ -67,6 +67,12 @@ class InfoOverlay(
     private var statusBarHidden = false
     private var gameActive = false
 
+    /** Overlay sedang disembunyikan (layar penuh, game, atau posisi miring). */
+    private var concealed = false
+
+    /** Alpha jendela saat tampil (di bawah 1 hanya bila tidak bisa ditandai tepercaya). */
+    private var shownAlpha = 1f
+
     /** HP sedang miring (lanskap): posisinya diatur terpisah dari posisi tegak. */
     private var landscape = false
 
@@ -131,7 +137,8 @@ class InfoOverlay(
                 fontFeatureSettings = "tnum"
                 setOnApplyWindowInsetsListener { _, insets ->
                     statusBarHidden = !insets.isVisible(WindowInsets.Type.statusBars())
-                    applyVisibility()
+                    // Sesudah tata letak ini selesai: alpha jendela tidak diubah di tengahnya.
+                    main.post { applyVisibility() }
                     insets
                 }
             }
@@ -148,11 +155,15 @@ class InfoOverlay(
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 // Y = dari tepi atas layar, bukan dari bawah status bar.
                 fitInsetsTypes = 0
-                try {
-                    setTrustedOverlay()
-                } catch (e: Throwable) {
-                    alpha = UNTRUSTED_ALPHA
-                }
+                shownAlpha =
+                    try {
+                        setTrustedOverlay()
+                        1f
+                    } catch (e: Throwable) {
+                        UNTRUSTED_ALPHA
+                    }
+                concealed = isConcealed(s)
+                alpha = if (concealed) 0f else shownAlpha
             }
         layout(nlp, s)
         try {
@@ -179,6 +190,8 @@ class InfoOverlay(
         }
         view = null
         params = null
+        statusBarHidden = false
+        concealed = false
     }
 
     /** Layar mati: berhenti membaca (hemat baterai); nyala: lanjut. */
@@ -210,12 +223,25 @@ class InfoOverlay(
         applyVisibility()
     }
 
+    private fun isConcealed(s: InfoOverlayStyle.Style): Boolean =
+        s.hiddenIn(landscape) || (s.hideFullscreen && (statusBarHidden || gameActive))
+
+    /**
+     * Disembunyikan lewat alpha jendela, bukan View.INVISIBLE. Android tidak mengirim perubahan status
+     * bar ke jendela yang tidak terlihat, dan sejak Android 17 juga tidak mengirim ulang saat jendela
+     * ditampilkan lagi. Dengan INVISIBLE overlay menganggap status bar masih hilang dan tidak pernah
+     * tampil lagi setelah keluar dari layar penuh. Lapisan dengan alpha 0 tidak ikut digambar layar.
+     */
     private fun applyVisibility() {
         val v = view ?: return
+        val lp = params ?: return
         val s = style ?: return
-        val hidden = s.hiddenIn(landscape) || (s.hideFullscreen && (statusBarHidden || gameActive))
-        // Jendela tetap ada supaya tetap menerima perubahan inset (status bar tampil lagi).
-        v.visibility = if (hidden) View.INVISIBLE else View.VISIBLE
+        val hide = isConcealed(s)
+        if (hide == concealed) return
+        concealed = hide
+        lp.alpha = if (hide) 0f else shownAlpha
+        update(v, lp)
+        if (!hide) render()
     }
 
     private fun restartSampling() {
@@ -271,6 +297,7 @@ class InfoOverlay(
     }
 
     private fun render() {
+        if (concealed) return
         val v = view ?: return
         val s = style ?: return
         v.text = buildText(ctx, s, values())

@@ -182,6 +182,13 @@
     <string name="game_color">Mode warna saat main game</string>
     <string name="color_follow">Sama dengan biasa</string>
     <string name="color_mode">Mode warna</string>
+    <string name="color_mode_hint">Tekan mode lalu bandingkan warna di atas. Beda paling jelas: Saturated dan sRGB.</string>
+    <string name="color_mode_256">Paling pekat</string>
+    <string name="color_mode_257">Hampir sama dengan Saturated</string>
+    <string name="color_mode_258">Cerah, sedikit lebih kalem dari Saturated</string>
+    <string name="color_mode_269">Mirip Vivid, sedikit lebih kalem</string>
+    <string name="color_mode_268">Mirip Original</string>
+    <string name="color_mode_267">Paling kalem</string>
 
     <string name="history_title">Riwayat baterai</string>
     <string name="history_link_desc">Sesi cas, suhu, dan boros saat layar mati (7 hari)</string>

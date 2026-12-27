@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -275,18 +276,67 @@ internal fun ColorModeRow() {
     var picking by remember { mutableStateOf(false) }
     ClickRow(stringResource(R.string.color_mode), ColorModes.labelOf(modes, current) ?: "-") { picking = true }
     if (picking) {
-        ChoiceDialog(
-            title = stringResource(R.string.color_mode),
-            options = modes.map { it.value.toString() to it.label },
-            selected = current.toString(),
-            onSelect = {
-                ColorModeControl.set(context, it.toInt())
-                current = ColorModeControl.current(context)
+        // Tetap terbuka saat mode ditekan, dengan warna contoh: kalau langsung tertutup, bedanya sulit
+        // terlihat karena layar di belakang dialog gelap dan buram.
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            title = { Text(stringResource(R.string.color_mode)) },
+            text = {
+                GlassDialogWindow()
+                Column {
+                    ColorSamples()
+                    Text(
+                        stringResource(R.string.color_mode_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                    )
+                    LazyColumn {
+                        items(modes) { mode ->
+                            RadioRow(mode.label, colorModeDesc(mode.value), mode.value == current) {
+                                ColorModeControl.set(context, mode.value)
+                                current = ColorModeControl.current(context)
+                            }
+                        }
+                    }
+                }
             },
-            onDismiss = { picking = false },
+            confirmButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.close)) } },
         )
     }
 }
+
+/** Beda tiap mode menurut kalibrasi panel ingres (qdcm_calib_data: pemetaan gamut dan gamma). */
+@Composable
+private fun colorModeDesc(mode: Int): String? =
+    when (mode) {
+        256 -> stringResource(R.string.color_mode_256)
+        257 -> stringResource(R.string.color_mode_257)
+        258 -> stringResource(R.string.color_mode_258)
+        267 -> stringResource(R.string.color_mode_267)
+        268 -> stringResource(R.string.color_mode_268)
+        269 -> stringResource(R.string.color_mode_269)
+        else -> null
+    }
+
+/** Warna contoh: pelangi penuh, lalu kulit, langit, daun, dan jingga. */
+@Composable
+private fun ColorSamples() {
+    Canvas(Modifier.fillMaxWidth().height(92.dp)) {
+        val r = CornerRadius(12.dp.toPx())
+        val gap = 6.dp.toPx()
+        val top = size.height * 0.56f
+        drawRoundRect(Brush.horizontalGradient(RAINBOW), size = Size(size.width, top - gap), cornerRadius = r)
+        val w = (size.width - gap * (SAMPLES.size - 1)) / SAMPLES.size
+        SAMPLES.forEachIndexed { i, c ->
+            drawRoundRect(c, Offset(i * (w + gap), top), Size(w, size.height - top), r)
+        }
+    }
+}
+
+private val RAINBOW =
+    listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
+private val SAMPLES =
+    listOf(Color(0xFFE8B89A), Color(0xFFC68863), Color(0xFF5AA0E0), Color(0xFF4C9A3C), Color(0xFFF07C1E), Color(0xFFB0203A))
 
 /** Cadangkan/pulihkan setelan dan laporan bug. */
 @Composable

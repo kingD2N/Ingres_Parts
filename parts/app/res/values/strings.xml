@@ -183,6 +183,13 @@
     <string name="game_color">Color mode while gaming</string>
     <string name="color_follow">Same as normal</string>
     <string name="color_mode">Color mode</string>
+    <string name="color_mode_hint">Tap a mode and compare the colors above. The clearest difference is Saturated versus sRGB.</string>
+    <string name="color_mode_256">Richest colors</string>
+    <string name="color_mode_257">Almost the same as Saturated</string>
+    <string name="color_mode_258">Bright, slightly calmer than Saturated</string>
+    <string name="color_mode_269">Like Vivid, slightly calmer</string>
+    <string name="color_mode_268">Like Original</string>
+    <string name="color_mode_267">Calmest colors</string>
 
     <string name="history_title">Battery history</string>
     <string name="history_link_desc">Charging, temperature and screen-off drain (7 days)</string>

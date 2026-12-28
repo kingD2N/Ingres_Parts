@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 kingD2N
 # SPDX-License-Identifier: Apache-2.0
 #
-# Efek kaca Ingres Parts di frameworks/base (uji coba, EvoX Android 17):
+# Efek kaca Ingres Parts di frameworks/base (EvoX Android 17, Lunaris Android 16):
 #
 #   - Animasi layar hidup: ScreenOnEffect.java, dipanggil DisplayPowerController. Memakai mesin
 #     animasi layar mati ROM (ElectronBeam) yang diputar mundur.
@@ -30,6 +30,7 @@ POLICY = "core/java/com/android/internal/policy/"
 DISPLAY = "services/core/java/com/android/server/display/"
 WM = "services/core/java/com/android/server/wm/"
 HWUI = "libs/hwui/"
+BUBBLES = "libs/WindowManager/Shell/src/com/android/wm/shell/bubbles/"
 
 COPIES = {
     "framework/IngresGlass.java": POLICY + "IngresGlass.java",
@@ -47,7 +48,8 @@ SKIP_COVER = """\
 """
 CROP = "        mTransaction.setWindowCrop(mSurfaceControl, mDisplayWidth, mDisplayHeight);\n"
 
-# (berkas, jangkar, posisi, sisipan). Jangkar harus ada tepat satu kali.
+# (berkas, jangkar, posisi, sisipan). Jangkar harus ada tepat satu kali. Bila susunannya berbeda
+# antar ROM, jangkarnya berupa tuple pilihan dan tepat satu yang boleh cocok.
 INSERTS = [
     # ---- Animasi layar hidup ----
     (DISPLAY + "ColorFade.java", CROP, AFTER, SKIP_COVER),
@@ -255,8 +257,14 @@ INSERTS = [
     ),
     (
         WM + "WindowStateAnimator.java",
-        "                    a = mWin.mDisplayContent.mTransitionAnimation.loadAnimationAttr(\n"
-        "                            mWin.mAttrs, attr);\n",
+        (
+            "                    a = mWin.mDisplayContent.mTransitionAnimation.loadAnimationAttr(\n"
+            "                            mWin.mAttrs, attr);\n",
+            # Lunaris 16.2: ROM punya animasi dialog sendiri; pilihan di Ingres Parts yang menang.
+            "                        a = mWin.mDisplayContent.mTransitionAnimation.loadAnimationAttr(\n"
+            "                                mWin.mAttrs, attr);\n"
+            "                    }\n",
+        ),
         AFTER,
         """\
                     if (transit == WindowManagerPolicy.TRANSIT_ENTER) {
@@ -446,6 +454,50 @@ void DisplayListData::applyIngresGlass(const IngresGlass& glass) {
     ),
 ]
 
+# Kelompok tambahan (berkas, [(jangkar, posisi, sisipan), ...]): dipasang utuh bila semua jangkarnya
+# ada, dilewati utuh bila ROM-nya tidak punya bagian itu.
+OPTIONAL = [
+    # Lunaris 16.2 membatasi redup dialog kaca ke 25%, slider redup di Ingres Parts jadi tidak berpengaruh.
+    (POLICY + "AxDialogBlurController.java", [(
+        "        final boolean reduceDim = hasBlurBackgrounds() && shouldDrawBlur();\n",
+        BEFORE,
+        "        if (IngresGlass.controlsDim(mContext)) return;\n",
+    )]),
+    # Gelembung: selama animasi buka/tutup, aplikasi digambar di atas wadahnya. Latar wadah yang pekat
+    # terlihat hitam di balik aplikasi transparan, lalu berubah jadi kaca saat animasi selesai.
+    (BUBBLES + "BubbleExpandedView.java", [
+        (
+            "    void applyThemeAttrs() {\n",
+            BEFORE,
+            """\
+    private void updateIngresBackground() {
+        final boolean clear = !mIsOverflow
+                && com.android.internal.policy.IngresGlass.appsEnabled(mContext);
+        mExpandedViewContainer.setBackgroundColor(
+                clear ? android.graphics.Color.TRANSPARENT : mBackgroundColorFloating);
+    }
+
+""",
+        ),
+        (
+            "        mExpandedViewContainer.setBackgroundColor(mBackgroundColorFloating);\n",
+            AFTER,
+            "        updateIngresBackground();\n",
+        ),
+        (
+            "        mTaskView.setZOrderedOnTop(onTop, true /* allowDynamicChange */);\n",
+            BEFORE,
+            "        updateIngresBackground();\n",
+        ),
+    ]),
+    # Pindah antar gelembung: potret aplikasi yang ditinggalkan ikut tembus pandang, bukan hitam.
+    (BUBBLES + "BubbleStackView.java", [(
+        "        mAnimatingOutSurfaceView.setZOrderOnTop(true);\n",
+        AFTER,
+        "        mAnimatingOutSurfaceView.getHolder().setFormat(android.graphics.PixelFormat.TRANSLUCENT);\n",
+    )]),
+]
+
 
 def read(p):
     with open(p, encoding="utf-8") as f:
@@ -462,7 +514,7 @@ def files():
 
 
 def lepas(base):
-    for name in files():
+    for name in dict.fromkeys(files() + [o[0] for o in OPTIONAL]):
         p = os.path.join(base, name)
         if not os.path.isfile(p):
             continue
@@ -484,10 +536,21 @@ def pasang(base):
         if not os.path.isfile(p):
             raise ValueError("tidak ada %s" % name)
         texts[name] = BLOCK.sub("", read(p))
-    for name, anchor, where, code in INSERTS:
-        n = texts[name].count(anchor)
-        if n != 1:
-            raise ValueError("%s: jangkar ditemukan %d kali: %s" % (name, n, anchor.strip().split("\n")[0]))
+    extra = []
+    for name, items in OPTIONAL:
+        p = os.path.join(base, name)
+        if name not in texts:
+            if not os.path.isfile(p):
+                continue
+            texts[name] = BLOCK.sub("", read(p))
+        if all(texts[name].count(a) == 1 for a, _, _ in items):
+            extra += [(name, a, w, c) for a, w, c in items]
+    for name, anchors, where, code in INSERTS + extra:
+        anchors = (anchors,) if isinstance(anchors, str) else anchors
+        found = [a for a in anchors for _ in range(texts[name].count(a))]
+        if len(found) != 1:
+            raise ValueError("%s: jangkar ditemukan %d kali: %s" % (name, len(found), anchors[0].strip().split("\n")[0]))
+        anchor = found[0]
         indent = re.match(r"[ \t]*", code).group(0)
         block = "%s%s\n%s%s%s\n" % (indent, BEGIN, code, indent, END)
         texts[name] = texts[name].replace(anchor, block + anchor if where == BEFORE else anchor + block)

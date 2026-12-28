@@ -91,6 +91,19 @@ public final class IngresGlass {
         }
     }
 
+    /** Mode "Aplikasi transparan" sedang dipakai (dibaca SystemUI untuk latar gelembung). */
+    public static boolean appsEnabled(Context context) {
+        try {
+            return context.getResources().getConfiguration().isNightModeActive()
+                    && ActivityManager.isHighEndGfx()
+                    && IngresGlassConfig.parse(Settings.Secure.getString(context.getContentResolver(),
+                            IngresGlassConfig.KEY_APPS)).mode != IngresGlassConfig.MODE_OFF;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Setelan aplikasi transparan tidak terbaca", e);
+            return false;
+        }
+    }
+
     /**
      * Jendela utama milik activity, bukan dialog. Tidak dilihat dari callback jendelanya: AppCompat
      * (dipakai sebagian besar aplikasi) menggantinya dengan pembungkus sebelum jendela disusun.
@@ -163,6 +176,11 @@ public final class IngresGlass {
     public static boolean popups(Context context) {
         final IngresGlassConfig.Dialogs fx = dialogs(context);
         return fx.on && fx.popups;
+    }
+
+    /** Redup di belakang dialog diatur Ingres Parts, jadi batas bawaan ROM (Lunaris: 25%) tidak dipakai. */
+    static boolean controlsDim(Context context) {
+        return dialogs(context).on && !"com.android.systemui".equals(context.getPackageName());
     }
 
     /** Sudut dialog dan menu pilihan pengguna, piksel. -1 = bentuk dari aplikasinya. */

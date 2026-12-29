@@ -25,6 +25,9 @@ struct IngresGlass {
     static constexpr int kGlassBase = 100;
     static constexpr int kGlassLast = kGlassBase + 100;
 
+    /** Proses ini punya jendela transparan. Hanya diubah RenderThread. */
+    static inline bool sInUse = false;
+
     /** Warna paling terang yang dianggap gelap. Sama dengan IngresGlassConfig.MAX_DARK / 255. */
     static constexpr float kMaxDark = 69 / 255.0f;
 

@@ -357,8 +357,37 @@ INSERTS = [
                 (static_cast<int>(info->forceDarkType) - IngresGlass::kGlassBase) / 100.0f,
                 &info->canvasContext};
         mDisplayList.applyIngresGlass(glass);
+        // Daftar yang ditarik melewati ujungnya direnggangkan langsung di tempat, lihat StretchEffect.h.
+        IngresGlass::sInUse = true;
+        Properties::setStretchEffectBehavior(StretchEffectBehavior::UniformScale);
         return;
     }
+""",
+    ),
+    (
+        HWUI + "effects/StretchEffect.h",
+        '#include "Properties.h"\n',
+        BEFORE,
+        '#include "IngresGlass.h"\n',
+    ),
+    # Tanpa ini daftar yang sampai di ujung digambar dulu ke lapisan terpisah. Kartu kaca di lapisan itu
+    # tidak bisa lagi menghapus latar gelap di belakangnya, jadi seluruh daftar tampak hitam sebentar.
+    (
+        HWUI + "effects/StretchEffect.h",
+        "    bool requiresLayer() const {\n",
+        AFTER,
+        "        if (IngresGlass::sInUse) return false;\n",
+    ),
+    (
+        HWUI + "pipeline/skia/RenderNodeDrawable.cpp",
+        "            canvas->concat(\n"
+        "                    stretch.makeLinearStretch(properties.getWidth(), properties.getHeight()));\n",
+        BEFORE,
+        """\
+            // Isi yang direnggangkan tetap di dalam daftarnya, tidak menimpa judul di atasnya.
+            if (IngresGlass::sInUse && properties.getClipToBounds()) {
+                canvas->clipRect(SkRect::MakeWH(properties.getWidth(), properties.getHeight()));
+            }
 """,
     ),
     (

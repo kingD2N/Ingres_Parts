@@ -73,6 +73,21 @@ INSERTS = [
         mOverlayAlpha = alpha;
     }
 
+    /** Mengambil ulang isi layar: layar kunci bisa masih memudar masuk saat animasi dimulai. */
+    boolean refreshOpening() {
+        if (!mOpening || !mCreatedResources) return false;
+        final DisplayInfo info = mDisplayManagerInternal.getDisplayInfo(mDisplayId);
+        if (info == null || mSwapAxes != (info.rotation == Surface.ROTATION_90
+                || info.rotation == Surface.ROTATION_270)) {
+            return false;
+        }
+        final ScreenCaptureInternal.ScreenshotHardwareBuffer buffer = captureScreen();
+        return buffer != null
+                && hasProtectedContent(buffer.getHardwareBuffer()) == mLastWasProtectedContent
+                && createSurfaceControl(buffer.containsSecureLayers())
+                && setScreenshotTextureAndSetViewport(buffer, info.rotation);
+    }
+
 """,
     ),
     (

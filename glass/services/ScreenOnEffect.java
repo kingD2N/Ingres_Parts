@@ -10,6 +10,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.Slog;
@@ -27,7 +28,8 @@ import java.io.PrintWriter;
  * Urutan (semua di thread DisplayPowerController):
  *   arm()    layar diminta menyala dari keadaan mati (bukan dari AOD atau sensor kedekatan)
  *   cover()  isi layar sudah digambar; ditangkap, lalu ditutup lapisan hitam
- *   play()   panel sudah menyala; animasi diputar
+ *   play()   panel sudah menyala; animasi diputar. Isi layar diambil ulang beberapa kali, karena
+ *            layar kunci biasanya masih memudar masuk dari hitam saat cover()
  *   cancel() layar diminta mati lagi
  *
  * Settings.Secure ingres_screen_on_animation: kosong/-1 = mati, 100 = sama dengan animasi layar
@@ -49,6 +51,8 @@ final class ScreenOnEffect {
     /** Efek selesai di sini; sisanya memudar ke isi layar yang sebenarnya. */
     private static final float EFFECT_END = 0.85f;
     private static final float FADE_START = 0.72f;
+    /** Jarak pengambilan ulang isi layar, sampai lapisannya mulai memudar. */
+    private static final long REFRESH_MS = 60;
 
     /** Nomor gaya layar mati -> ScreenStateAnimator.MODE_*. */
     private static final int[] MODES = {
@@ -84,6 +88,8 @@ final class ScreenOnEffect {
     private boolean mArmed;
     private boolean mCovered;
     private int mMode = ScreenStateAnimator.MODE_FADE;
+    private long mLastRefresh;
+    private int mRefreshes;
 
     ScreenOnEffect(Context context, Handler handler, int displayId, boolean supported) {
         mContext = context;
@@ -123,6 +129,13 @@ final class ScreenOnEffect {
         if (!mCovered || mAnimator != null) return;
         mHandler.removeCallbacks(mTimeout);
         mHandler.postDelayed(mTimeout, END_TIMEOUT_MS);
+        mRefreshes = 0;
+        try {
+            refreshContent();
+        } catch (RuntimeException e) {
+            fail("play", e);
+            return;
+        }
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(DURATION_MS);
         animator.setInterpolator(new DecelerateInterpolator(1.2f));
@@ -147,11 +160,22 @@ final class ScreenOnEffect {
 
     void dump(PrintWriter pw) {
         pw.println("  ScreenOnEffect: enabled=" + sEnabled + " mode=" + mMode + " armed=" + mArmed
-                + " covered=" + mCovered + " playing=" + (mAnimator != null));
+                + " covered=" + mCovered + " playing=" + (mAnimator != null)
+                + " refreshes=" + mRefreshes);
+    }
+
+    /** Bila gagal, gambar sebelumnya tetap dipakai. */
+    private void refreshContent() {
+        if (mBeam.refreshOpening()) mRefreshes++;
+        mLastRefresh = SystemClock.uptimeMillis();
     }
 
     private void drawFrame(float progress) {
         try {
+            if (progress < FADE_START
+                    && SystemClock.uptimeMillis() - mLastRefresh >= REFRESH_MS) {
+                refreshContent();
+            }
             mBeam.setOverlayAlpha(progress <= FADE_START ? 1f
                     : Math.max(0f, 1f - (progress - FADE_START) / (1f - FADE_START)));
             mBeam.draw(Math.min(1f, progress / EFFECT_END));
